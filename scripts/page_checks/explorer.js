@@ -129,7 +129,7 @@ function noScript() {
   eq([...document.querySelectorAll('section.panel')].map((n) => n.id).join(), PANELS.join(), 'and so do the panels');
   ok(document.querySelector('.section-strip a.strip-out[data-not-tab][href="sources/"]'), 'and the Sources page is the strip\'s last link');
   const brief = document.querySelector('header.brief');
-  ok(brief && /^Run the numbers for your own use, an office or a proposed data center$/.test(text(brief.querySelector('h1'))), 'the brief states what the page settles');
+  ok(brief && /^Run your own numbers$/.test(text(brief.querySelector('h1'))), 'the brief states what the page settles');
   ok(/These are modeled estimates, not measurements/.test(text(brief.querySelector('.brief-lead'))) && /open-book model checked against published figures/.test(text(brief.querySelector('.brief-lead'))), 'the brief says modeled, and names the model as the owner ruled');
   ok(!document.querySelector('.page-band-figures, .x-band, .x-facts') && !brief.querySelector('a[href^="sources/#src-"]'), 'no figures or claim ids in the opener (explorer-28)');
   ok(/Sources checked/.test(text(brief.querySelector('.brief-meta'))) && brief.querySelector('.brief-meta a[data-sources][href="sources/"]') && brief.querySelector('.brief-meta a[href="sources/#method"]'), 'the brief links the Sources page and the method');

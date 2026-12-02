@@ -814,7 +814,7 @@ async function noScripts() {
   // The brief, and the agenda under it; without scripts the faces stack, whole, and the questions are jump links.
   const brief = document.querySelector('main > header.brief.photo-ai');
   eq(brief.querySelector('.brief-name').textContent, 'AI', 'the name line, as the nav names the page');
-  eq(brief.querySelector('h1').textContent, 'Who an AI tool serves, what it uses, and whether the Tribe controls it', 'the h1 says what the page settles');
+  eq(brief.querySelector('h1').textContent, 'Who an AI tool serves and who controls it', 'the h1 says what the page settles');
   ok(brief.querySelector('.brief-lead').textContent.split(/(?<=[.?]) /).length <= 2, 'a lead of two sentences at most');
   eq(brief.querySelector('.brief-meta .figure-num + .figure-label').textContent, 'Sources checked', 'the date and its label');
   ok(brief.querySelector('.brief-meta a[data-sources][href="sources/"]') && brief.querySelector('.brief-meta a[href*="2026-039"]'), 'the Sources page and the resolution');
