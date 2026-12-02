@@ -1,9 +1,9 @@
-// The Data Center page: the proposal's Count view, the region on the load plate's axis, the cooling readout that follows its control, the jobs ruler, the
+// The Data Center page: the proposal's Count view, the load plate's strip against the region, the cooling readout that follows its control, the jobs ruler, the
 // matrix's one sentence, the check of past projections, the county Table that follows its measure, and the atlas's county card.
 // Numbers come from the plates' data blocks and the page's own record list; text reaches the page by textContent only. Nothing here moves a laid-out
 // block after first paint (data-centers-01): every plate is in its final place in the HTML.
 (function () {
-const { add, frame, inner, chart, scale } = plate.draw;
+const { add } = plate.draw;
 const register = (id, options) => document.querySelector(`[data-plate="${id}"]`) && plate.register(id, options); // home loads this script for dc-project alone
 const num = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(v);
 const blank = (v) => v === undefined || v === null;
@@ -141,34 +141,68 @@ register('dc-cooling', {
   },
 });
 
-// The proposal: Count first, one square a hundred aMW in rows of 25, as in every count view on the site: the region today, the Council's input for 2030, and the
-// project in orange. Rulers is the instrument the build draws, its rows on logarithmic rulers of one span under one needle.
+// The proposal: Count first, one field of squares, a hundred aMW each, ten to a column so a column is a thousand. The field is the region today; the Council's
+// input for 2030 and the project stand in it as two blocks, each bracketed and named with its count and its share. Beside the field one square is enlarged to a
+// hundred cells, where a project under one square is counted; under it the outputs stand as figures, each a press on its row. Rulers is the instrument the build draws.
+const TEN = 10;
+const squares = (n) => (n < 10 ? plate.fig(n) : num(n));
+const counted = (n) => `${squares(n)} ${squares(n) === '1' ? 'square' : 'squares'}`;
+// Squares down each column of ten from cell `from`; a fraction draws a shorter last square.
+function columns(from, amount, pitch, skip = () => false, rows = TEN) {
+  const size = pitch - Math.max(1.5, pitch * 0.09);
+  let d = '';
+  for (let i = 0; i < Math.ceil(amount - 1e-9); i++) {
+    if (!skip(from + i)) d += `M${Math.floor((from + i) / rows) * pitch} ${((from + i) % rows) * pitch}h${size}v${Math.max(1.5, size * Math.min(1, amount - i))}h${-size}z`;
+  }
+  return d;
+}
 function drawCount(ctx) {
   const { plot, inputs } = ctx;
   let box = plot.querySelector('.dc-count');
   if (!box) {
     box = el('div', 'dc-count');
-    box.setAttribute('aria-hidden', 'true'); // the Rulers rows and the Table hold every figure with its claim
+    box.setAttribute('aria-hidden', 'true'); // the plot's own rows and the Table hold every figure with its claim
     plot.append(box);
   }
-  box.replaceChildren();
-  const amw = ctx.data.rows.find((r) => r.key === 'amw').value;
-  const per = 25;
-  const line = 28;
-  const fields = [
-    { text: `The region's load today: ${num(inputs.region)} aMW`, n: inputs.region / 100, cls: 'dc-ctx' },
-    { text: `The Council's 2030 input, data centers and chip fabs: ${num(inputs.c2030)} aMW`, n: inputs.c2030 / 100, cls: 'm-count is-hollow' },
-    { text: `This project: ${num(amw)} aMW`, n: amw / 100, cls: 'dc-lit' },
-  ];
-  const lines = (n) => Math.max(1, Math.ceil(n / per - 1e-9));
-  const W = box.clientWidth || plot.clientWidth;
-  const H = (plot.clientHeight || 400) - 8;
-  const pitch = Math.max(6, Math.min(28, Math.floor(W / per), Math.floor((H - line * fields.length) / fields.reduce((sum, f) => sum + lines(f.n), 0))));
-  for (const f of fields) {
-    const svg = add(el('div', 'dc-count-field'), 'svg', { width: per * pitch, height: lines(f.n) * pitch });
-    add(svg, 'path', { class: f.cls, d: cells(0, f.n, pitch, per) });
-    box.append(el('p', 'dc-count-label', f.text), svg.parentNode);
-  }
+  const at = (key) => ctx.data.rows.find((r) => r.key === key);
+  const amw = at('amw').value;
+  const [region, council, project] = [inputs.region / 100, inputs.c2030 / 100, amw / 100];
+  const start = Math.ceil(council / TEN - 1e-9) * TEN; // the project's block starts at the column after the Council's, so a slider never moves the Council's
+  const cols = Math.ceil(region / TEN);
+  const W = plot.clientWidth;
+  const wide = W >= 560;
+  const room = wide ? Math.max(14, Math.floor((parseFloat(getComputedStyle(plot).minHeight) - 152) / TEN)) : 32;
+  const pitch = Math.max(8, Math.min(34, room, Math.floor((W - (wide ? 132 : 0)) / cols)));
+  const gone = (i) => i < Math.floor(council + 1e-9) || (i >= start && i < start + Math.floor(project + 1e-9));
+  const svg = add(el('div', 'dc-block'), 'svg', { width: cols * pitch, height: TEN * pitch });
+  add(svg, 'path', { class: 'dc-ctx', d: columns(0, region, pitch, gone) });
+  add(svg, 'path', { class: 'dc-council', d: columns(0, council, pitch) });
+  add(svg, 'path', { class: 'dc-lit', d: columns(start, project, pitch) });
+  const brace = (cls, from, n) => {
+    const node = el('i', `dc-brace ${cls}`);
+    node.style.marginLeft = `${from * pitch}px`;
+    node.style.width = `${n * pitch - 2}px`;
+    return node;
+  };
+  const wideAs = (n) => Math.max(1, Math.ceil(n / TEN - 1e-9));
+  const own = el('p', 'dc-count-label is-project', `This project: ${at('amw').text} aMW, ${counted(project)}, ${at('share').text} percent of it`);
+  if (wide) own.style.marginLeft = `${(start / TEN) * pitch}px`;
+  const cell = wide ? 11 : 9;
+  const inset = add(el('div', 'dc-inset'), 'svg', { width: TEN * cell, height: TEN * cell });
+  add(inset, 'path', { class: 'dc-ctx', d: columns(0, 100, cell, (i) => i < Math.floor(Math.min(100, amw) + 1e-9)) });
+  add(inset, 'path', { class: 'dc-lit', d: columns(0, Math.min(100, amw), cell) });
+  inset.parentNode.prepend(el('p', 'dc-inset-label', 'One square, enlarged'));
+  inset.parentNode.append(el('p', 'dc-inset-label', 'Each cell is 1 aMW'));
+  const outs = el('div', 'dc-outs', ...['amw', 'twh', 'site', 'plant'].map((key) => {
+    const r = at(key);
+    const node = el('div', 'dc-out', el('span', 'dc-out-num', r.text || r.display.split(':')[0]), el('span', 'dc-out-label', `${r.label}, ${r.unit}`));
+    node.dataset.row = key; // a press on a figure selects its row; plate.js keeps the instrument's own row as the option
+    return node;
+  }));
+  box.replaceChildren(
+    el('p', 'dc-count-label', `The region's load today: ${num(inputs.region)} aMW, ${counted(region)}`), brace('is-region', 0, cols),
+    el('p', 'dc-count-label is-council', `${at('council-all').label}: ${num(inputs.c2030)} aMW, ${counted(council)}, ${at('council-all').fields.of_region} percent of it`), brace('is-council', 0, wideAs(council)),
+    el('div', 'dc-block-row', svg.parentNode, wide ? inset.parentNode : null), brace('is-project', start / TEN, wideAs(project)), own, wide ? '' : inset.parentNode, outs);
 }
 // The Reading: Count's is the plate's own, one sentence on the load and its share. Rulers adds the energy and the water its rows read, in words (data-centers-29, -33).
 const plain = (v) => new Intl.NumberFormat('en-US').format(v);
@@ -190,6 +224,8 @@ register('dc-project', {
     const counting = ctx.state.p_view !== 'rulers';
     if (!counting && ctx.rows[0]?.f) ctx.reading(rulersReading(ctx));
     ctx.plot.classList.toggle('dc-is-count', counting);
+    if (counting) ctx.plot.querySelector('.dc-unit')?.remove();
+    else unitNote(ctx.plot, 'Rulers: logarithmic, of one span, under one needle.');
     if (ctx.reason === 'select' || !ctx.plot.clientWidth) return;
     if (counting) {
       drawCount(ctx);
@@ -218,8 +254,7 @@ register('dc-tradeoff-matrix', {
   },
 });
 
-// EIA: the selected case read at 2030 and 2050, so the needle has something to read where the four lines nearly touch. A year the four cases share says so,
-// rather than "span 104.8 to 104.8" (data-centers-10).
+// EIA: a year the four cases share says so, rather than "span 104.8 to 104.8" (data-centers-10).
 register('dc-eia-servers', {
   render(ctx) {
     ctx.auto();
@@ -227,57 +262,49 @@ register('dc-eia-servers', {
     const r = ctx.rows.find((x) => x.series === lead) || ctx.rows[0];
     const band = r && (ctx.data.plot.band || []).find((b) => b[0] === r.year);
     if (band && band[1] === band[2]) ctx.reading(`${r.series}: ${r.text} TWh for data center servers in ${r.year}. All four cases share this figure for ${r.year}.`);
-    if (ctx.reason === 'select' || !ctx.plot.clientWidth) return;
-    const svg = ctx.plot.querySelector('.plate-svg');
-    const names = [...svg.querySelectorAll('.m-label')].map((n) => +n.getAttribute('y')); // the column at the lines' ends
-    for (const year of ['2030', '2050']) {
-      const dot = ctx.plot.querySelector(`[data-row="${year}"] .m-dot.is-lead`);
-      const at = ctx.data.rows.find((x) => x.key === year && x.series === lead);
-      if (dot && at) {
-        dot.classList.add('is-solo');
-        const top = +dot.getAttribute('y') - 6;
-        const x = +dot.getAttribute('x') - 6;
-        const near = names.filter((h) => Math.abs(h - top) < 48);
-        const overAxis = x - 88 < 56; // on a narrow plot the figure runs back over the axis, so it rises clear of the tick there
-        add(svg, 'text', { class: 'm-label is-lead', x, y: year === '2050' && near.length ? Math.min(top, Math.min(...near) - 17) : overAxis ? top - 16 : top, 'text-anchor': 'end', text: `${year}: ${num(at.value)}` });
-      }
-    }
   },
 });
 
-// The Council plate: the line's name sits over its end, so the years take the plot's width and no margin can cut the name at a narrow window. The whole region
-// today is a rule across the same axis (data-centers-19), so the input reads against it. The default year is the first, so the years start 24px in from the ticks,
-// or the needle would read as the y axis.
-const LEAD = 'Data centers and chip fabs';
+// The load plate's strip: the whole bar is the region's load today, the filled part the chosen year's input in the chosen case, and the low, mid and high inputs
+// are ticked on it with their shares, so a share is seen and not only read (R4). It stands in the room plot.foot leaves under the years, and its fill moves with
+// the year and the case. The Reading says the chosen share and the Table holds all six.
+function drawStrip(ctx) {
+  const svg = ctx.plot.querySelector('.plate-svg');
+  if (!svg || !ctx.plot.clientWidth) return;
+  const [, , W, H] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const { region } = ctx.inputs;
+  const top = H - 44;
+  const x = (v) => (v / region) * (W - 2);
+  const rows = [...ctx.rows].sort((a, b) => a.value - b.value);
+  const chosen = rows.find((r) => r.series === ctx.data.plot.highlight);
+  let g = svg.querySelector('.dc-strip');
+  if (!g) {
+    g = add(svg, 'g', { class: 'dc-strip', 'aria-hidden': 'true' });
+    add(g, 'text', { class: 'm-label is-lead', x: 0, y: top - 9, text: `Percent of the region's load today, ${num(region)} aMW` });
+    add(g, 'rect', { class: 'dc-strip-all', x: 1, y: top, width: W - 2, height: 18 });
+    add(g, 'rect', { class: 'dc-strip-span', x: 0, y: top, height: 18 });
+    add(g, 'rect', { class: 'dc-strip-fill', x: 1, y: top, height: 18 });
+    add(g, 'g', { class: 'dc-strip-ticks' });
+  }
+  g.querySelector('.dc-strip-span').style.cssText = `x: ${1 + x(rows[0].value)}px; width: ${x(rows.at(-1).value) - x(rows[0].value)}px`;
+  g.querySelector('.dc-strip-fill').style.width = `${x(chosen.value)}px`;
+  const ticks = g.querySelector('.dc-strip-ticks');
+  ticks.replaceChildren();
+  const step = 78;
+  let from = 34; // each name under its tick, moved along where two would touch
+  for (const r of rows) {
+    const at = 1 + x(r.value);
+    const label = Math.max(from, at);
+    from = label + step;
+    const on = r === chosen;
+    add(ticks, 'path', { class: `m-join ${on ? 'is-on' : 'is-hue'}`, d: `M${at} ${top}V${top + 21}L${label} ${top + 26}` });
+    add(ticks, 'text', { class: on ? 'm-value' : 'm-label', x: label, y: top + 39, 'text-anchor': 'middle', text: `${r.series[0].toUpperCase()}${r.series.slice(1)} ${r.fields.share}` });
+  }
+}
 register('dc-pnw-load', {
   render(ctx) {
     ctx.auto();
-    if (ctx.reason === 'select' || !ctx.plot.clientWidth) return;
-    const { plot, data, inputs } = ctx;
-    const f = frame(plot);
-    const area = inner(f.g, f.W, f.H, { top: 28, right: 14, bottom: 28, left: 56 });
-    const [from, to] = data.plot.xdomain;
-    chart(area, data.rows, { ...data.plot, xdomain: [from - ((to - from) * 24) / (area.x1 - area.x0 - 24), to] }, false);
-    for (const dot of f.g.querySelectorAll('.m-dot')) {
-      dot.classList.remove('is-lead');
-      dot.classList.add('is-solo');
-    }
-    const y = scale('linear', data.plot.domain, [area.y0, area.y1]);
-    const ref = add(f.g, 'g', { class: 'dc-ref', 'aria-hidden': 'true' });
-    add(ref, 'line', { x1: area.x0, x2: area.x1, y1: y(inputs.region), y2: y(inputs.region) });
-    add(ref, 'text', { class: 'm-label is-lead', x: area.x1 - 8, y: y(inputs.region) - 8, 'text-anchor': 'end', text: `The region's load today: ${num(inputs.region)} aMW` });
-    add(f.g, 'text', { class: 'm-label is-lead', x: area.x1 - 8, y: y(data.rows.at(-1).value) - 18, 'text-anchor': 'end', 'aria-hidden': 'true', text: LEAD });
-  },
-});
-
-// The range-only EPRI mark gets its name on the plot.
-register('dc-lbnl-us', {
-  render(ctx) {
-    ctx.auto();
-    if (ctx.reason === 'select' || !ctx.plot.clientWidth) return;
-    const ranges = ctx.plot.querySelectorAll('.m-range');
-    const mark = ranges[ranges.length - 1];
-    if (mark) add(ctx.plot.querySelector('.plate-svg'), 'text', { class: 'm-label', x: mark.getAttribute('x1') - 6, y: +mark.getAttribute('y2') + 12, 'text-anchor': 'end', text: 'EPRI' });
+    drawStrip(ctx);
   },
 });
 

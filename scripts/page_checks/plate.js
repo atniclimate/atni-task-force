@@ -386,7 +386,7 @@ async function svgPlots() {
   ok(p.plot.querySelector('.m-label').getAttribute('aria-hidden') === 'true', 'a line name stays out of the list');
   eq(bands.at(-1).getAttribute('aria-selected'), 'true', 'latest year by default');
   ok(p.plot.style.getPropertyValue('--at').endsWith('px'), 'needle in pixels');
-  eq(+bands[0].dataset.nx - +p.plot.querySelector('.m-grid').getAttribute('x1'), 24, 'the first year stands 24px in from the ticks, so a needle there never reads as the y axis');
+  ok(+bands[0].dataset.nx - +p.plot.querySelector('.m-grid').getAttribute('x1') >= 24, 'the first year stands at least 24px in from the ticks, with room for its figures, so a needle there never reads as the y axis');
   eq([...p.plot.querySelectorAll('.m-tick')].map((n) => n.textContent).filter((t) => /^20\d\d$/.test(t)).sort()[0], bands[0].dataset.row, 'and it stays the first label');
   eq(p.facts.querySelectorAll('li').length, 2, 'every series at that year listed');
   eq(p.facts.querySelector('li').textContent.endsWith('Google'), true, 'series keep the plate order');
@@ -747,7 +747,7 @@ async function band() {
   const p = parts(document, 'cases-demo');
   eq(p.plot.querySelectorAll('.m-band').length, 1, 'a band');
   ok(p.plot.querySelector('.m-band').getAttribute('d').endsWith('Z'), 'a closed wash');
-  ok(p.plot.querySelectorAll('.m-band-edge.is-proj').length === 2, 'dashed edges past the last historical year');
+  ok(p.plot.querySelector('.m-band.is-hue') && p.plot.querySelectorAll('.m-band-edge').length === 0, 'its edges are the cases\' own lines, dashed past the last historical year');
   eq(p.plot.querySelectorAll('.m-line.is-on').length, 1, 'one selected line');
   ok(p.plot.querySelector('.m-line.is-on').getAttribute('class').includes('is-proj'), 'projected lines are dashed');
   ok(p.reading.textContent.startsWith('Baseline:'), 'the Reading speaks of the selected case');
@@ -1099,10 +1099,9 @@ async function needleLabel() {
   // A drawn plot names the year.
   const lines = await load('#electricity');
   const q = parts(lines.document, 'company-electricity');
-  const text = q.plot.querySelector('.m-needle-label');
-  eq(text.textContent, q.plot.querySelector('[aria-selected="true"]').dataset.row, 'a drawn needle is named with its year');
-  eq(text.getAttribute('aria-hidden'), 'true', 'the band has said it');
-  ok(['start', 'end'].includes(text.getAttribute('text-anchor')), 'and it keeps inside the plot');
+  const chosen = q.plot.querySelector('[aria-selected="true"]');
+  eq(chosen.querySelector('.m-year-text').textContent, chosen.dataset.row, 'a lines plot names the year on its own key');
+  ok(chosen.classList.contains('is-on') && !q.plot.querySelector('.m-needle-label'), 'the pressed one, and the needle repeats no name');
   // An instrument's needle stands at one row's place across every row.
   const inst = await load('#project', { source: withData('project-demo', (d) => { d.plot.needle = 'amw'; }) });
   const r = parts(inst.document, 'project-demo');
@@ -1215,7 +1214,6 @@ async function charts() {
   fire(money.window, m.plot, 'pointermove', {}, { pointerType: 'touch' });
   await frame();
   ok(heads(m)[0].startsWith(`${other}: `) && heads(m).join('|') === [`${other}: ${said(m)[0]}`, ...said(m).slice(1)].join('|'), 'and a touch drag\'s preview');
-  ok(!/m-value/.test(css), 'the kit draws no figure beside a square');
   const history = await load('#history');
   const h = parts(history.document, 'capital-history');
   fire(history.window, history.document.querySelector('a[href="#history"]'), 'click');

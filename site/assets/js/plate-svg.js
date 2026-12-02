@@ -70,11 +70,11 @@ function spread(ys, gap, top, bottom) { // label heights, moved apart, in bounds
   return out;
 }
 const pathOf = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-function trace(g, pts, cls) {
+function trace(g, pts, cls, more = {}) {
   const solid = pts.filter((p) => !p[2]);
   const dashed = pts.filter((p) => p[2]);
-  if (solid.length > 1) add(g, 'path', { class: cls, d: pathOf(solid) });
-  if (dashed.length) add(g, 'path', { class: `${cls} is-proj`, d: pathOf([...solid.slice(-1), ...dashed]) });
+  if (solid.length > 1) add(g, 'path', { class: cls, d: pathOf(solid), ...more });
+  if (dashed.length) add(g, 'path', { class: `${cls} is-proj`, d: pathOf([...solid.slice(-1), ...dashed]), ...more });
 }
 function chart(f, rows, cfg, withLabels) {
   const x = scale('linear', cfg.xdomain, [f.x0, f.x1]);
@@ -129,14 +129,144 @@ function chart(f, rows, cfg, withLabels) {
     }
   });
 }
+// A lines plot (R4): each series named with its figure at its end, the figure beside each mark while the years are few, small marks, the years as keys to press under
+// the axis, and a hover's preview drawn in the plot: a rule at the year, its ring, and the chosen series' figure there. Every option sits in its band, so plate.js
+// needs nothing more. plot.hues gives a series its own chart token; plot.foot leaves room under the years for a page's own strip.
+const DOT = 9;
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const figureOf = (r) => String(r.text || '').split(' (')[0]; // the range has its bar, and the Reading prints it
 function lines(plot, rows, cfg) {
   const f = frame(plot);
-  const longest = Math.max(0, ...labelled(seriesOf(rows), cfg.highlight).map((n) => n.length));
-  const area = inner(f.g, f.W, f.H, { top: 20, right: Math.min(f.W * 0.3, longest * 8 + markSize()), bottom: 28, left: 56 });
-  // A needle on the first year would read as the y axis, so the years start 24px in from the ticks. Always, not only on that year: a plot must not jump as the needle reaches it. The first label stays the first year.
-  const [from, to] = cfg.xdomain;
-  const lead = cfg.select === 'point' ? 0 : ((to - from) * 24) / (area.x1 - area.x0 - 24);
-  chart(area, rows, { ...cfg, xdomain: [from - lead, to] }, true);
+  const { W } = f;
+  const names = seriesOf(rows);
+  const lead = cfg.highlight;
+  const keys = keysOf(rows);
+  const few = keys.length <= 6;
+  const narrow = W < 560;
+  const point = cfg.select === 'point';
+  const width = (text, cls) => {
+    const t = add(f.g, 'text', { class: cls, text });
+    const w = t.getComputedTextLength?.() || text.length * 8;
+    t.remove();
+    return w;
+  };
+  const of = (name) => rows.filter((r) => r.series === name);
+  const ends = names.map((name) => of(name).at(-1));
+  const foot = (r) => r.value ?? r.low; // where a label joins: the figure, or the low end of a range that has none
+  // The end labels: one line where there is room, the name broken in two over its figure on a narrow plot (C3, C4).
+  const labelLines = ends.map((r) => {
+    const name = capital(r.series);
+    if (names.length === 1) return [['m-value', figureOf(r)]];
+    if (!narrow) return [['m-label', name, 'm-value', figureOf(r)]];
+    const words = name.split(' ');
+    const half = width(name, 'm-label') > 92 && words.length > 1 ? [words.slice(0, -1).join(' '), words.at(-1)] : [name];
+    return [...half.map((part) => ['m-label', part]), ['m-value', figureOf(r)]];
+  });
+  const lineWidth = (parts) => width(parts[1], parts[0]) + (parts[3] ? width(parts[3], parts[2]) + 6 : 0);
+  const dxMax = Math.max(0, ...rows.map((r) => r.dx || 0));
+  const lh = narrow ? 16 : 19;
+  const tall = Math.max(...labelLines.map((l) => l.length)) * lh + 4;
+  const right = Math.ceil(Math.max(...labelLines.flat().map(lineWidth))) + 24 + dxMax;
+  const left = Math.max(36, Math.ceil(Math.max(width(cfg.unit || '', 'm-tick'), ...cfg.ticks.map((t) => width(fmt(t, Math.max(...cfg.ticks.map(Math.abs))), 'm-tick')))) + 10);
+  const area = inner(f.g, W, f.H - (cfg.foot || 0), { top: 31, right, bottom: 42, left });
+  const firsts = few && !point ? rows.filter((r) => r.key === keys[0] && !blank(r.value) && of(r.series).length > 1) : [];
+  // The years start clear of the ticks, with room for the first figures, or a needle on the first year would read as the y axis. Always, so nothing jumps.
+  const inset = point ? 0 : Math.max(24, ...firsts.map((r) => Math.ceil(width(figureOf(r), 'm-value')) + 26));
+  const x = scale('linear', cfg.xdomain, [area.x0 + inset, area.x1]);
+  const y = scale('linear', cfg.domain, [area.y0, area.y1]);
+  const hueOf = (name) => (cfg.hues?.[name] ? { style: `--hue: var(--atni-color-chart-${cfg.hues[name]})` } : {});
+  axes(area, x, y, cfg.ticks, []);
+  add(f.g, 'text', { class: 'm-tick', x: area.x0 - 8, y: area.y1 - 15, 'text-anchor': 'end', 'aria-hidden': 'true', text: cfg.unit || '' });
+  if (cfg.band) {
+    const up = cfg.band.map((b) => [x(b[0]), y(b[2]), b[3]]);
+    const down = cfg.band.map((b) => [x(b[0]), y(b[1]), b[3]]);
+    add(f.g, 'path', { class: 'm-band is-hue', d: `${pathOf([...up, ...[...down].reverse()])}Z` });
+    // An edge that no series draws gets its own line; where a series is the edge, its line and its name are there.
+    const drawn = (n) => cfg.band.every((b) => rows.some((r) => r.x === b[0] && r.value === b[n]));
+    if (!drawn(2)) trace(f.g, up, 'm-band-edge is-hue');
+    if (!drawn(1)) trace(f.g, down, 'm-band-edge is-hue');
+  }
+  for (const name of [...names].sort((a, b) => (a === lead) - (b === lead))) {
+    trace(f.g, of(name).filter((r) => !blank(r.value)).map((r) => [x(r.x), y(r.value), r.projected]), `m-line ${name === lead ? 'is-on' : 'is-hue'}`, hueOf(name));
+  }
+  for (const r of rows) {
+    if (blank(r.low) || blank(r.high)) continue;
+    const at = x(r.x) + (r.dx || 0);
+    const ink = r.series === lead ? 'is-on' : 'is-hue';
+    add(f.g, 'rect', { class: `m-range-bar ${ink}`, x: at - 4, y: y(r.high), width: 8, height: y(r.low) - y(r.high), ...hueOf(r.series) });
+    if (!blank(r.value) && few && !narrow) for (const v of [r.low, r.high]) add(f.g, 'text', { class: 'm-label', x: at - 9, y: y(v), dy: '.32em', 'text-anchor': 'end', 'aria-hidden': 'true', text: fmt(v) });
+  }
+  // The names and figures at the ends, moved apart, each joined to its mark by a thin line in its ink.
+  const order = [...ends.keys()].sort((a, b) => y(foot(ends[a])) - y(foot(ends[b])));
+  const heights = spread(order.map((i) => y(foot(ends[i]))), tall, area.y1, area.y0);
+  order.forEach((i, at) => {
+    const r = ends[i];
+    const on = r.series === lead;
+    const from = x(r.x) + (r.dx || 0) + DOT / 2 + 2;
+    const to = area.x1 + dxMax + 18;
+    add(f.g, 'path', { class: `m-join ${on ? 'is-on' : 'is-hue'}`, d: `M${from.toFixed(1)} ${y(foot(r)).toFixed(1)}L${to} ${heights[at].toFixed(1)}`, ...hueOf(r.series) });
+    const rowsOf = labelLines[i];
+    rowsOf.forEach((parts, n) => {
+      const label = add(f.g, 'text', { class: on || names.length === 1 ? 'm-label is-lead' : 'm-label', x: to + 4, y: heights[at] + (n - (rowsOf.length - 1) / 2) * lh, dy: '.32em', 'aria-hidden': 'true' }); // the Reading says the same
+      for (let k = 0; k < parts.length; k += 2) add(label, 'tspan', { class: parts[k], ...(k ? { dx: 6 } : {}), text: parts[k + 1] });
+    });
+  });
+  if (firsts.length) {
+    const byHeight = [...firsts].sort((a, b) => b.value - a.value);
+    const ys = spread(byHeight.map((r) => y(r.value)), 18, area.y1, area.y0);
+    byHeight.forEach((r, n) => add(f.g, 'text', { class: `m-value${r.series === lead ? ' is-lead' : ''}`, x: x(r.x) - 15, y: ys[n], dy: '.32em', 'text-anchor': 'end', 'aria-hidden': 'true', text: figureOf(r) }));
+  }
+  if (few) {
+    for (const r of rows) {
+      if (blank(r.value) || r.key === keys[0] || ends.includes(r)) continue;
+      add(f.g, 'text', { class: `m-value${r.series === lead ? ' is-lead' : ''}`, x: x(r.x) - 6, y: y(r.value) - 13, 'text-anchor': 'end', 'aria-hidden': 'true', text: figureOf(r) });
+    }
+  }
+  if (!point) add(f.g, 'line', { class: 'm-needle is-thin', x1: 0, x2: 0, y1: area.y1, y2: area.y0 });
+  const px = keys.map((k) => x(rows.find((r) => r.key === k).x));
+  // The years as keys: all of them while they are few, else those on a five, newest first, moved apart where two would touch.
+  const chip = Math.ceil(width('2030', 'm-tick')) + 14;
+  const chips = new Map();
+  if (few) spread(px, chip + 4, chip / 2 + 1, W - chip / 2 - 1).forEach((at, i) => chips.set(keys[i], at));
+  else {
+    let edge = Infinity;
+    for (let i = keys.length - 1; i >= 0; i -= 1) {
+      if (+keys[i] % 5 === 0 && edge - px[i] >= chip + 8) {
+        chips.set(keys[i], px[i]);
+        edge = px[i];
+      }
+    }
+  }
+  keys.forEach((key, i) => {
+    const at = rows.filter((r) => r.key === key);
+    const from = i ? (px[i - 1] + px[i]) / 2 : area.x0;
+    const to = i < keys.length - 1 ? (px[i] + px[i + 1]) / 2 : area.x1 + 10;
+    const band = add(f.g, 'g', { 'data-row': key, 'data-nx': px[i].toFixed(1) }); // plate.js gives it its role and names it with the Reading
+    if (point) add(band, 'rect', { class: 'm-hit', x: px[i] - 22, y: y(foot(at[0])) - 22, width: 44, height: 44 });
+    else {
+      add(band, 'rect', { class: 'm-hit is-plain', x: from, y: area.y1, width: to - from, height: area.y0 - area.y1 });
+      add(band, 'line', { class: 'm-peek', x1: px[i], x2: px[i], y1: area.y1, y2: area.y0 });
+      if (chips.has(key)) {
+        const cx = chips.get(key);
+        add(band, 'path', { class: 'm-year-join', d: `M${px[i].toFixed(1)} ${area.y0}L${cx.toFixed(1)} ${area.y0 + 10}` });
+        add(band, 'rect', { class: 'm-year', x: cx - chip / 2, y: area.y0 + 10, width: chip, height: 28 });
+        add(band, 'text', { class: 'm-tick m-year-text', x: cx, y: area.y0 + 24, dy: '.34em', 'text-anchor': 'middle', text: key });
+      }
+    }
+    for (const r of at.filter((a) => !blank(a.value)).sort((a, b) => (a.series === lead) - (b.series === lead))) { // the chosen series on top
+      const on = r.series === lead;
+      const s = few || on || !lead ? DOT : 5;
+      const shown = few || cfg.dots || of(r.series).length === 1;
+      const mx = px[i] + (r.dx || 0);
+      if (on || !lead) add(band, 'rect', { class: 'm-ring', x: mx - 9.5, y: y(r.value) - 9.5, width: 19, height: 19 });
+      add(band, 'rect', { class: `m-dot${shown ? ' is-solo' : ''}${r.hollow ? ' is-hollow' : ''}${on ? ' is-lead' : ' is-hue'}`, x: mx - s / 2, y: y(r.value) - s / 2, width: s, height: s, ...hueOf(r.series) });
+    }
+    const main = at.find((r) => r.series === lead && !blank(r.value));
+    if (!few && main && i < keys.length - 1) { // the figure of a year whose mark no label stands beside, on hover and while it is chosen
+      const room = px[i] - area.x0 > 96;
+      add(band, 'text', { class: 'm-value is-lead m-peek-text', x: px[i] + (room ? -8 : 14), y: y(main.value) + (room ? -16 : 24), 'text-anchor': room ? 'end' : 'start', 'aria-hidden': 'true', text: `${key}: ${figureOf(main)}` });
+    }
+  });
 }
 function multiples(plot, rows, cfg) {
   const { panels } = cfg;

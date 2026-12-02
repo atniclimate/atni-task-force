@@ -959,12 +959,12 @@ function bindBars(p) {
     const taken = new Set();
     [...tr.children].forEach((cell, j) => {
       if (!j) return; // the row's name
-      const [k, when, field] = (cell.dataset.cell || '').split('|');
+      const [k, when, field, series] = (cell.dataset.cell || '').split('|');
       const text = cell.textContent.trim();
       // Where a line holds several rows, each word of a row that the line or the column's head says counts for it and each it does not, against.
       const fit = (x) => [x.label, x.series, x.year, x.end, panel(x), stops[x.when]].reduce((n, v) => (blank(v) ? n : n + (said.has(String(v)) || heads[j] === String(v) ? 1 : -1)), 0);
       const best = (list) => list.reduce((a, x) => (fit(x) > (a ? fit(a) : 0) ? x : a), null);
-      const r = cell.dataset.cell ? /^(display|text|value)$/.test(field) && p.tableRows.find((x) => x.key === k && (x.when || '') === when)
+      const r = cell.dataset.cell ? /^(display|text|value)$/.test(field) && p.tableRows.find((x) => x.key === k && (x.when || '') === when && (!series || x.series === series))
         : own ? words(own).includes(text) && own : best(p.tableRows.filter((x) => !taken.has(x) && words(x).includes(text)));
       if (r && !taken.has(r)) {
         taken.add(r);
@@ -1089,8 +1089,8 @@ function update(p, reason) {
   if (reason !== 'select') {
     drawCount(p);
     for (const td of all(p.root, '[data-cell]')) {
-      const [k, when, field] = td.dataset.cell.split('|');
-      const r = p.data.rows.find((x) => x.key === k && (x.when || '') === when);
+      const [k, when, field, series] = td.dataset.cell.split('|');
+      const r = p.data.rows.find((x) => x.key === k && (x.when || '') === when && (!series || x.series === series));
       const v = r?.[field] ?? r?.fields?.[field];
       td.textContent = typeof v === 'number' ? fig(v, r.digits) : v ?? '';
     }
@@ -1430,6 +1430,7 @@ function initPlate(root) {
   });
   wirePlot(p);
   update(p, 'init');
+  if (data.plot.type === 'lines' && document.fonts?.status === 'loading') document.fonts.ready.then(() => update(p, 'size')); // its margins are measured from its words, so it draws again once their face is in
   if (p.focusEvidence) (p.evidence.querySelector('button') || p.evidence).focus?.({ preventScroll: true });
 }
 // Lazy start: a plate starts when it shows, and a page script's register waits for it.
