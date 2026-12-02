@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "tier": "T0",
- "built": "2026-11-05",
+ "built": "2026-12-02",
  "price_date": "11/04/2026",
  "purpose": "The Resource Use Explorer model: every number the page uses, with its low, high, kind, and evidence ids, and every row at the default settings. Modeled estimates, not measurements.",
  "units": {
@@ -52,7 +52,7 @@
   "i_dc": {
    "value": 0.45,
    "low": 0.171,
-   "high": 55,
+   "high": 1.15,
    "unit": "Wh per GB served",
    "basis": "modeled",
    "status": "same-hour input",
@@ -63,18 +63,28 @@
     "fp-142",
     "fp-141",
     "sv-048",
-    "ec-024",
-    "fp-147",
-    "fp-149",
-    "fp-150"
+    "fp-149"
    ],
    "segment": "data center",
-   "note": "modeled from measured hours: DIMPACT participants' 1.3 Wh per streaming hour (fp-122) over Carbon Trust's 2.88 GB average hour (fp-130) gives 0.45; Carbon Trust's own 1 Wh hour (fp-037) gives 0.35. The low is the DESNZ follow-up of 07/28/2026, 0.6 Wh per viewing hour (fp-141), or 0.171 Wh per GB by our division (fp-142). The high is Sustainable Web Design's top-down 55 Wh per GB (ec-024, fp-147), all data center energy over all internet bytes. One operator measured 1.15 (sv-048)"
+   "note": "Modeled from measured hours: DIMPACT participants' 1.3 Wh per streaming hour (fp-122) over Carbon Trust's 2.88 GB average hour (fp-130) gives 0.45. The low is the DESNZ follow-up of 07/28/2026, 0.171 Wh per GB by our division (fp-142). The high is one operator measured for the German Environment Agency, 1.15 (sv-048). The top-down 55 Wh per GB spreads all data center energy over all internet bytes (ec-024): another boundary, so it is the Streaming intensity setting's third option and no longer an end of this spread.",
+   "left": [
+    {
+     "end": "high",
+     "value": 55,
+     "why": "another boundary: all data center energy spread over all internet bytes, an allocation scenario",
+     "now": "the top-down option of the Streaming intensity setting",
+     "claims": [
+      "ec-024",
+      "fp-147",
+      "fp-150"
+     ]
+    }
+   ]
   },
   "short_gb": {
    "value": 0.39,
    "low": 0.25,
-   "high": 2.0,
+   "high": 1.8,
    "unit": "GB per hour",
    "basis": "modeled",
    "status": "same-hour input",
@@ -82,10 +92,21 @@
     "fp-053",
     "fp-054",
     "fp-055",
-    "fp-130"
+    "fp-130",
+    "fp-167",
+    "fp-168"
    ],
    "segment": "network",
-   "note": "modeled (ENGIE 256 MB per day over 39.5 minutes of 700 kb/s video; upper allowance for HD feeds and preloading)"
+   "note": "Modeled: 256 MB per day over 39.5 minutes of 700 kb/s video gives 0.39 (fp-053 to fp-055); the low is an automatic mobile video rate, 0.25 (fp-130). The high is a carrier's estimate for a short-video app at high quality, 1.8 (fp-167), in place of an allowance of 2.0 that had no source. The same carrier puts the default setting at 0.6 to 0.84 GB an hour (fp-167, fp-168), above this central figure, which counts video bytes a study traced and not everything the app downloads.",
+   "left": [
+    {
+     "end": "high",
+     "value": 2.0,
+     "why": "an allowance with no source",
+     "now": "replaced by a claimed figure, 1.8 (fp-167)",
+     "claims": []
+    }
+   ]
   },
   "short_ceiling": {
    "value": 13.9,
@@ -132,17 +153,27 @@
   "net_mobile_avg": {
    "value": 25,
    "low": 25,
-   "high": 183,
+   "high": 100,
    "unit": "Wh per GB",
    "basis": "modeled",
    "status": "same-hour input",
    "claims": [
     "fp-128",
-    "fp-125",
-    "fp-053"
+    "fp-125"
    ],
    "segment": "network",
-   "note": "modeled (DESNZ 2024 extrapolation 25; Carbon Trust 2020 100; ENGIE Europe 2022 top-down 183)"
+   "note": "Modeled: the 2024 extrapolation, 25 (fp-128); the high is the 2020 figure it extrapolates from, 100 (fp-125), the same average allocation at an earlier year. A top-down 183 for Europe in 2022 stood here before; no claim in the record holds it as its own figure, so it is not printed.",
+   "left": [
+    {
+     "end": "high",
+     "value": 183,
+     "why": "a top-down figure for another network and year that no claim in the record holds as its own figure",
+     "now": "not printed",
+     "claims": [
+      "fp-053"
+     ]
+    }
+   ]
   },
   "net_mobile_marg": {
    "value": 3.4,
@@ -275,21 +306,6 @@
    "segment": "network",
    "note": "modeled (Carbon Trust HD 3, 4K 7; DESNZ 3.5)"
   },
-  "meta_wh_person_day": {
-   "value": 15.1,
-   "low": 15.1,
-   "high": 15.1,
-   "unit": "Wh per daily active person per day",
-   "basis": "measured",
-   "status": "same-hour input",
-   "claims": [
-    "fp-059",
-    "fp-060",
-    "fp-084"
-   ],
-   "segment": "data center",
-   "note": "reported (Meta 2024: 18.42 TWh total electricity over 3.35 billion daily active people)"
-  },
   "short_minutes_day": {
    "value": 100,
    "low": 100,
@@ -320,6 +336,19 @@
    ],
    "segment": "data center",
    "note": "measured (Google production median 0.24) and modeled (Joule median 0.31, interquartile 0.16 to 0.60; Jegham GPT-4o short prompt 0.42; OpenAI statement 0.34 'average query', no method; Epoch 0.6 including a development share)"
+  },
+  "gb_mix": {
+   "value": 2.88,
+   "low": 2.88,
+   "high": 2.88,
+   "unit": "GB per hour",
+   "basis": "modeled",
+   "status": "same-hour input",
+   "claims": [
+    "fp-130"
+   ],
+   "segment": "network",
+   "note": "modeled (Carbon Trust European device mix, 70 percent television); used only to turn the measured per-hour data center figures into Wh per GB and for the YouTube total"
   },
   "ei_in": {
    "value": 0.29,
@@ -520,18 +549,38 @@
   },
   "image_wh": {
    "value": 0.63,
-   "low": 0.32,
-   "high": 1.35,
+   "low": 0.63,
+   "high": 1.22,
    "unit": "Wh per image",
    "basis": "modeled",
    "status": "verified",
    "claims": [
     "fp-138",
     "fp-066",
-    "fp-065"
+    "fp-182"
    ],
    "segment": "data center",
-   "note": "GPU energy doubled; low is GPU only; high is a 2023 open model."
+   "note": "One open 2B model, Stable Diffusion 3 Medium, at 1024 px and 25 steps: measured GPU energy (fp-066) doubled by a magazine's stated assumption for the rest of the server and cooling (fp-138). The high is the same model at 50 steps on the same estimate, 4,402 J (fp-182). No lower figure on this boundary is in the record. The GPU-only figure and the 2023 models' figures stood as the ends before; they are another boundary and another set of models, so they print beside the row.",
+   "left": [
+    {
+     "end": "low",
+     "value": 0.32,
+     "why": "another boundary: GPU energy only",
+     "now": "a reading printed beside the row",
+     "claims": [
+      "fp-066"
+     ]
+    },
+    {
+     "end": "high",
+     "value": 1.35,
+     "why": "another set of models: a figure for 2023 open models that its paper does not label as a mean or a median",
+     "now": "the 2023 models' mean prints beside the row (fp-185)",
+     "claims": [
+      "fp-065"
+     ]
+    }
+   ]
   },
   "clip_wh": {
    "value": 30.8,
@@ -2409,6 +2458,525 @@
    ],
    "segment": "price",
    "note": "Free to three times average monthly stored data, then 0.01 dollars per GB; up to three pulls of the data stay inside it."
+  },
+  "image_gpu_wh": {
+   "value": 0.317,
+   "low": 0.317,
+   "high": 0.317,
+   "unit": "Wh per image, GPU only",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-066"
+   ],
+   "segment": "data center",
+   "note": "Stable Diffusion 3 Medium, 1024 px, 25 steps: 1,141 J on one H100, GPU only. A reading beside the image row, on another boundary; the row doubles it."
+  },
+  "image_overhead": {
+   "value": 2.0,
+   "low": 2.0,
+   "high": 2.0,
+   "unit": "times GPU energy",
+   "basis": "assumed",
+   "status": "assumption",
+   "claims": [
+    "fp-138"
+   ],
+   "segment": "data center",
+   "note": "A magazine's stated assumption: GPU energy doubled for the rest of the server and cooling. The image row's central figure is built with it, so each model class is too."
+  },
+  "image_8b_gpu_wh": {
+   "value": 0.6444,
+   "low": 0.6444,
+   "high": 0.6444,
+   "unit": "Wh per image, GPU only, 30 steps",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-183"
+   ],
+   "segment": "data center",
+   "note": "Stable Diffusion 3.5 Large (8B), 1024 px, 30 steps, on one A100, without guidance: 2,320 J. Ten steps is 0.23 Wh and fifty 1.1."
+  },
+  "image_12b_gpu_wh": {
+   "value": 1.3111,
+   "low": 1.3111,
+   "high": 1.3111,
+   "unit": "Wh per image, GPU only, 30 steps",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-184"
+   ],
+   "segment": "data center",
+   "note": "FLUX.1 dev (12B), 1024 px, 30 steps, on one A100, without guidance: 4,720 J. Ten steps is 0.45 Wh and fifty 2.1."
+  },
+  "image_2023_mean_wh": {
+   "value": 2.907,
+   "low": 2.907,
+   "high": 2.907,
+   "unit": "Wh per image, whole server",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-185"
+   ],
+   "segment": "check",
+   "note": "Mean across the open image models of 2023 in one study, at sizes the paper does not state. A reading beside the image row, on another set of models."
+  },
+  "image_2023_worst_wh": {
+   "value": 11.49,
+   "low": 11.49,
+   "high": 11.49,
+   "unit": "Wh per image, whole server",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-186"
+   ],
+   "segment": "check",
+   "note": "The least efficient image model in the same 2023 study, which the paper does not name. A reading beside the image row."
+  },
+  "image_20b_gpu_high_wh": {
+   "value": 3.58,
+   "low": 3.58,
+   "high": 3.58,
+   "unit": "Wh per image, GPU only",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-187"
+   ],
+   "segment": "check",
+   "note": "The largest open model in the record (20B) at its heaviest tested setting: 50 steps, 1024 px, with guidance, GPU only. A reading beside the image row."
+  },
+  "company_wh_person_day": {
+   "value": 18.9,
+   "low": 18.9,
+   "high": 18.9,
+   "unit": "Wh per daily active person per day, all of one company's electricity",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-181",
+    "fp-180"
+   ],
+   "segment": "check",
+   "note": "Meta, 2025: 0.0069 MWh per daily active person per year (fp-181) is 6,900 Wh over 365 days, 18.9 Wh a day. Every Meta product is in it: feeds, ads, messaging, AI training and inference, offices. A reading on another boundary, never the row's own figure unless the reader chooses it."
+  },
+  "netflix_dc_wh_hour": {
+   "value": 3.6,
+   "low": 3.6,
+   "high": 3.6,
+   "unit": "Wh per viewing hour, all of one company's data center electricity",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "fp-165",
+    "fp-163",
+    "fp-164"
+   ],
+   "segment": "check",
+   "note": "Netflix, 2025: its data center electricity, which it puts at about ten times its own appliances' 68,731 MWh, over 191 billion hours viewed. Encoding, storage and every other workload are in it. A reading on another boundary beside the streaming row."
+  },
+  "pue_google": {
+   "value": 1.09,
+   "low": 1.09,
+   "high": 1.09,
+   "unit": "PUE",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "gf-053"
+   ],
+   "segment": "data center",
+   "note": "Google's reported fleet average for 2025."
+  },
+  "wue_google": {
+   "value": 0.939,
+   "low": 0.939,
+   "high": 0.939,
+   "unit": "L per kWh of facility electricity, on site",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "gf-067",
+    "gf-066",
+    "fp-179"
+   ],
+   "segment": "data center",
+   "note": "Google's 2025 data center water consumption over its data center electricity: our division, since Google prints no water use effectiveness."
+  },
+  "pue_microsoft": {
+   "value": 1.17,
+   "low": 1.17,
+   "high": 1.17,
+   "unit": "PUE",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "gf-068"
+   ],
+   "segment": "data center",
+   "note": "Microsoft's reported global average for its fiscal year 2025, datacenters it owns."
+  },
+  "wue_microsoft": {
+   "value": 0.231,
+   "low": 0.231,
+   "high": 0.231,
+   "unit": "L per kWh of facility electricity, on site",
+   "basis": "modeled",
+   "status": "verified",
+   "claims": [
+    "tr-028",
+    "gf-068"
+   ],
+   "segment": "data center",
+   "note": "Microsoft reports 0.27 L per kWh of IT energy (tr-028); over its PUE of 1.17 that is 0.231 L per kWh of facility electricity, the basis this model multiplies."
+  },
+  "pue_aws": {
+   "value": 1.14,
+   "low": 1.14,
+   "high": 1.14,
+   "unit": "PUE",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "gf-069"
+   ],
+   "segment": "data center",
+   "note": "Amazon's reported average for the data centers AWS operates, 2025."
+  },
+  "wue_aws": {
+   "value": 0.105,
+   "low": 0.105,
+   "high": 0.105,
+   "unit": "L per kWh of facility electricity, on site",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "rs-052",
+    "gf-069"
+   ],
+   "segment": "data center",
+   "note": "Amazon reports 0.12 L withdrawn per kWh of IT load (rs-052); over its PUE of 1.14 that is 0.105. A withdrawal basis, where the others count water consumed."
+  },
+  "overhead_three": {
+   "value": 3.0,
+   "low": 3.0,
+   "high": 3.0,
+   "unit": "raw bytes stored per byte of data",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "sv-067",
+    "sv-069"
+   ],
+   "segment": "data center",
+   "note": "Three full copies: how one large store first writes data, and what its locally redundant option keeps."
+  },
+  "overhead_coded": {
+   "value": 1.33,
+   "low": 1.33,
+   "high": 1.33,
+   "unit": "raw bytes stored per byte of data",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "sv-068"
+   ],
+   "segment": "data center",
+   "note": "An erasure code in one large store, 12 data pieces and 4 parity pieces, as its engineers described it in 2012. Inside one site; a second site adds more."
+  },
+  "overhead_warm": {
+   "value": 2.1,
+   "low": 2.1,
+   "high": 2.1,
+   "unit": "raw bytes stored per byte of data",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "sv-071"
+   ],
+   "segment": "data center",
+   "note": "One large platform's store for rarely read photos and video, coded inside a data center and across data centers, as its engineers described it in 2014."
+  },
+  "overhead_geo": {
+   "value": 6.0,
+   "low": 6.0,
+   "high": 6.0,
+   "unit": "raw bytes stored per byte of data",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "sv-070"
+   ],
+   "segment": "data center",
+   "note": "Three copies in one region and three in a second, one large store's geo-redundant option."
+  },
+  "stor_company_wh_tb_h": {
+   "value": 3.69,
+   "low": 3.69,
+   "high": 3.84,
+   "unit": "Wh per TB-hour, one company's data center electricity over all the data it holds",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "fp-194",
+    "fp-191"
+   ],
+   "segment": "check",
+   "note": "Dropbox, 2025: 164,648 MWh over 5,100 PB, our division. Every Dropbox workload is in the electricity, and it is not known whether cooling is. A reading on another boundary beside the drives-only figure, never subtracted from it."
+  },
+  "stor_study_wh_tb_h": {
+   "value": 39.0,
+   "low": 29.0,
+   "high": 49.0,
+   "unit": "Wh per TB-hour, four data centers in one agency's study, manufacturing energy inside",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "fp-195"
+   ],
+   "segment": "check",
+   "note": "A German agency's study of online storage at four data centers: 29 to 49 W per TB, a rough conversion that also holds the energy to make the equipment. The central figure is the middle of the range. A reading on a wider boundary."
+  },
+  "scale_chat_user_day": {
+   "value": 3.67,
+   "low": 3.67,
+   "high": 3.67,
+   "unit": "prompts per weekly user per day",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-034"
+   ],
+   "segment": "scale",
+   "note": "ChatGPT, July 2025: a mean over light and heavy users, not a typical person."
+  },
+  "scale_chat_users": {
+   "value": 700000000.0,
+   "low": 700000000.0,
+   "high": 700000000.0,
+   "unit": "weekly users",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-092"
+   ],
+   "segment": "scale",
+   "note": "ChatGPT, July 2025, more than 700 million. A newer count, more than 1.2 billion (fp-170), has no message count to go with it."
+  },
+  "scale_chat_users_now": {
+   "value": 1200000000.0,
+   "low": 1200000000.0,
+   "high": 1200000000.0,
+   "unit": "weekly users",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-170"
+   ],
+   "segment": "scale",
+   "note": "ChatGPT, October 2026, more than 1.2 billion. Used only with the image count of the next month."
+  },
+  "scale_chat_volume_day": {
+   "value": 2500000000.0,
+   "low": 2500000000.0,
+   "high": 2500000000.0,
+   "unit": "messages per day",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-092"
+   ],
+   "segment": "scale",
+   "note": "ChatGPT consumer plans, July 2025, more than 2.5 billion: the reported volume, used in place of prompts per user times users."
+  },
+  "scale_coding_sessions_week": {
+   "value": 4.2,
+   "low": 4.2,
+   "high": 4.2,
+   "unit": "agent sessions per active user per week",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "fp-176",
+    "fp-177"
+   ],
+   "segment": "scale",
+   "note": "One coding agent's sampled week in June 2026: a mean, our division, skewed by heavy users. The median user ran 2 (fp-177)."
+  },
+  "scale_images_week": {
+   "value": 4000000000.0,
+   "low": 4000000000.0,
+   "high": 4000000000.0,
+   "unit": "images per week",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-171"
+   ],
+   "segment": "scale",
+   "note": "OpenAI, November 2026, across ChatGPT, Codex and the API."
+  },
+  "scale_social_users": {
+   "value": 3350000000.0,
+   "low": 3350000000.0,
+   "high": 3350000000.0,
+   "unit": "daily active people",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-060"
+   ],
+   "segment": "scale",
+   "note": "Meta's apps together, December 2024. Not every daily person uses Instagram, so with Instagram's minutes it is an upper illustration."
+  },
+  "scale_social_reported_mwh": {
+   "value": 24849122.0,
+   "low": 24849122.0,
+   "high": 24849122.0,
+   "unit": "MWh a year, all of Meta's electricity",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-180"
+   ],
+   "segment": "scale",
+   "note": "Meta, 2025. A reading on another boundary: every product is in it."
+  },
+  "scale_stream_hours_year": {
+   "value": 191000000000.0,
+   "low": 191000000000.0,
+   "high": 191000000000.0,
+   "unit": "hours viewed in a year",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-163",
+    "fp-164"
+   ],
+   "segment": "scale",
+   "note": "Netflix, 2025: over 95 billion hours in the first half and 96 billion in the second. A floor."
+  },
+  "scale_stream_members": {
+   "value": 325000000.0,
+   "low": 325000000.0,
+   "high": 325000000.0,
+   "unit": "paid memberships",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-178"
+   ],
+   "segment": "scale",
+   "note": "Netflix, end of 2025, over 325 million. A membership is a household or an account, not a person."
+  },
+  "scale_stream_reported_mwh": {
+   "value": 687310.0,
+   "low": 687310.0,
+   "high": 687310.0,
+   "unit": "MWh a year, all of Netflix's data center electricity",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "fp-165",
+    "ru-044"
+   ],
+   "segment": "scale",
+   "note": "Netflix, 2025: about ten times its own appliances' 68,731 MWh, by its own statement. A reading on another boundary."
+  },
+  "scale_stored_pb": {
+   "value": 5100.0,
+   "low": 5100.0,
+   "high": 5100.0,
+   "unit": "petabytes held",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-191"
+   ],
+   "segment": "scale",
+   "note": "Dropbox, 2025, all customer storage, rounded to the nearest hundred; whether copies are counted is not stated."
+  },
+  "scale_stored_accounts": {
+   "value": 700000000.0,
+   "low": 700000000.0,
+   "high": 700000000.0,
+   "unit": "registered accounts",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-192"
+   ],
+   "segment": "scale",
+   "note": "Dropbox, end of 2025, over 700 million. Accounts outnumber people."
+  },
+  "scale_stored_reported_mwh": {
+   "value": 164648.0,
+   "low": 164648.0,
+   "high": 164648.0,
+   "unit": "MWh a year, Dropbox's data center electricity",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-194"
+   ],
+   "segment": "scale",
+   "note": "Dropbox, 2025. Every Dropbox workload is in it. A reading on another boundary."
+  },
+  "scale_world_dc_twh": {
+   "value": 485.0,
+   "low": 485.0,
+   "high": 485.0,
+   "unit": "TWh a year, all data centers worldwide",
+   "basis": "modeled",
+   "status": "verified",
+   "claims": [
+    "dem-040"
+   ],
+   "segment": "scale",
+   "note": "The International Energy Agency's figure for 2025. A reference on another boundary: every use of every data center."
+  },
+  "scale_world_ai_twh": {
+   "value": 155.0,
+   "low": 155.0,
+   "high": 155.0,
+   "unit": "TWh a year, AI-focused data centers worldwide",
+   "basis": "modeled",
+   "status": "partly",
+   "claims": [
+    "lf-001"
+   ],
+   "segment": "scale",
+   "note": "The same agency's 2025 split by kind of facility, not by kind of work. A reference on another boundary."
+  },
+  "typical_stream_minutes_day": {
+   "value": 88.0,
+   "low": 88.0,
+   "high": 88.0,
+   "unit": "minutes per active user per day",
+   "basis": "measured",
+   "status": "verified",
+   "claims": [
+    "fp-098"
+   ],
+   "segment": "scale",
+   "note": "YouTube's phone apps, August 2026, an app panel. Television viewing is not in it."
+  },
+  "typical_online_minutes_day": {
+   "value": 270.0,
+   "low": 270.0,
+   "high": 270.0,
+   "unit": "minutes online per day",
+   "basis": "measured",
+   "status": "partly",
+   "claims": [
+    "fp-196"
+   ],
+   "segment": "scale",
+   "note": "UK adult internet users, May 2025, a passive panel reported by the regulator: every kind of online time on personal devices."
   }
  },
  "assumptions": {
@@ -2865,6 +3433,224 @@
    },
    "label": "The node is already on for other work",
    "why": "A declared setting, never a finding: it removes the idle floor from the media, data, and AI node rows because something else pays for it (sf-044). In comparison C it reaches ten copies and the federated rows alike, so their ratio is a same-setting ratio."
+  },
+  "image_model": {
+   "default": "open_2b",
+   "options": {
+    "open_2b": {
+     "image_class": "open_2b",
+     "image_class_gpu_wh": 0.317
+    },
+    "open_8b": {
+     "image_class": "open_8b",
+     "image_class_gpu_wh": 0.6444
+    },
+    "open_12b": {
+     "image_class": "open_12b",
+     "image_class_gpu_wh": 1.3111
+    }
+   },
+   "label": "Image model",
+   "why": "No company publishes the energy of an image from its own service, so each choice is an open model someone measured. Each is GPU energy doubled, as the row's central figure is (fp-138). The two larger models were measured on an older GPU, without guidance, at 30 steps (fp-183, fp-184).",
+   "claims": [
+    "fp-138",
+    "fp-066",
+    "fp-183",
+    "fp-184"
+   ]
+  },
+  "image_attempts": {
+   "default": "1",
+   "options": {
+    "1": {
+     "image_attempts": 1
+    },
+    "4": {
+     "image_attempts": 4
+    }
+   },
+   "label": "Images made for each one kept",
+   "why": "The reader's own rate. One is every image kept. Four is one vendor's count for its own tools, one download for every four images made (fp-190), and what a service that returns a set of four for each prompt makes when one is kept (fp-188); another returns one by default (fp-189).",
+   "claims": [
+    "fp-190",
+    "fp-188",
+    "fp-189"
+   ]
+  },
+  "short_dc": {
+   "default": "bytes",
+   "options": {
+    "bytes": {
+     "short_dc": "bytes"
+    },
+    "company_wide": {
+     "short_dc": "company_wide"
+    }
+   },
+   "label": "Short-video data center boundary",
+   "why": "No one publishes what ranking a feed costs per hour. Bytes counts only the video served. The company-wide reading spreads all of one company's electricity per daily person (fp-181) over the minutes a person spends in one app (fp-097): every product is in it, so it is another boundary and not a measure of the feed.",
+   "claims": [
+    "fp-181",
+    "fp-097"
+   ]
+  },
+  "storage_building": {
+   "default": "typical",
+   "options": {
+    "typical": {
+     "stor_building": "typical",
+     "stor_pue": 1.1,
+     "stor_wue": 0.36
+    },
+    "google": {
+     "stor_building": "google",
+     "stor_pue": 1.09,
+     "stor_wue": 0.939
+    },
+    "microsoft": {
+     "stor_building": "microsoft",
+     "stor_pue": 1.17,
+     "stor_wue": 0.231
+    },
+    "aws": {
+     "stor_building": "aws",
+     "stor_pue": 1.14,
+     "stor_wue": 0.105
+    }
+   },
+   "label": "Where stored data is held",
+   "why": "The building sets the PUE and the water used on site; the grid stays the reader's location-based choice. The three named operators are each one company's own report. Their water figures sit on different bases, said on each.",
+   "claims": [
+    "gf-053",
+    "gf-067",
+    "gf-068",
+    "tr-028",
+    "gf-069",
+    "rs-052"
+   ]
+  },
+  "storage_redundancy": {
+   "default": "three_copies",
+   "options": {
+    "three_copies": {
+     "stor_redundancy": "three_copies",
+     "stor_copies": 3.0
+    },
+    "erasure_coded": {
+     "stor_redundancy": "erasure_coded",
+     "stor_copies": 1.33
+    },
+    "coded_two_sites": {
+     "stor_redundancy": "coded_two_sites",
+     "stor_copies": 2.1
+    },
+    "six_copies": {
+     "stor_redundancy": "six_copies",
+     "stor_copies": 6.0
+    }
+   },
+   "label": "How stored data is kept safe",
+   "why": "How many raw bytes a store keeps for each byte of data is a convention before it is a measurement, and no consumer service publishes its own. Each choice is one that a provider's engineers or documents describe. Copy count is not durability.",
+   "claims": [
+    "sv-067",
+    "sv-068",
+    "sv-069",
+    "sv-070",
+    "sv-071",
+    "ec-030"
+   ]
+  },
+  "storage_plan": {
+   "default": "google_one",
+   "options": {
+    "google_one": {
+     "stor_plan": "google_one",
+     "plan_tiers": [
+      [
+       15,
+       0.0
+      ],
+      [
+       100,
+       1.99
+      ],
+      [
+       2000,
+       9.99
+      ],
+      [
+       5000,
+       19.99
+      ]
+     ]
+    },
+    "icloud": {
+     "stor_plan": "icloud",
+     "plan_tiers": [
+      [
+       5,
+       0.0
+      ],
+      [
+       50,
+       0.99
+      ],
+      [
+       200,
+       2.99
+      ],
+      [
+       2000,
+       9.99
+      ],
+      [
+       6000,
+       29.99
+      ],
+      [
+       12000,
+       59.99
+      ]
+     ]
+    },
+    "dropbox": {
+     "stor_plan": "dropbox",
+     "plan_tiers": [
+      [
+       2,
+       0.0
+      ],
+      [
+       2000,
+       11.99
+      ],
+      [
+       3000,
+       19.99
+      ]
+     ]
+    }
+   },
+   "label": "Storage plan list",
+   "why": "What one person pays for stored data is a plan's list price for the smallest plan that holds it, not a price per gigabyte. Each list was read on the provider's own page; a free tier costs nothing. An office is priced per gigabyte at an object store's list instead.",
+   "claims": [
+    "px-071",
+    "px-072",
+    "px-073",
+    "px-074"
+   ],
+   "option_claims": {
+    "google_one": [
+     "px-071"
+    ],
+    "icloud": [
+     "px-072"
+    ],
+    "dropbox": [
+     "px-073",
+     "px-074"
+    ]
+   }
   }
  },
  "places": [
@@ -3643,14 +4429,14 @@
   },
   {
    "key": "catalog.image",
-   "label": "One 1K image",
+   "label": "One 1K image, an open 2B model",
    "unit": "image",
    "counted": "data center only; no network, no device, no training",
-   "basis": "Modeled: measured GPU energy on one open model, doubled by a magazine's stated assumption.",
+   "basis": "Modeled: measured GPU energy on one open 2B model, doubled by a magazine's stated assumption. No company publishes the energy of an image from its own service.",
    "energy_wh": {
     "value": 0.63,
-    "low": 0.32,
-    "high": 1.35
+    "low": 0.63,
+    "high": 1.22
    },
    "price_usd": {
     "value": 0.0336,
@@ -3662,34 +4448,52 @@
    },
    "co2e_g": {
     "value": 0.2205,
-    "low": 0.112,
-    "high": 0.4725,
+    "low": 0.2205,
+    "high": 0.427,
     "grid": "location-based average: US eGRID 350 g per kWh (gf-007)"
    },
    "water_ml": {
     "value": 3.0744,
-    "low": 1.5328,
-    "high": 7.6545,
+    "low": 3.0177,
+    "high": 6.9174,
     "convention": "site 0.36 L per kWh (tr-009) plus US generation 4.52 L per kWh (tr-005); basin not stated"
    },
    "claims": [
     "fp-138",
     "fp-066",
-    "fp-065",
+    "fp-182",
     "px-027"
    ],
    "drivers": {
     "wh": [
      {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 0.63,
+      "at_high": 2.6222,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
+     {
       "name": "image_wh",
       "type": "input",
-      "at_low": 0.32,
-      "at_high": 1.35,
-      "swing_over_central": 1.63492
+      "at_low": 0.63,
+      "at_high": 1.22,
+      "swing_over_central": 0.936508
      }
     ],
     "usd": [],
     "g": [
+     {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 0.2205,
+      "at_high": 0.91777,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
      {
       "name": "grid_dc",
       "type": "setting",
@@ -3702,18 +4506,27 @@
      {
       "name": "image_wh",
       "type": "input",
-      "at_low": 0.112,
-      "at_high": 0.4725,
-      "swing_over_central": 1.63492
+      "at_low": 0.2205,
+      "at_high": 0.427,
+      "swing_over_central": 0.936508
      }
     ],
     "ml": [
      {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 3.0744,
+      "at_high": 12.7963,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
+     {
       "name": "image_wh",
       "type": "input",
-      "at_low": 1.5616,
-      "at_high": 6.588,
-      "swing_over_central": 1.63492
+      "at_low": 3.0744,
+      "at_high": 5.9536,
+      "swing_over_central": 0.936508
      },
      {
       "name": "grid_dc",
@@ -3723,25 +4536,22 @@
       "low_option": "nwpp",
       "high_option": "hydro",
       "swing_over_central": 0.756703
-     },
-     {
-      "name": "dc_generation_water",
-      "type": "setting",
-      "at_low": 1.1088,
-      "at_high": 3.0744,
-      "low_option": "ercot",
-      "high_option": "us",
-      "swing_over_central": 0.639344
      }
     ]
    },
    "moves_most": {
-    "wh": "image_wh",
-    "g": "grid_dc",
-    "ml": "image_wh"
+    "wh": "image_model",
+    "g": "image_model",
+    "ml": "image_model"
    },
    "rate": "images per hour (reader)",
-   "note": "The energy and the price describe different models (an open model's measured energy, another vendor's list), so they are not one product's cost per watt-hour and must not be paired or ranked as one. Images or clips per hour is the reader's rate, printed beside."
+   "note": "The energy and the price describe different models (an open model's measured energy, another vendor's list), so they are not one product's cost per watt-hour and must not be paired or ranked as one. Larger open models measured on other hardware are a setting (Image model); images made for each one kept is the reader's rate. Beside the row, on other boundaries: GPU energy alone, 0.32 Wh (fp-066); the open models of 2023 at their own sizes, a mean of 2.9 Wh and 11 Wh for the least efficient (fp-185, fp-186); a 20B model at its heaviest setting, 3.6 Wh of GPU energy (fp-187).",
+   "readings": {
+    "gpu_only_wh": 0.317,
+    "models_2023_mean_wh": 2.907,
+    "models_2023_worst_wh": 11.49,
+    "model_20b_gpu_high_wh": 3.58
+   }
   },
   {
    "key": "catalog.clip",
@@ -3983,12 +4793,12 @@
    "key": "catalog.short_hour",
    "label": "Instagram or TikTok hour, phone",
    "unit": "hour",
-   "counted": "whole chain; ranking compute unmeasured",
-   "basis": "Data center: a modeled bound; ranking compute is unmeasured. Network and router: modeled. Device: measured for video.",
+   "counted": "whole chain; the data center counted by bytes served, ranking compute unpublished",
+   "basis": "Data center: modeled from bytes served; no one publishes what ranking a feed costs per hour. Network and router: modeled. Device: measured for video.",
    "energy_wh": {
     "value": 12.7995,
     "low": 7.32275,
-    "high": 44.9
+    "high": 31.77
    },
    "price_usd": {
     "value": 0.155,
@@ -4001,19 +4811,18 @@
    "co2e_g": {
     "value": 3.73582,
     "low": 2.1364,
-    "high": 14.599,
+    "high": 10.0035,
     "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
    },
    "water_ml": {
     "value": 40.9644,
     "low": 22.1932,
-    "high": 197.476,
+    "high": 124.524,
     "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
    },
    "claims": [
     "fp-053",
     "fp-055",
-    "fp-059",
     "fp-127",
     "fp-126",
     "fp-049",
@@ -4031,13 +4840,6 @@
       "swing_over_central": 7.65655
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 12.6907,
-      "at_high": 26.524,
-      "swing_over_central": 1.08077
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 12.6907,
@@ -4045,6 +4847,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 1.08077
+     },
+     {
+      "name": "short_dc",
+      "type": "setting",
+      "at_low": 12.7995,
+      "at_high": 23.964,
+      "low_option": "bytes",
+      "high_option": "company_wide",
+      "swing_over_central": 0.872261
      }
     ],
     "usd": [
@@ -4076,10 +4887,12 @@
       "swing_over_central": 2.30086
      },
      {
-      "name": "i_dc",
-      "type": "input",
+      "name": "video_dc_intensity",
+      "type": "setting",
       "at_low": 3.69774,
       "at_high": 8.5394,
+      "low_option": "desnz_followup",
+      "high_option": "top_down",
       "swing_over_central": 1.29601
      }
     ],
@@ -4103,10 +4916,12 @@
       "swing_over_central": 4.30794
      },
      {
-      "name": "i_dc",
-      "type": "input",
+      "name": "video_dc_intensity",
+      "type": "setting",
       "at_low": 40.4334,
       "at_high": 107.94,
+      "low_option": "desnz_followup",
+      "high_option": "top_down",
       "swing_over_central": 1.64793
      }
     ]
@@ -4118,6 +4933,7 @@
     "ml": "device"
    },
    "rate": "0.39 GB",
+   "note": "Beside the row, on another boundary: all of one company's electricity per daily person, spread over the minutes a person spends in one app, comes to many times the bytes figure (fp-181, fp-097). Every product that company runs is inside it, so it is a reading, not this row's figure, unless the reader chooses it in the settings.",
    "ml_by_place": {
     "cloud": 3.67692,
     "home": 37.2875
@@ -4139,7 +4955,7 @@
    "energy_wh": {
     "value": 14.05,
     "low": 7.18107,
-    "high": 202.5
+    "high": 40.95
    },
    "price_usd": {
     "value": 0.256,
@@ -4152,13 +4968,13 @@
    "co2e_g": {
     "value": 4.1735,
     "low": 2.08681,
-    "high": 69.759,
+    "high": 13.2165,
     "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
    },
    "water_ml": {
     "value": 46.7155,
     "low": 21.5491,
-    "high": 1083.59,
+    "high": 167.605,
     "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
    },
    "claims": [
@@ -4185,13 +5001,6 @@
       "swing_over_central": 7.2669
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 13.771,
-      "at_high": 68.6,
-      "swing_over_central": 3.90242
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 13.771,
@@ -4199,6 +5008,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 3.90242
+     },
+     {
+      "name": "router_allocation",
+      "type": "setting",
+      "at_low": 4.05,
+      "at_high": 29.05,
+      "low_option": "excluded",
+      "high_option": "by_data",
+      "swing_over_central": 1.77936
      }
     ],
     "usd": [],
@@ -4213,13 +5031,6 @@
       "swing_over_central": 7.10651
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 4.07585,
-      "at_high": 23.266,
-      "swing_over_central": 4.5981
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 4.07585,
@@ -4227,6 +5038,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 4.5981
+     },
+     {
+      "name": "grid_home",
+      "type": "setting",
+      "at_low": 0.8735,
+      "at_high": 9.4691,
+      "low_option": "wind",
+      "high_option": "diesel",
+      "swing_over_central": 2.05957
      }
     ],
     "ml": [
@@ -4240,13 +5060,6 @@
       "swing_over_central": 6.92212
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 45.3539,
-      "at_high": 312.919,
-      "swing_over_central": 5.72756
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 45.3539,
@@ -4254,6 +5067,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 5.72756
+     },
+     {
+      "name": "hydro_convention",
+      "type": "setting",
+      "at_low": 15.1363,
+      "at_high": 191.608,
+      "low_option": "excluded",
+      "high_option": "primary_purpose",
+      "swing_over_central": 3.77759
      }
     ]
    },
@@ -4263,6 +5085,7 @@
     "ml": "device"
    },
    "rate": "1 GB",
+   "note": "Beside the row, on another boundary: one streaming company's whole data center electricity over its hours viewed is about 3.6 Wh an hour (fp-165). Encoding, storage and every other workload are inside it.",
    "ml_by_place": {
     "cloud": 9.428,
     "home": 37.2875
@@ -4416,7 +5239,7 @@
    "energy_wh": {
     "value": 2.05,
     "low": 0.30107,
-    "high": 184.5
+    "high": 22.95
    },
    "price_usd": {
     "value": 0.06,
@@ -4429,13 +5252,13 @@
    "co2e_g": {
     "value": 0.7175,
     "low": 0.105375,
-    "high": 64.575,
+    "high": 8.0325,
     "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
    },
    "water_ml": {
     "value": 9.428,
     "low": 1.36869,
-    "high": 1023.69,
+    "high": 107.701,
     "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
    },
    "claims": [
@@ -4446,13 +5269,6 @@
    ],
    "drivers": {
     "wh": [
-     {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 1.771,
-      "at_high": 56.6,
-      "swing_over_central": 26.7459
-     },
      {
       "name": "video_dc_intensity",
       "type": "setting",
@@ -4470,17 +5286,17 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.4146
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 0.3485,
+      "at_high": 6.15,
+      "swing_over_central": 2.83
      }
     ],
     "usd": [],
     "g": [
-     {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 0.61985,
-      "at_high": 19.81,
-      "swing_over_central": 26.7459
-     },
      {
       "name": "video_dc_intensity",
       "type": "setting",
@@ -4498,16 +5314,16 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.4146
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 0.121975,
+      "at_high": 2.1525,
+      "swing_over_central": 2.83
      }
     ],
     "ml": [
-     {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 8.06648,
-      "at_high": 275.632,
-      "swing_over_central": 28.3799
-     },
      {
       "name": "video_dc_intensity",
       "type": "setting",
@@ -4525,13 +5341,20 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.2185
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 1.60276,
+      "at_high": 28.284,
+      "swing_over_central": 2.83
      }
     ]
    },
    "moves_most": {
-    "wh": "i_dc",
-    "g": "i_dc",
-    "ml": "i_dc"
+    "wh": "video_dc_intensity",
+    "g": "video_dc_intensity",
+    "ml": "video_dc_intensity"
    },
    "rate": "1 GB served"
   }
@@ -4545,8 +5368,8 @@
    "basis": "Modeled estimate, not a measurement: published coefficients run through the unit law.",
    "energy_wh": {
     "value": 18.3,
-    "low": 10.08,
-    "high": 31.5
+    "low": 13.18,
+    "high": 30.2
    },
    "price_usd": {
     "value": 0.336,
@@ -4558,18 +5381,19 @@
    },
    "co2e_g": {
     "value": 5.661,
-    "low": 3.10144,
-    "high": 9.909,
+    "low": 4.18644,
+    "high": 9.454,
     "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
    },
    "water_ml": {
     "value": 68.0315,
-    "low": 35.5084,
-    "high": 136.448,
+    "low": 50.3574,
+    "high": 129.077,
     "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
    },
    "claims": [
     "fp-138",
+    "fp-066",
     "px-027"
    ],
    "drivers": {
@@ -4593,11 +5417,13 @@
       "swing_over_central": 2.03115
      },
      {
-      "name": "image_wh",
-      "type": "input",
-      "at_low": 15.2,
-      "at_high": 25.5,
-      "swing_over_central": 0.562842
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 18.3,
+      "at_high": 38.222,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 1.08863
      }
     ],
     "usd": [
@@ -4609,6 +5435,15 @@
       "low_option": "1",
       "high_option": "60",
       "swing_over_central": 5.9
+     },
+     {
+      "name": "image_attempts",
+      "type": "setting",
+      "at_low": 0.336,
+      "at_high": 1.344,
+      "low_option": "1",
+      "high_option": "4",
+      "swing_over_central": 3.0
      }
     ],
     "g": [
@@ -6279,8 +7114,8 @@
      "basis": "Modeled estimate, not a measurement: published coefficients run through the unit law.",
      "energy_wh": {
       "value": 0.63,
-      "low": 0.32,
-      "high": 1.35
+      "low": 0.63,
+      "high": 1.22
      },
      "price_usd": {
       "value": 0.0336,
@@ -6292,14 +7127,14 @@
      },
      "co2e_g": {
       "value": 0.2205,
-      "low": 0.112,
-      "high": 0.4725,
+      "low": 0.2205,
+      "high": 0.427,
       "grid": "location-based average: US eGRID 350 g per kWh (gf-007)"
      },
      "water_ml": {
       "value": 3.0744,
-      "low": 1.5328,
-      "high": 7.6545,
+      "low": 3.0177,
+      "high": 6.9174,
       "convention": "site 0.36 L per kWh (tr-009) plus US generation 4.52 L per kWh (tr-005); basin not stated"
      },
      "claims": [
@@ -6310,15 +7145,33 @@
      "drivers": {
       "wh": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.63,
+        "at_high": 2.6222,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.32,
-        "at_high": 1.35,
-        "swing_over_central": 1.63492
+        "at_low": 0.63,
+        "at_high": 1.22,
+        "swing_over_central": 0.936508
        }
       ],
       "usd": [],
       "g": [
+       {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.2205,
+        "at_high": 0.91777,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
        {
         "name": "grid_dc",
         "type": "setting",
@@ -6331,18 +7184,27 @@
        {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.112,
-        "at_high": 0.4725,
-        "swing_over_central": 1.63492
+        "at_low": 0.2205,
+        "at_high": 0.427,
+        "swing_over_central": 0.936508
        }
       ],
       "ml": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 3.0744,
+        "at_high": 12.7963,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 1.5616,
-        "at_high": 6.588,
-        "swing_over_central": 1.63492
+        "at_low": 3.0744,
+        "at_high": 5.9536,
+        "swing_over_central": 0.936508
        },
        {
         "name": "dc_generation_water",
@@ -6352,20 +7214,13 @@
         "low_option": "ercot",
         "high_option": "us",
         "swing_over_central": 0.639344
-       },
-       {
-        "name": "wue_site",
-        "type": "input",
-        "at_low": 3.0177,
-        "at_high": 3.5721,
-        "swing_over_central": 0.180328
        }
       ]
      },
      "moves_most": {
-      "wh": "image_wh",
-      "g": "grid_dc",
-      "ml": "image_wh"
+      "wh": "image_model",
+      "g": "image_model",
+      "ml": "image_model"
      }
     },
     "colo": {
@@ -6376,8 +7231,8 @@
      "basis": "Modeled estimate, not a measurement: published coefficients run through the unit law.",
      "energy_wh": {
       "value": 0.940184,
-      "low": 0.419993,
-      "high": 3.38754
+      "low": 0.826862,
+      "high": 3.06133
      },
      "price_usd": {
       "value": null,
@@ -6389,14 +7244,14 @@
      },
      "co2e_g": {
       "value": 0.270773,
-      "low": 0.120958,
-      "high": 0.975612,
+      "low": 0.238136,
+      "high": 0.881664,
       "grid": "location-based average: NWPP 288 g (gf-001)"
      },
      "water_ml": {
       "value": 3.25989,
-      "low": 1.34532,
-      "high": 15.1693,
+      "low": 2.6486,
+      "high": 13.7086,
       "convention": "site 0.36 L per kWh plus NWPP mix 3.11 L per kWh on the Columbia reservoir convention"
      },
      "claims": [
@@ -6409,11 +7264,20 @@
      "drivers": {
       "wh": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.940184,
+        "at_high": 3.91326,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.477554,
-        "at_high": 2.01468,
-        "swing_over_central": 1.63492
+        "at_low": 0.940184,
+        "at_high": 1.82067,
+        "swing_over_central": 0.936508
        },
        {
         "name": "a_idle",
@@ -6421,16 +7285,18 @@
         "at_low": 0.940184,
         "at_high": 1.12356,
         "swing_over_central": 0.195038
-       },
-       {
-        "name": "u_colo",
-        "type": "input",
-        "at_low": 1.05775,
-        "at_high": 0.900995,
-        "swing_over_central": 0.16673
        }
       ],
       "g": [
+       {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.270773,
+        "at_high": 1.12702,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
        {
         "name": "grid_colo",
         "type": "setting",
@@ -6443,16 +7309,9 @@
        {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.137536,
-        "at_high": 0.580228,
-        "swing_over_central": 1.63492
-       },
-       {
-        "name": "a_idle",
-        "type": "input",
         "at_low": 0.270773,
-        "at_high": 0.323584,
-        "swing_over_central": 0.195038
+        "at_high": 0.524354,
+        "swing_over_central": 0.936508
        }
       ],
       "ml": [
@@ -6466,11 +7325,13 @@
         "swing_over_central": 4.24136
        },
        {
-        "name": "image_wh",
-        "type": "input",
-        "at_low": 1.65582,
-        "at_high": 6.98548,
-        "swing_over_central": 1.63492
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 3.25989,
+        "at_high": 13.5684,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
        },
        {
         "name": "grid_colo",
@@ -6484,8 +7345,8 @@
       ]
      },
      "moves_most": {
-      "wh": "image_wh",
-      "g": "grid_colo",
+      "wh": "image_model",
+      "g": "image_model",
       "ml": "hydro_convention"
      }
     },
@@ -6497,8 +7358,8 @@
      "basis": "Modeled estimate, not a measurement: published coefficients run through the unit law.",
      "energy_wh": {
       "value": 1.12946,
-      "low": 0.416276,
-      "high": 10.7097
+      "low": 0.819544,
+      "high": 9.67836
      },
      "price_usd": {
       "value": null,
@@ -6510,14 +7371,14 @@
      },
      "co2e_g": {
       "value": 0.325284,
-      "low": 0.119888,
-      "high": 3.08438,
+      "low": 0.236029,
+      "high": 2.78737,
       "grid": "location-based average: NWPP 288 g (gf-001)"
      },
      "water_ml": {
       "value": 3.50956,
-      "low": 1.22102,
-      "high": 35.6414,
+      "low": 2.40388,
+      "high": 32.2093,
       "convention": "0 on site; NWPP mix 3.11 L per kWh on the Columbia reservoir convention, 0.48 with reservoir evaporation excluded"
      },
      "claims": [
@@ -6529,11 +7390,20 @@
      "drivers": {
       "wh": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 1.12946,
+        "at_high": 4.70106,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.573694,
-        "at_high": 2.42027,
-        "swing_over_central": 1.63492
+        "at_low": 1.12946,
+        "at_high": 2.18721,
+        "swing_over_central": 0.936508
        },
        {
         "name": "a_idle",
@@ -6541,16 +7411,18 @@
         "at_low": 1.12946,
         "at_high": 1.96412,
         "swing_over_central": 0.738989
-       },
-       {
-        "name": "u_room",
-        "type": "input",
-        "at_low": 1.75378,
-        "at_high": 0.921351,
-        "swing_over_central": 0.737018
        }
       ],
       "g": [
+       {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.325284,
+        "at_high": 1.35391,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
        {
         "name": "grid_local",
         "type": "setting",
@@ -6563,16 +7435,9 @@
        {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.165224,
-        "at_high": 0.697038,
-        "swing_over_central": 1.63492
-       },
-       {
-        "name": "a_idle",
-        "type": "input",
         "at_low": 0.325284,
-        "at_high": 0.565666,
-        "swing_over_central": 0.738989
+        "at_high": 0.629916,
+        "swing_over_central": 0.936508
        }
       ],
       "ml": [
@@ -6586,11 +7451,13 @@
         "swing_over_central": 4.73274
        },
        {
-        "name": "image_wh",
-        "type": "input",
-        "at_low": 1.78263,
-        "at_high": 7.52048,
-        "swing_over_central": 1.63492
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 3.50956,
+        "at_high": 14.6076,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
        },
        {
         "name": "grid_local",
@@ -6604,8 +7471,8 @@
       ]
      },
      "moves_most": {
-      "wh": "image_wh",
-      "g": "grid_local",
+      "wh": "image_model",
+      "g": "image_model",
       "ml": "hydro_convention"
      },
      "quality": "Same model assumed, which a desk node may not run."
@@ -6618,27 +7485,27 @@
      "basis": "Modeled estimate, not a measurement: published coefficients run through the unit law.",
      "energy_wh": {
       "value": 0.66586,
-      "low": 0.191658,
-      "high": 1.48959
+      "low": 0.377326,
+      "high": 1.34614
      },
      "price_usd": {
       "value": 8.76938e-05,
-      "low": 2.52413e-05,
-      "high": 0.000256656,
+      "low": 4.96939e-05,
+      "high": 0.000231941,
       "basis": "self_run",
       "date": "11/04/2026",
       "note": "Electricity only; hardware sunk"
      },
      "co2e_g": {
       "value": 0.191768,
-      "low": 0.0551974,
-      "high": 0.429001,
+      "low": 0.10867,
+      "high": 0.38769,
       "grid": "location-based average: NWPP 288 g (gf-001)"
      },
      "water_ml": {
       "value": 2.06902,
-      "low": 0.56217,
-      "high": 4.95729,
+      "low": 1.10677,
+      "high": 4.47993,
       "convention": "0 on site; NWPP mix 3.11 L per kWh on the Columbia reservoir convention"
      },
      "claims": [
@@ -6650,11 +7517,20 @@
      "drivers": {
       "wh": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.66586,
+        "at_high": 2.77146,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.338215,
-        "at_high": 1.42684,
-        "swing_over_central": 1.63492
+        "at_low": 0.66586,
+        "at_high": 1.28944,
+        "swing_over_central": 0.936508
        },
        {
         "name": "a_idle",
@@ -6662,22 +7538,24 @@
         "at_low": 0.66586,
         "at_high": 0.390802,
         "swing_over_central": 0.413087
-       },
-       {
-        "name": "local_penalty",
-        "type": "input",
-        "at_low": 0.642899,
-        "at_high": 0.688821,
-        "swing_over_central": 0.0689655
        }
       ],
       "usd": [
        {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 8.76938e-05,
+        "at_high": 0.000365001,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
+       {
         "name": "image_wh",
         "type": "input",
-        "at_low": 4.45429e-05,
-        "at_high": 0.000187915,
-        "swing_over_central": 1.63492
+        "at_low": 8.76938e-05,
+        "at_high": 0.00016982,
+        "swing_over_central": 0.936508
        },
        {
         "name": "a_idle",
@@ -6685,16 +7563,18 @@
         "at_low": 8.76938e-05,
         "at_high": 5.14686e-05,
         "swing_over_central": 0.413087
-       },
-       {
-        "name": "tariff_home",
-        "type": "input",
-        "at_low": 8.76938e-05,
-        "at_high": 0.000114728,
-        "swing_over_central": 0.308276
        }
       ],
       "g": [
+       {
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 0.191768,
+        "at_high": 0.79818,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
+       },
        {
         "name": "grid_home",
         "type": "setting",
@@ -6707,16 +7587,9 @@
        {
         "name": "image_wh",
         "type": "input",
-        "at_low": 0.0974058,
-        "at_high": 0.410931,
-        "swing_over_central": 1.63492
-       },
-       {
-        "name": "a_idle",
-        "type": "input",
         "at_low": 0.191768,
-        "at_high": 0.112551,
-        "swing_over_central": 0.413087
+        "at_high": 0.37136,
+        "swing_over_central": 0.936508
        }
       ],
       "ml": [
@@ -6730,11 +7603,13 @@
         "swing_over_central": 4.73274
        },
        {
-        "name": "image_wh",
-        "type": "input",
-        "at_low": 1.05093,
-        "at_high": 4.43361,
-        "swing_over_central": 1.63492
+        "name": "image_model",
+        "type": "setting",
+        "at_low": 2.06902,
+        "at_high": 8.61172,
+        "low_option": "open_2b",
+        "high_option": "open_12b",
+        "swing_over_central": 3.16222
        },
        {
         "name": "grid_home",
@@ -6748,9 +7623,9 @@
       ]
      },
      "moves_most": {
-      "wh": "image_wh",
-      "usd": "image_wh",
-      "g": "grid_home",
+      "wh": "image_model",
+      "usd": "image_model",
+      "g": "image_model",
       "ml": "hydro_convention"
      },
      "quality": "Same model assumed, which a laptop or phone may not run. Comparison D shows the smaller models people actually run."
@@ -8421,7 +9296,7 @@
      "energy_wh": {
       "value": 2050.0,
       "low": 301.07,
-      "high": 184500.0
+      "high": 22950.0
      },
      "price_usd": {
       "value": 60.0,
@@ -8434,13 +9309,13 @@
      "co2e_g": {
       "value": 717.5,
       "low": 105.374,
-      "high": 64575.0,
+      "high": 8032.5,
       "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
      },
      "water_ml": {
       "value": 9428.0,
       "low": 1368.69,
-      "high": 1023690.0,
+      "high": 107701.0,
       "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
      },
      "claims": [
@@ -8452,13 +9327,6 @@
      ],
      "drivers": {
       "wh": [
-       {
-        "name": "i_dc",
-        "type": "input",
-        "at_low": 1771.0,
-        "at_high": 56600.0,
-        "swing_over_central": 26.7459
-       },
        {
         "name": "video_dc_intensity",
         "type": "setting",
@@ -8476,17 +9344,17 @@
         "low_option": "wifi",
         "high_option": "cellular",
         "swing_over_central": 11.4146
+       },
+       {
+        "name": "gb_phone",
+        "type": "input",
+        "at_low": 348.5,
+        "at_high": 6150.0,
+        "swing_over_central": 2.83
        }
       ],
       "usd": [],
       "g": [
-       {
-        "name": "i_dc",
-        "type": "input",
-        "at_low": 619.85,
-        "at_high": 19810.0,
-        "swing_over_central": 26.7459
-       },
        {
         "name": "video_dc_intensity",
         "type": "setting",
@@ -8504,16 +9372,16 @@
         "low_option": "wifi",
         "high_option": "cellular",
         "swing_over_central": 11.4146
+       },
+       {
+        "name": "gb_phone",
+        "type": "input",
+        "at_low": 121.975,
+        "at_high": 2152.5,
+        "swing_over_central": 2.83
        }
       ],
       "ml": [
-       {
-        "name": "i_dc",
-        "type": "input",
-        "at_low": 8066.48,
-        "at_high": 275632.0,
-        "swing_over_central": 28.3799
-       },
        {
         "name": "video_dc_intensity",
         "type": "setting",
@@ -8531,13 +9399,20 @@
         "low_option": "wifi",
         "high_option": "cellular",
         "swing_over_central": 11.2185
+       },
+       {
+        "name": "gb_phone",
+        "type": "input",
+        "at_low": 1602.76,
+        "at_high": 28284.0,
+        "swing_over_central": 2.83
        }
       ]
      },
      "moves_most": {
-      "wh": "i_dc",
-      "g": "i_dc",
-      "ml": "i_dc"
+      "wh": "video_dc_intensity",
+      "g": "video_dc_intensity",
+      "ml": "video_dc_intensity"
      }
     },
     {
@@ -15896,7 +16771,7 @@
     "energy_wh": {
      "value": 2050.0,
      "low": 301.07,
-     "high": 184500.0
+     "high": 22950.0
     },
     "price_usd": {
      "value": 60.0,
@@ -15909,25 +16784,18 @@
     "co2e_g": {
      "value": 717.5,
      "low": 105.374,
-     "high": 64575.0,
+     "high": 8032.5,
      "grid": "location-based average: data center and network US 350 g (gf-007); router and device NWPP 288 g (gf-001)"
     },
     "water_ml": {
      "value": 9428.0,
      "low": 1368.69,
-     "high": 1023690.0,
+     "high": 107701.0,
      "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; router and device: NWPP mix 3.11 L per kWh on the Columbia reservoir convention (gf-008, gf-040, gf-037); kept apart by basin, never summed"
     },
     "claims": [],
     "drivers": {
      "wh": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 1771.0,
-       "at_high": 56600.0,
-       "swing_over_central": 26.7459
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -15945,17 +16813,17 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 11.4146
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 348.5,
+       "at_high": 6150.0,
+       "swing_over_central": 2.83
       }
      ],
      "usd": [],
      "g": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 619.85,
-       "at_high": 19810.0,
-       "swing_over_central": 26.7459
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -15973,16 +16841,16 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 11.4146
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 121.975,
+       "at_high": 2152.5,
+       "swing_over_central": 2.83
       }
      ],
      "ml": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 8066.48,
-       "at_high": 275632.0,
-       "swing_over_central": 28.3799
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -16000,13 +16868,20 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 11.2185
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 1602.76,
+       "at_high": 28284.0,
+       "swing_over_central": 2.83
       }
      ]
     },
     "moves_most": {
-     "wh": "i_dc",
-     "g": "i_dc",
-     "ml": "i_dc"
+     "wh": "video_dc_intensity",
+     "g": "video_dc_intensity",
+     "ml": "video_dc_intensity"
     }
    },
    "after": {
@@ -16018,7 +16893,7 @@
     "energy_wh": {
      "value": 425.822,
      "low": 31.059,
-     "high": 55462.8
+     "high": 6997.83
     },
     "price_usd": {
      "value": 60.0,
@@ -16031,25 +16906,18 @@
     "co2e_g": {
      "value": 148.156,
      "low": 10.8285,
-     "high": 19406.2,
+     "high": 2443.46,
      "grid": "location-based average: data center and network US 350 g (gf-007); the cache NWPP 288 g (gf-001)"
     },
     "water_ml": {
      "value": 1937.02,
      "low": 140.093,
-     "high": 307506.0,
+     "high": 32709.2,
      "convention": "data center and network: site 0.36 plus US generation 4.52 L per kWh; the cache: NWPP mix 3.11 L per kWh on the Columbia reservoir convention; kept apart by basin, never summed"
     },
     "claims": [],
     "drivers": {
      "wh": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 370.022,
-       "at_high": 11335.8,
-       "swing_over_central": 25.7521
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -16067,17 +16935,17 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 11.0455
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 72.3898,
+       "at_high": 1277.47,
+       "swing_over_central": 2.83
       }
      ],
      "usd": [],
      "g": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 128.626,
-       "at_high": 3966.66,
-       "swing_over_central": 25.9053
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -16095,16 +16963,16 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 11.1112
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 25.1865,
+       "at_high": 444.468,
+       "swing_over_central": 2.83
       }
      ],
      "ml": [
-      {
-       "name": "i_dc",
-       "type": "input",
-       "at_low": 1664.72,
-       "at_high": 55177.8,
-       "swing_over_central": 27.6264
-      },
       {
        "name": "video_dc_intensity",
        "type": "setting",
@@ -16122,13 +16990,20 @@
        "low_option": "wifi",
        "high_option": "cellular",
        "swing_over_central": 10.9753
+      },
+      {
+       "name": "gb_phone",
+       "type": "input",
+       "at_low": 329.294,
+       "at_high": 5811.07,
+       "swing_over_central": 2.83
       }
      ]
     },
     "moves_most": {
-     "wh": "i_dc",
-     "g": "i_dc",
-     "ml": "i_dc"
+     "wh": "video_dc_intensity",
+     "g": "video_dc_intensity",
+     "ml": "video_dc_intensity"
     },
     "ml_by_place": {
      "cloud": 1892.83,
@@ -17985,8 +18860,8 @@
    "video_hour.spend_over_model": 31.7547,
    "google_ceiling.wh": 2.88,
    "google_ceiling.over_prompt": 9.6,
-   "meta_ceiling.wh_per_hour": 9.06,
-   "meta_ceiling.over_short_data_center": 51.6239
+   "meta_ceiling.wh_per_hour": 11.34,
+   "meta_ceiling.over_short_data_center": 64.6154
   }
  },
  "qualitative": {
@@ -18365,7 +19240,7 @@
     "within_2x": false,
     "independent": true,
     "known_miss": "Measured serving sits above the delivery intensity.",
-    "note": "A government-commissioned measurement at one operator."
+    "note": "A government-commissioned measurement at one operator. Since 12/02/2026 it is also the top of the streaming intensity's spread; the central figure it tests is unchanged, so it stays held out."
    },
    {
     "id": "fp-041",
@@ -18535,6 +19410,48 @@
     "independent": false,
     "known_miss": "",
     "note": "Mixed devices with a 75 percent television share, against a television hour; its data center input is the same 1.3 Wh the model's default rests on."
+   },
+   {
+    "id": "fp-165",
+    "label": "Netflix's data center electricity, 2025, against the model's streaming hours",
+    "unit": "MWh",
+    "published": 687310.0,
+    "model": 247536.0,
+    "ratio": 0.360152,
+    "factor": 2.77661,
+    "within_2x": false,
+    "independent": false,
+    "known_miss": "",
+    "note": "Another boundary: the company figure holds encoding, storage and every other workload. Printed beside; it sets no coefficient.",
+    "other_boundary": true
+   },
+   {
+    "id": "fp-180",
+    "label": "Meta's electricity, 2025, against the model's social video hours",
+    "unit": "MWh",
+    "published": 24849100.0,
+    "model": 357654.0,
+    "ratio": 0.014393,
+    "factor": 69.478,
+    "within_2x": false,
+    "independent": false,
+    "known_miss": "",
+    "note": "Another boundary: every Meta product is in the company figure, and the model counts only video bytes served. Printed beside; it sets no coefficient.",
+    "other_boundary": true
+   },
+   {
+    "id": "fp-194",
+    "label": "Dropbox's data center electricity, 2025, against the model's stored data",
+    "unit": "MWh",
+    "published": 164648.0,
+    "model": 95830.0,
+    "ratio": 0.58203,
+    "factor": 1.71813,
+    "within_2x": true,
+    "independent": false,
+    "known_miss": "",
+    "note": "Another boundary: every Dropbox workload is in the company figure, and the model counts drives only. Printed beside; it sets no coefficient.",
+    "other_boundary": true
    }
   ],
   "summary": {
@@ -18972,15 +19889,33 @@
    "catalog.image": {
     "wh": [
      {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 0.63,
+      "at_high": 2.6222,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
+     {
       "name": "image_wh",
       "type": "input",
-      "at_low": 0.32,
-      "at_high": 1.35,
-      "swing_over_central": 1.63492
+      "at_low": 0.63,
+      "at_high": 1.22,
+      "swing_over_central": 0.936508
      }
     ],
     "usd": [],
     "g": [
+     {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 0.2205,
+      "at_high": 0.91777,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
      {
       "name": "grid_dc",
       "type": "setting",
@@ -18993,18 +19928,27 @@
      {
       "name": "image_wh",
       "type": "input",
-      "at_low": 0.112,
-      "at_high": 0.4725,
-      "swing_over_central": 1.63492
+      "at_low": 0.2205,
+      "at_high": 0.427,
+      "swing_over_central": 0.936508
      }
     ],
     "ml": [
      {
+      "name": "image_model",
+      "type": "setting",
+      "at_low": 3.0744,
+      "at_high": 12.7963,
+      "low_option": "open_2b",
+      "high_option": "open_12b",
+      "swing_over_central": 3.16222
+     },
+     {
       "name": "image_wh",
       "type": "input",
-      "at_low": 1.5616,
-      "at_high": 6.588,
-      "swing_over_central": 1.63492
+      "at_low": 3.0744,
+      "at_high": 5.9536,
+      "swing_over_central": 0.936508
      },
      {
       "name": "grid_dc",
@@ -19014,15 +19958,6 @@
       "low_option": "nwpp",
       "high_option": "hydro",
       "swing_over_central": 0.756703
-     },
-     {
-      "name": "dc_generation_water",
-      "type": "setting",
-      "at_low": 1.1088,
-      "at_high": 3.0744,
-      "low_option": "ercot",
-      "high_option": "us",
-      "swing_over_central": 0.639344
      }
     ]
    },
@@ -19174,13 +20109,6 @@
       "swing_over_central": 7.65655
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 12.6907,
-      "at_high": 26.524,
-      "swing_over_central": 1.08077
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 12.6907,
@@ -19188,6 +20116,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 1.08077
+     },
+     {
+      "name": "short_dc",
+      "type": "setting",
+      "at_low": 12.7995,
+      "at_high": 23.964,
+      "low_option": "bytes",
+      "high_option": "company_wide",
+      "swing_over_central": 0.872261
      }
     ],
     "usd": [
@@ -19219,10 +20156,12 @@
       "swing_over_central": 2.30086
      },
      {
-      "name": "i_dc",
-      "type": "input",
+      "name": "video_dc_intensity",
+      "type": "setting",
       "at_low": 3.69774,
       "at_high": 8.5394,
+      "low_option": "desnz_followup",
+      "high_option": "top_down",
       "swing_over_central": 1.29601
      }
     ],
@@ -19246,10 +20185,12 @@
       "swing_over_central": 4.30794
      },
      {
-      "name": "i_dc",
-      "type": "input",
+      "name": "video_dc_intensity",
+      "type": "setting",
       "at_low": 40.4334,
       "at_high": 107.94,
+      "low_option": "desnz_followup",
+      "high_option": "top_down",
       "swing_over_central": 1.64793
      }
     ]
@@ -19266,13 +20207,6 @@
       "swing_over_central": 7.2669
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 13.771,
-      "at_high": 68.6,
-      "swing_over_central": 3.90242
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 13.771,
@@ -19280,6 +20214,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 3.90242
+     },
+     {
+      "name": "router_allocation",
+      "type": "setting",
+      "at_low": 4.05,
+      "at_high": 29.05,
+      "low_option": "excluded",
+      "high_option": "by_data",
+      "swing_over_central": 1.77936
      }
     ],
     "usd": [],
@@ -19294,13 +20237,6 @@
       "swing_over_central": 7.10651
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 4.07585,
-      "at_high": 23.266,
-      "swing_over_central": 4.5981
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 4.07585,
@@ -19308,6 +20244,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 4.5981
+     },
+     {
+      "name": "grid_home",
+      "type": "setting",
+      "at_low": 0.8735,
+      "at_high": 9.4691,
+      "low_option": "wind",
+      "high_option": "diesel",
+      "swing_over_central": 2.05957
      }
     ],
     "ml": [
@@ -19321,13 +20266,6 @@
       "swing_over_central": 6.92212
      },
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 45.3539,
-      "at_high": 312.919,
-      "swing_over_central": 5.72756
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 45.3539,
@@ -19335,6 +20273,15 @@
       "low_option": "desnz_followup",
       "high_option": "top_down",
       "swing_over_central": 5.72756
+     },
+     {
+      "name": "hydro_convention",
+      "type": "setting",
+      "at_low": 15.1363,
+      "at_high": 191.608,
+      "low_option": "excluded",
+      "high_option": "primary_purpose",
+      "swing_over_central": 3.77759
      }
     ]
    },
@@ -19406,13 +20353,6 @@
    "catalog.video_delivery": {
     "wh": [
      {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 1.771,
-      "at_high": 56.6,
-      "swing_over_central": 26.7459
-     },
-     {
       "name": "video_dc_intensity",
       "type": "setting",
       "at_low": 1.771,
@@ -19429,17 +20369,17 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.4146
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 0.3485,
+      "at_high": 6.15,
+      "swing_over_central": 2.83
      }
     ],
     "usd": [],
     "g": [
-     {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 0.61985,
-      "at_high": 19.81,
-      "swing_over_central": 26.7459
-     },
      {
       "name": "video_dc_intensity",
       "type": "setting",
@@ -19457,16 +20397,16 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.4146
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 0.121975,
+      "at_high": 2.1525,
+      "swing_over_central": 2.83
      }
     ],
     "ml": [
-     {
-      "name": "i_dc",
-      "type": "input",
-      "at_low": 8.06648,
-      "at_high": 275.632,
-      "swing_over_central": 28.3799
-     },
      {
       "name": "video_dc_intensity",
       "type": "setting",
@@ -19484,6 +20424,13 @@
       "low_option": "wifi",
       "high_option": "cellular",
       "swing_over_central": 11.2185
+     },
+     {
+      "name": "gb_phone",
+      "type": "input",
+      "at_low": 1.60276,
+      "at_high": 28.284,
+      "swing_over_central": 2.83
      }
     ]
    }
@@ -19505,8 +20452,8 @@
      "mean_swing_over_central": 5.48043
     },
     {
-     "name": "i_dc",
-     "type": "input",
+     "name": "video_dc_intensity",
+     "type": "setting",
      "rows_first": 1,
      "rows_moved": 3,
      "mean_swing_over_central": 10.5763
@@ -19526,6 +20473,13 @@
      "mean_swing_over_central": 1.77863
     },
     {
+     "name": "image_model",
+     "type": "setting",
+     "rows_first": 1,
+     "rows_moved": 1,
+     "mean_swing_over_central": 3.16222
+    },
+    {
      "name": "e_prompt",
      "type": "input",
      "rows_first": 1,
@@ -19538,13 +20492,6 @@
      "rows_first": 1,
      "rows_moved": 1,
      "mean_swing_over_central": 2.0
-    },
-    {
-     "name": "image_wh",
-     "type": "input",
-     "rows_first": 1,
-     "rows_moved": 1,
-     "mean_swing_over_central": 1.63492
     }
    ],
    "usd": [
@@ -19609,7 +20556,7 @@
     {
      "name": "grid_dc",
      "type": "setting",
-     "rows_first": 5,
+     "rows_first": 4,
      "rows_moved": 11,
      "mean_swing_over_central": 1.56889
     },
@@ -19628,8 +20575,8 @@
      "mean_swing_over_central": 5.32787
     },
     {
-     "name": "i_dc",
-     "type": "input",
+     "name": "video_dc_intensity",
+     "type": "setting",
      "rows_first": 1,
      "rows_moved": 3,
      "mean_swing_over_central": 10.88
@@ -19642,11 +20589,11 @@
      "mean_swing_over_central": 5.87225
     },
     {
-     "name": "video_dc_intensity",
+     "name": "image_model",
      "type": "setting",
-     "rows_first": 0,
-     "rows_moved": 3,
-     "mean_swing_over_central": 10.88
+     "rows_first": 1,
+     "rows_moved": 1,
+     "mean_swing_over_central": 3.16222
     },
     {
      "name": "connection",
@@ -19679,8 +20626,8 @@
      "mean_swing_over_central": 5.13053
     },
     {
-     "name": "i_dc",
-     "type": "input",
+     "name": "video_dc_intensity",
+     "type": "setting",
      "rows_first": 1,
      "rows_moved": 3,
      "mean_swing_over_central": 11.9185
@@ -19707,18 +20654,18 @@
      "mean_swing_over_central": 1.79728
     },
     {
+     "name": "image_model",
+     "type": "setting",
+     "rows_first": 1,
+     "rows_moved": 1,
+     "mean_swing_over_central": 3.16222
+    },
+    {
      "name": "seat_kwh_yr",
      "type": "input",
      "rows_first": 1,
      "rows_moved": 1,
      "mean_swing_over_central": 2.0
-    },
-    {
-     "name": "image_wh",
-     "type": "input",
-     "rows_first": 1,
-     "rows_moved": 1,
-     "mean_swing_over_central": 1.63492
     }
    ]
   },
@@ -19876,8 +20823,8 @@
      "mean_swing_over_central": 3.38124
     },
     {
-     "name": "i_dc",
-     "type": "input",
+     "name": "video_dc_intensity",
+     "type": "setting",
      "rows_first": 1,
      "rows_moved": 1,
      "mean_swing_over_central": 26.7459
@@ -19934,8 +20881,8 @@
      "mean_swing_over_central": 4.42522
     },
     {
-     "name": "i_dc",
-     "type": "input",
+     "name": "video_dc_intensity",
+     "type": "setting",
      "rows_first": 1,
      "rows_moved": 1,
      "mean_swing_over_central": 28.3799
@@ -19968,7 +20915,6 @@
     "a_is_lower": false,
     "ratio_a_over_b": 1.06767,
     "flips_on_one_input": [
-     "i_dc at 55",
      "net_fixed_avg at 6.5",
      "gb_phone at 3"
     ],
@@ -19991,7 +20937,6 @@
     "a_is_lower": false,
     "ratio_a_over_b": 1.4638,
     "flips_on_one_input": [
-     "i_dc at 55",
      "net_fixed_avg at 6.5",
      "gb_phone at 3"
     ],
@@ -20013,10 +20958,12 @@
     "a_is_lower": true,
     "ratio_a_over_b": 0.910996,
     "flips_on_one_input": [
-     "short_gb at 2",
+     "short_gb at 1.8",
      "gb_phone at 0.17"
     ],
-    "flips_on_one_setting": [],
+    "flips_on_one_setting": [
+     "short_dc = company_wide"
+    ],
     "flips_with_all_inputs_at_extremes": true,
     "stable": false
    },
@@ -20029,7 +20976,7 @@
     "ratio_a_over_b": 14.9907,
     "flips_on_one_input": [],
     "flips_on_one_setting": [],
-    "flips_with_all_inputs_at_extremes": true,
+    "flips_with_all_inputs_at_extremes": false,
     "stable": true
    },
    {
@@ -20127,9 +21074,7 @@
     "b": 2050.0,
     "a_is_lower": false,
     "ratio_a_over_b": 1.69311,
-    "flips_on_one_input": [
-     "i_dc at 55"
-    ],
+    "flips_on_one_input": [],
     "flips_on_one_setting": [
      "video_dc_intensity = top_down"
     ],
@@ -20166,7 +21111,7 @@
     "ratio_a_over_b": 38.921,
     "flips_on_one_input": [],
     "flips_on_one_setting": [],
-    "flips_with_all_inputs_at_extremes": true,
+    "flips_with_all_inputs_at_extremes": false,
     "stable": true
    },
    {
@@ -22570,6 +23515,817 @@
    }
   }
  },
+ "scale": {
+  "label": "Everyone who uses it",
+  "formula": "energy in a year = energy of one unit x units one user makes in a year x users. Where a company reports a total volume, the volume stands in for the last two.",
+  "why_energy_only": "At this scale the page prints energy only. The people who use a service sit on many grids and draw on many basins, so no one grid factor and no one water figure fits them.",
+  "note": "Each count is one company's own statement about its own service, on the basis it chose: weekly, monthly, daily, or not said. A row with no published count says so and takes only a count the reader types. Company electricity is a reading on another boundary, since every product a company runs is inside it.",
+  "people_label": "People, a count you type",
+  "people_note": "The page has no default here and names no community. Type a count to see these rows for that many people, at each service's published average per user.",
+  "references": {
+   "world_dc": {
+    "label": "All data centers worldwide, 2025",
+    "input": "scale_world_dc_twh",
+    "claims": [
+     "dem-040"
+    ],
+    "value": 485000000000000.0,
+    "low": 485000000000000.0,
+    "high": 485000000000000.0
+   },
+   "world_ai": {
+    "label": "AI-focused data centers worldwide, 2025",
+    "input": "scale_world_ai_twh",
+    "claims": [
+     "lf-001"
+    ],
+    "value": 155000000000000.0,
+    "low": 155000000000000.0,
+    "high": 155000000000000.0
+   }
+  },
+  "rows": {
+   "chat": {
+    "label": "Chat prompts",
+    "service": "ChatGPT, consumer plans, July 2025",
+    "unit": "prompt",
+    "unit_label": "one text prompt at the mean-class figure",
+    "per_user_period": "day",
+    "volume_period": "day",
+    "claims": [
+     "fp-092",
+     "fp-034",
+     "fp-170"
+    ],
+    "note": "One product. Gemini, Claude, Copilot and API traffic are not counted, so this is an illustration for one service, not a bound on chat. The unit is the mean-class prompt, since a count times a median is not a total. The screen is not counted on a row counted by the piece.",
+    "factor_inputs": {
+     "per_user": "scale_chat_user_day",
+     "users": "scale_chat_users",
+     "volume": "scale_chat_volume_day"
+    },
+    "key": "scale.chat",
+    "factor_claims": {
+     "per_user": [
+      "fp-034"
+     ],
+     "users": [
+      "fp-092"
+     ],
+     "volume": [
+      "fp-092"
+     ]
+    },
+    "unit_wh": {
+     "value": 0.34008,
+     "low": 0.340008,
+     "high": 0.34325
+    },
+    "unit_dc_wh": {
+     "value": 0.34,
+     "low": 0.34,
+     "high": 0.34
+    },
+    "unit_side_wh": null,
+    "per_user_year": {
+     "value": 1339.55,
+     "low": 1339.55,
+     "high": 1339.55
+    },
+    "users": {
+     "value": 700000000.0,
+     "low": 700000000.0,
+     "high": 700000000.0
+    },
+    "volume_year": {
+     "value": 912500000000.0,
+     "low": 912500000000.0,
+     "high": 912500000000.0
+    },
+    "person_wh": {
+     "value": 455.554,
+     "low": 455.458,
+     "high": 459.801
+    },
+    "person_side_wh": null,
+    "world_wh": {
+     "value": 310323000000.0,
+     "low": 310257000000.0,
+     "high": 313216000000.0
+    },
+    "world_dc_wh": {
+     "value": 310250000000.0,
+     "low": 310250000000.0,
+     "high": 310250000000.0
+    },
+    "world_side_wh": null,
+    "reported_wh": null
+   },
+   "coding": {
+    "label": "Agentic coding sessions",
+    "service": "one coding agent's sampled week, June 2026",
+    "unit": "session",
+    "unit_label": "one mean session",
+    "per_user_period": "week",
+    "claims": [
+     "fp-176",
+     "fp-177",
+     "fp-174",
+     "fp-175",
+     "au-043"
+    ],
+    "note": "No count of people who use a coding agent is published on the basis of this sample. One company says 50 million users of its coding assistant of every kind, with no period (fp-174); another says more than 5 million a week for a different product (fp-175). Neither is multiplied here.",
+    "factor_inputs": {
+     "per_user": "scale_coding_sessions_week"
+    },
+    "key": "scale.coding",
+    "factor_claims": {
+     "per_user": [
+      "fp-176",
+      "fp-177"
+     ]
+    },
+    "unit_wh": {
+     "value": 201.848,
+     "low": 47.8117,
+     "high": 871.411
+    },
+    "unit_dc_wh": {
+     "value": 201.848,
+     "low": 47.8117,
+     "high": 871.411
+    },
+    "unit_side_wh": null,
+    "per_user_year": {
+     "value": 219.0,
+     "low": 219.0,
+     "high": 219.0
+    },
+    "users": null,
+    "volume_year": null,
+    "person_wh": {
+     "value": 44204.8,
+     "low": 10470.8,
+     "high": 190839.0
+    },
+    "person_side_wh": null,
+    "world_wh": null,
+    "world_dc_wh": null,
+    "world_side_wh": null,
+    "reported_wh": null
+   },
+   "images": {
+    "label": "Generated images",
+    "service": "OpenAI, November 2026",
+    "unit": "image",
+    "unit_label": "one image at the model chosen",
+    "volume_period": "week",
+    "claims": [
+     "fp-171"
+    ],
+    "note": "The count is one company's; the energy is an open model someone measured, because that company publishes none. The two describe different models.",
+    "factor_inputs": {
+     "volume": "scale_images_week"
+    },
+    "key": "scale.images",
+    "factor_claims": {
+     "volume": [
+      "fp-171"
+     ]
+    },
+    "unit_wh": {
+     "value": 0.63,
+     "low": 0.63,
+     "high": 1.22
+    },
+    "unit_dc_wh": {
+     "value": 0.63,
+     "low": 0.63,
+     "high": 1.22
+    },
+    "unit_side_wh": null,
+    "per_user_year": null,
+    "users": null,
+    "volume_year": {
+     "value": 208571000000.0,
+     "low": 208571000000.0,
+     "high": 208571000000.0
+    },
+    "person_wh": null,
+    "person_side_wh": null,
+    "world_wh": {
+     "value": 131400000000.0,
+     "low": 131400000000.0,
+     "high": 254457000000.0
+    },
+    "world_dc_wh": {
+     "value": 131400000000.0,
+     "low": 131400000000.0,
+     "high": 254457000000.0
+    },
+    "world_side_wh": null,
+    "reported_wh": null
+   },
+   "clips": {
+    "label": "Generated clips",
+    "service": null,
+    "unit": "clip",
+    "unit_label": "one 8-second clip",
+    "claims": [],
+    "note": "No company's count of generated clips could be opened at its source.",
+    "factor_inputs": {},
+    "key": "scale.clips",
+    "factor_claims": {},
+    "unit_wh": {
+     "value": 30.8,
+     "low": 19.8,
+     "high": 43.4
+    },
+    "unit_dc_wh": {
+     "value": 30.8,
+     "low": 19.8,
+     "high": 43.4
+    },
+    "unit_side_wh": null,
+    "per_user_year": null,
+    "users": null,
+    "volume_year": null,
+    "person_wh": null,
+    "person_side_wh": null,
+    "world_wh": null,
+    "world_dc_wh": null,
+    "world_side_wh": null,
+    "reported_wh": null
+   },
+   "search_ai": {
+    "label": "Searches with AI answers",
+    "service": null,
+    "unit": "search",
+    "unit_label": "one search with an AI answer",
+    "claims": [
+     "fp-172",
+     "fp-173"
+    ],
+    "note": "Google states more than 5 trillion searches a year in all (fp-172) and more than 2.5 billion monthly users of its AI answers (fp-173), and no count of the searches that got one.",
+    "factor_inputs": {},
+    "key": "scale.search_ai",
+    "factor_claims": {},
+    "unit_wh": {
+     "value": 0.60008,
+     "low": 0.540008,
+     "high": 0.90325
+    },
+    "unit_dc_wh": {
+     "value": 0.6,
+     "low": 0.54,
+     "high": 0.9
+    },
+    "unit_side_wh": null,
+    "per_user_year": null,
+    "users": null,
+    "volume_year": null,
+    "person_wh": null,
+    "person_side_wh": null,
+    "world_wh": null,
+    "world_dc_wh": null,
+    "world_side_wh": null,
+    "reported_wh": null
+   },
+   "social": {
+    "label": "Social video hours",
+    "service": "Meta's apps, at Instagram's minutes",
+    "unit": "hour",
+    "unit_label": "one hour of short video",
+    "per_user_period": "day",
+    "claims": [
+     "fp-097",
+     "fp-060",
+     "fp-180",
+     "fp-181"
+    ],
+    "note": "An upper illustration: the count is daily people across all of Meta's apps (December 2024) and the minutes are Instagram's app users' (August 2026). TikTok publishes no world count.",
+    "factor_inputs": {
+     "per_user": "short_minutes_day",
+     "users": "scale_social_users",
+     "reported": "scale_social_reported_mwh"
+    },
+    "key": "scale.social",
+    "factor_claims": {
+     "per_user": [
+      "fp-097",
+      "fp-096"
+     ],
+     "users": [
+      "fp-060"
+     ],
+     "reported": [
+      "fp-180"
+     ]
+    },
+    "unit_wh": {
+     "value": 0.7995,
+     "low": 0.44275,
+     "high": 13.77
+    },
+    "unit_dc_wh": {
+     "value": 0.1755,
+     "low": 0.04275,
+     "high": 2.07
+    },
+    "unit_side_wh": {
+     "value": 12.0,
+     "low": 6.88,
+     "high": 18.0
+    },
+    "per_user_year": {
+     "value": 608.333,
+     "low": 608.333,
+     "high": 699.583
+    },
+    "users": {
+     "value": 3350000000.0,
+     "low": 3350000000.0,
+     "high": 3350000000.0
+    },
+    "volume_year": null,
+    "person_wh": {
+     "value": 486.363,
+     "low": 269.34,
+     "high": 9633.26
+    },
+    "person_side_wh": {
+     "value": 7300.0,
+     "low": 4185.33,
+     "high": 12592.5
+    },
+    "world_wh": {
+     "value": 1629310000000.0,
+     "low": 902288000000.0,
+     "high": 32271400000000.0
+    },
+    "world_dc_wh": {
+     "value": 357654000000.0,
+     "low": 87120900000.0,
+     "high": 4851260000000.0
+    },
+    "world_side_wh": {
+     "value": 24455000000000.0,
+     "low": 14020900000000.0,
+     "high": 42184900000000.0
+    },
+    "reported_wh": {
+     "value": 24849100000000.0,
+     "low": 24849100000000.0,
+     "high": 24849100000000.0
+    }
+   },
+   "streaming": {
+    "label": "Streaming hours",
+    "service": "Netflix, 2025",
+    "unit": "hour",
+    "unit_label": "one hour of streamed video at the average data rate across devices",
+    "users_word": "paid memberships",
+    "volume_period": "year",
+    "claims": [
+     "fp-163",
+     "fp-164",
+     "fp-178",
+     "fp-165",
+     "fp-130",
+     "fp-197"
+    ],
+    "note": "One service. Hours per membership are this page's division, and a membership is a household. The bytes are counted at a published average hour across devices, 2.88 GB (fp-130). The reader's side has no published mix, so it is counted at the device chosen in the settings; in UK homes most viewing of this kind is on a television (fp-197).",
+    "factor_inputs": {
+     "users": "scale_stream_members",
+     "volume": "scale_stream_hours_year",
+     "reported": "scale_stream_reported_mwh"
+    },
+    "key": "scale.streaming",
+    "factor_claims": {
+     "users": [
+      "fp-178"
+     ],
+     "volume": [
+      "fp-163",
+      "fp-164"
+     ],
+     "reported": [
+      "fp-165",
+      "ru-044"
+     ]
+    },
+    "unit_wh": {
+     "value": 5.904,
+     "low": 5.10048,
+     "high": 22.032
+    },
+    "unit_dc_wh": {
+     "value": 1.296,
+     "low": 0.49248,
+     "high": 3.312
+    },
+    "unit_side_wh": {
+     "value": 12.0,
+     "low": 6.88,
+     "high": 18.0
+    },
+    "per_user_year": {
+     "value": 587.692,
+     "low": 587.692,
+     "high": 587.692
+    },
+    "users": {
+     "value": 325000000.0,
+     "low": 325000000.0,
+     "high": 325000000.0
+    },
+    "volume_year": {
+     "value": 191000000000.0,
+     "low": 191000000000.0,
+     "high": 191000000000.0
+    },
+    "person_wh": {
+     "value": 3469.74,
+     "low": 2997.51,
+     "high": 12948.0
+    },
+    "person_side_wh": {
+     "value": 7052.31,
+     "low": 4043.32,
+     "high": 10578.5
+    },
+    "world_wh": {
+     "value": 1127660000000.0,
+     "low": 974192000000.0,
+     "high": 4208110000000.0
+    },
+    "world_dc_wh": {
+     "value": 247536000000.0,
+     "low": 94063700000.0,
+     "high": 632592000000.0
+    },
+    "world_side_wh": {
+     "value": 2292000000000.0,
+     "low": 1314080000000.0,
+     "high": 3438000000000.0
+    },
+    "reported_wh": {
+     "value": 687310000000.0,
+     "low": 687310000000.0,
+     "high": 687310000000.0
+    }
+   },
+   "stored": {
+    "label": "Stored data",
+    "service": "Dropbox, 2025",
+    "unit": "GB-year",
+    "unit_label": "one gigabyte held for a year",
+    "users_word": "registered accounts",
+    "volume_period": "held",
+    "claims": [
+     "fp-191",
+     "fp-192",
+     "fp-193",
+     "fp-194"
+    ],
+    "note": "One company, the only one that publishes both the data it holds and its data center electricity. A holding, not a flow: gigabytes held for the year. Stored data has no screen.",
+    "factor_inputs": {
+     "users": "scale_stored_accounts",
+     "volume": "scale_stored_pb",
+     "reported": "scale_stored_reported_mwh"
+    },
+    "key": "scale.stored",
+    "factor_claims": {
+     "users": [
+      "fp-192"
+     ],
+     "volume": [
+      "fp-191"
+     ],
+     "reported": [
+      "fp-194"
+     ]
+    },
+    "unit_wh": {
+     "value": 18.7902,
+     "low": 16.3278,
+     "high": 34.6896
+    },
+    "unit_dc_wh": {
+     "value": 18.7902,
+     "low": 16.3278,
+     "high": 34.6896
+    },
+    "unit_side_wh": null,
+    "per_user_year": {
+     "value": 7.28571,
+     "low": 7.28571,
+     "high": 7.28571
+    },
+    "users": {
+     "value": 700000000.0,
+     "low": 700000000.0,
+     "high": 700000000.0
+    },
+    "volume_year": {
+     "value": 5100000000.0,
+     "low": 5100000000.0,
+     "high": 5100000000.0
+    },
+    "person_wh": {
+     "value": 136.9,
+     "low": 118.959,
+     "high": 252.739
+    },
+    "person_side_wh": null,
+    "world_wh": {
+     "value": 95830000000.0,
+     "low": 83271600000.0,
+     "high": 176917000000.0
+    },
+    "world_dc_wh": {
+     "value": 95830000000.0,
+     "low": 83271600000.0,
+     "high": 176917000000.0
+    },
+    "world_side_wh": null,
+    "reported_wh": {
+     "value": 164648000000.0,
+     "low": 164648000000.0,
+     "high": 164648000000.0
+    }
+   }
+  }
+ },
+ "other_boundary": {
+  "head": "Another boundary",
+  "words": "A hollow bracket is a reading on another boundary: what one company's whole electricity comes to for the same unit. Every product that company runs is inside it, so it stands beside the row's figure and is never added to it or taken from it.",
+  "rows": {
+   "short_hour": {
+    "row_wh": {
+     "value": 0.1755,
+     "low": 0.04275,
+     "high": 2.07
+    },
+    "bytes_wh": {
+     "value": 0.1755,
+     "low": 0.04275,
+     "high": 2.07
+    },
+    "company_wh": {
+     "value": 11.34,
+     "low": 9.86087,
+     "high": 11.34
+    },
+    "labels": {
+     "company_wh": {
+      "label": "All of Meta's electricity per daily person, over one app's minutes",
+      "claims": [
+       "fp-181",
+       "fp-097"
+      ]
+     }
+    }
+   },
+   "video_hour": {
+    "row_wh": {
+     "value": 0.45,
+     "low": 0.02907,
+     "high": 3.45
+    },
+    "company_wh": {
+     "value": 3.6,
+     "low": 3.6,
+     "high": 3.6
+    },
+    "labels": {
+     "company_wh": {
+      "label": "All of Netflix's data center electricity, over its hours viewed",
+      "claims": [
+       "fp-165"
+      ]
+     }
+    }
+   },
+   "stored_gb_week": {
+    "row_wh": {
+     "value": 0.36036,
+     "low": 0.313135,
+     "high": 0.66528
+    },
+    "company_wh": {
+     "value": 0.61992,
+     "low": 0.61992,
+     "high": 0.64512
+    },
+    "study_wh": {
+     "value": 6.552,
+     "low": 4.872,
+     "high": 8.232
+    },
+    "labels": {
+     "company_wh": {
+      "label": "Dropbox's data center electricity, over all the data it holds",
+      "claims": [
+       "fp-194"
+      ]
+     },
+     "study_wh": {
+      "label": "Four data centers in one agency's study, manufacturing energy inside",
+      "claims": [
+       "fp-195",
+       "ec-026"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "use_presets": {
+  "typical_week": {
+   "label": "A typical week, from published averages",
+   "note": "Each figure is an average across one service's own users or one country's panel, so no one person matches the set. Rows with no published average start at zero: coding agents, clips, searches with AI answers, and stored data.",
+   "fields": {
+    "screen": {
+     "input": "typical_online_minutes_day",
+     "times": 0.116667,
+     "claims": [
+      "fp-196"
+     ],
+     "words": "time online on personal devices, UK adult internet users, May 2025"
+    },
+    "chat": {
+     "input": "scale_chat_user_day",
+     "times": 7.0,
+     "claims": [
+      "fp-034"
+     ],
+     "words": "prompts per weekly user of one chat service, July 2025"
+    },
+    "images": {
+     "input": "scale_images_week",
+     "over": "scale_chat_users_now",
+     "claims": [
+      "fp-171",
+      "fp-170"
+     ],
+     "words": "one company's images a week over its chat service's weekly users, late 2026; the image count also holds its API, so this is an upper figure"
+    },
+    "social": {
+     "input": "short_minutes_day",
+     "times": 0.116667,
+     "claims": [
+      "fp-097"
+     ],
+     "words": "one app's minutes per active user, August 2026"
+    },
+    "streaming": {
+     "input": "typical_stream_minutes_day",
+     "times": 0.116667,
+     "claims": [
+      "fp-098"
+     ],
+     "words": "one video app's minutes per active user on phones, August 2026"
+    }
+   },
+   "zero": {
+    "coding": "No average across people in general is published. Among one coding agent's users in a sampled week the mean was 4.2 sessions and the median 2 (fp-176, fp-177).",
+    "clips": "No published count.",
+    "searches": "No published count of searches with an AI answer per person.",
+    "gb": "No provider publishes an average held per account."
+   },
+   "values": {
+    "screen": 32.0,
+    "chat": 26.0,
+    "images": 3.3,
+    "social": 12.0,
+    "streaming": 10.0
+   }
+  }
+ },
+ "storage_presets": {
+  "label": "Sizes from published plans",
+  "note": "A size is a plan's limit, not what anyone holds. No provider publishes an average held per account for its consumer storage; one company's total over its registered accounts comes to at most 7.3 GB (fp-193).",
+  "sizes": [
+   {
+    "gb": 15,
+    "label": "15 GB, a free Google account",
+    "claims": [
+     "px-071"
+    ]
+   },
+   {
+    "gb": 50,
+    "label": "50 GB, the first iCloud+ plan",
+    "claims": [
+     "px-072"
+    ]
+   },
+   {
+    "gb": 100,
+    "label": "100 GB, the first Google One plan",
+    "claims": [
+     "px-071"
+    ]
+   },
+   {
+    "gb": 200,
+    "label": "200 GB, the second iCloud+ plan",
+    "claims": [
+     "px-072"
+    ]
+   },
+   {
+    "gb": 2000,
+    "label": "2 TB, a plan each provider lists",
+    "claims": [
+     "px-071",
+     "px-072",
+     "px-074"
+    ]
+   }
+  ]
+ },
+ "spread_hygiene": {
+  "date": "12/02/2026",
+  "rule": "An end of an input's spread that is another boundary, an allocation convention, or a figure its authors retired leaves the spread. It becomes a named setting or a reading printed beside, or it is not printed. The central figure does not move.",
+  "kept_after_review": {
+   "net_fixed_avg": "The high, 6.5 Wh per GB (fp-124), is the same average allocation for 2020 that the central, 1.6 (fp-127), extrapolates to 2024: the same boundary and convention at an earlier year, so it stays.",
+   "kb_prompt": "The high, 500 KB, is an allowance for web clients and images, labeled as one; the same quantity, so it stays.",
+   "a_idle": "The high, 0.36, is a conventional server's idle fraction (sv-039): another class of hardware, the same quantity, so it stays, and the place rows say the term is untested.",
+   "wue_site": "The low and high are two operators' own fleet figures (tr-028, fp-006) around a national average (tr-009): the same quantity, so they stay.",
+   "stor_wh_tb_h": "The high, 1.2, is solid state against hard disk at 0.65 (ec-021): another medium on the same boundary, so it stays.",
+   "short_ceiling": "A cap from another boundary inside the same-hour formula. With the top-down intensity out of the spread it no longer binds at any end, and it stays as the comparison model wrote it."
+  },
+  "left": {
+   "i_dc": [
+    {
+     "end": "high",
+     "value": 55,
+     "why": "another boundary: all data center energy spread over all internet bytes, an allocation scenario",
+     "now": "the top-down option of the Streaming intensity setting",
+     "claims": [
+      "ec-024",
+      "fp-147",
+      "fp-150"
+     ]
+    }
+   ],
+   "short_gb": [
+    {
+     "end": "high",
+     "value": 2.0,
+     "why": "an allowance with no source",
+     "now": "replaced by a claimed figure, 1.8 (fp-167)",
+     "claims": []
+    }
+   ],
+   "net_mobile_avg": [
+    {
+     "end": "high",
+     "value": 183,
+     "why": "a top-down figure for another network and year that no claim in the record holds as its own figure",
+     "now": "not printed",
+     "claims": [
+      "fp-053"
+     ]
+    }
+   ],
+   "image_wh": [
+    {
+     "end": "low",
+     "value": 0.32,
+     "why": "another boundary: GPU energy only",
+     "now": "a reading printed beside the row",
+     "claims": [
+      "fp-066"
+     ]
+    },
+    {
+     "end": "high",
+     "value": 1.35,
+     "why": "another set of models: a figure for 2023 open models that its paper does not label as a mean or a median",
+     "now": "the 2023 models' mean prints beside the row (fp-185)",
+     "claims": [
+      "fp-065"
+     ]
+    }
+   ]
+  }
+ },
+ "catalog_reading_labels": {
+  "gpu_only_wh": {
+   "label": "GPU energy alone, measured; another boundary"
+  },
+  "models_2023_mean_wh": {
+   "label": "Open image models of 2023 at their own sizes, mean; another set of models"
+  },
+  "models_2023_worst_wh": {
+   "label": "The least efficient image model of 2023 in the same study"
+  },
+  "model_20b_gpu_high_wh": {
+   "label": "A 20B open model at its heaviest tested setting, GPU energy alone"
+  }
+ },
  "computed_defaults": {
   "settings": {
    "prompts_per_hour": "10",
@@ -22592,7 +24348,13 @@
    "hydro_share": "nwpp",
    "wage": "60",
    "tariff": "wa_commercial",
-   "node_already_on": "no"
+   "node_already_on": "no",
+   "image_model": "open_2b",
+   "image_attempts": "1",
+   "short_dc": "bytes",
+   "storage_building": "typical",
+   "storage_redundancy": "three_copies",
+   "storage_plan": "google_one"
   },
   "catalog": {
    "default": {
@@ -22689,10 +24451,10 @@
      "ml": 245.516
     },
     "image": {
-     "wh": 0.32,
+     "wh": 0.63,
      "usd": 0.0336,
-     "g": 0.112,
-     "ml": 1.5328
+     "g": 0.2205,
+     "ml": 3.0177
     },
     "clip": {
      "wh": 19.8,
@@ -22757,10 +24519,10 @@
      "ml": 4934.5
     },
     "image": {
-     "wh": 1.35,
+     "wh": 1.22,
      "usd": 0.0336,
-     "g": 0.4725,
-     "ml": 7.6545
+     "g": 0.427,
+     "ml": 6.9174
     },
     "clip": {
      "wh": 43.4,
@@ -22775,16 +24537,16 @@
      "ml": 5.103
     },
     "short_hour": {
-     "wh": 44.9,
+     "wh": 31.77,
      "usd": 0.195,
-     "g": 14.599,
-     "ml": 197.476
+     "g": 10.0035,
+     "ml": 124.524
     },
     "video_hour": {
-     "wh": 202.5,
+     "wh": 40.95,
      "usd": 0.256,
-     "g": 69.759,
-     "ml": 1083.59
+     "g": 13.2165,
+     "ml": 167.605
     },
     "seat_month": {
      "wh": 550.0,
@@ -22793,10 +24555,10 @@
      "ml": 3118.5
     },
     "video_delivery": {
-     "wh": 184.5,
+     "wh": 22.95,
      "usd": 0.06,
-     "g": 64.575,
-     "ml": 1023.69
+     "g": 8.0325,
+     "ml": 107.701
     }
    }
   },
@@ -28731,6 +30493,57 @@
       "ml": 700639.0
      }
     }
+   },
+   "image_model": {
+    "open_2b": {},
+    "open_8b": {
+     "catalog.image": {
+      "wh": 1.2888,
+      "usd": 0.0336,
+      "g": 0.45108,
+      "ml": 6.28934
+     }
+    },
+    "open_12b": {
+     "catalog.image": {
+      "wh": 2.6222,
+      "usd": 0.0336,
+      "g": 0.91777,
+      "ml": 12.7963
+     }
+    }
+   },
+   "image_attempts": {
+    "1": {},
+    "4": {}
+   },
+   "short_dc": {
+    "bytes": {},
+    "company_wide": {
+     "catalog.short_hour": {
+      "wh": 23.964,
+      "usd": 0.155,
+      "g": 7.6434,
+      "ml": 95.4471
+     }
+    }
+   },
+   "storage_building": {
+    "typical": {},
+    "google": {},
+    "microsoft": {},
+    "aws": {}
+   },
+   "storage_redundancy": {
+    "three_copies": {},
+    "erasure_coded": {},
+    "coded_two_sites": {},
+    "six_copies": {}
+   },
+   "storage_plan": {
+    "google_one": {},
+    "icloud": {},
+    "dropbox": {}
    }
   },
   "crossovers": {
@@ -28808,20 +30621,20 @@
      "total": 24.0325
     },
     "video": {
-     "data_center": 165.0,
+     "data_center": 3.4499999999999997,
      "network": 19.5,
      "router": 15,
      "device": 3.0,
-     "activity_added": 184.5,
-     "total": 202.5
+     "activity_added": 22.95,
+     "total": 40.95
     },
     "short": {
-     "data_center": 13.9,
-     "network": 13.0,
+     "data_center": 2.07,
+     "network": 11.700000000000001,
      "router": 15,
      "device": 3.0,
-     "activity_added": 26.9,
-     "total": 44.9
+     "activity_added": 13.770000000000001,
+     "total": 31.770000000000003
     }
    },
    "laptop": {
@@ -29197,17 +31010,17 @@
     "dc": {
      "value": 0.45,
      "low": 0.029070000000000006,
-     "high": 165.0
+     "high": 3.4499999999999997
     },
     "adds": {
      "value": 2.0500000000000003,
      "low": 0.30107,
-     "high": 184.5
+     "high": 22.95
     },
     "whole": {
      "value": 14.05,
      "low": 7.18107,
-     "high": 202.5
+     "high": 40.95
     }
    },
    "short": {
@@ -29220,17 +31033,17 @@
     "dc": {
      "value": 0.17550000000000002,
      "low": 0.04275,
-     "high": 13.9
+     "high": 2.07
     },
     "adds": {
      "value": 0.7995000000000001,
      "low": 0.44275000000000003,
-     "high": 26.9
+     "high": 13.770000000000001
     },
     "whole": {
      "value": 12.7995,
      "low": 7.32275,
-     "high": 44.9
+     "high": 31.77
     }
    },
    "coding": {
@@ -29417,7 +31230,6 @@
   "fp-049": "A research poster whose peer review was not established; it measures the phone only and does not say which streaming service the figure comes from.",
   "fp-065": "A rough per-task figure for open models from 2023 measured on one server; it is not a commercial service, and the paper does not label which average it reports.",
   "fp-070": "A modeled estimate from scaling laws fitted to open models, not a measurement of Veo 3; the paper is a preprint that has not been peer reviewed.",
-  "fp-084": "Derived on this page from Meta's company-wide electricity per daily user and an average ChatGPT user; the populations and boundaries differ.",
   "fp-086": "Battery drain of one phone model while a reply is generated, from a commercial testing firm; it excludes the network and the data center.",
   "fp-088": "Battery drain of one phone model while a video plays, from a commercial testing firm; the network setting is not stated and the data center is excluded.",
   "fp-090": "Battery drain of one phone model with the app open and idle, from a commercial testing firm; the network setting is not stated and the data center is excluded.",
@@ -29432,6 +31244,23 @@
   "fp-150": "The high end is a top-down, all-workload average multiplied by a streaming data rate. It exceeds the whole-chain figures of BBC (65.7 Wh) and Ofcom (113 Wh with the device), so it cannot be a literal per-hour data center share; it is the top of an unsettled allocation range, a scenario and not a bound.",
   "fp-151": "US panel of 5,000 opted-in ChatGPT users who were active in 2026, unweighted, with survivorship bias; it counts prompts in a conversation, not minutes in a session.",
   "fp-154": "US panel of 5,000 opted-in ChatGPT users who were active in 2026, unweighted, with survivorship bias; it counts prompts in a conversation, not minutes in a session.",
+  "fp-163": "Netflix prints over 95 billion hours and says the report captures about 99 percent of viewing, so 95 billion is a floor, not an exact count.",
+  "fp-165": "This divides Netflix's whole data center electricity by hours viewed, using a share Netflix calls approximate and a first-half hours figure that is a floor. The electricity also serves work that is not viewing, so it is an upper-end allocation and not a measured figure for one stream.",
+  "fp-167": "A carrier's own estimate with no stated method; it is not a figure from TikTok.",
+  "fp-168": "A carrier's own estimate with no stated method; it is not a figure from Meta.",
+  "fp-174": "Microsoft gives no period and no definition of a user, so this may be a cumulative count and not people active now.",
+  "fp-176": "The mean is our division of two sample counts from one week and is skewed by heavy users; the paper's own median is 2 sessions per user (fp-177).",
+  "fp-182": "This is the reporters' estimate with the GPU figure doubled for non-GPU energy, not a measurement of a whole service, and the article does not print the 50-step GPU figure separately.",
+  "fp-183": "Per-image figures are our division of the paper's 100-prompt totals; they are GPU only on an A100 and do not stand for a deployed service.",
+  "fp-184": "Per-image figures are our division of the paper's 100-prompt totals; they are GPU only on an A100 and do not stand for a deployed service.",
+  "fp-186": "The paper prints 11.49 kWh for its least efficient image model without naming it, and elsewhere gives a carbon figure for its most carbon-intensive image model that works out to about 5.4 kWh; the two are not reconciled.",
+  "fp-190": "One vendor's count for its own tools, read through a page-extraction service because the site refused a direct request; a download is not proof an image was kept, and other services may differ.",
+  "fp-191": "Read from a labeled bar on an investor slide; Dropbox does not say whether the figure counts copies or whether it is a year-end or an average.",
+  "fp-193": "Dropbox does not state storage per user; this is our division of a rounded chart figure by a count of registered accounts, which include dormant and duplicate sign-ups.",
+  "fp-194": "Dropbox does not print energy per terabyte; this divides two figures from different documents, the electricity covers every Dropbox workload, and it is not known whether cooling is included.",
+  "fp-195": "This is a rough back-calculation by the report authors that includes manufacturing energy, so it overstates metered operating power.",
+  "fp-196": "A panel measurement for UK adult internet users reported by Ofcom, read through a page-extraction service because the publisher refused a direct request; it is not a figure for any one service or for people outside the UK.",
+  "fp-197": "UK homes only, measured over the home's Wi-Fi, and read through a page-extraction service because the publisher refused a direct request; it is not a world figure and it leaves out viewing on mobile networks.",
   "gf-033": "A literature median read by column position from a fact sheet, average and not place-specific.",
   "gf-034": "A literature median read by column position from a fact sheet, average and not place-specific.",
   "gf-035": "A literature median read by column position with no second source; it is life-cycle, unlike eGRID's combustion-only rates, and how reservoir methane was treated was not read.",
@@ -29443,6 +31272,7 @@
   "gf-052": "A vendor-authored figure whose own numbers do not reconcile by about six percent.",
   "gf-054": "One tester's measurement of one product, not a standard; the range is idle only.",
   "gf-061": "Unofficial reproduction of EPA's code by Cornerstone; EPA has not released eGRID2024; one year of a hydro-driven value.",
+  "gf-067": "Google does not print a water use effectiveness; this ratio is our arithmetic from two rows whose stated scopes are not the same words, and the PUE applies only to sites in stable operation.",
   "lf-001": "Chart text from a secondary publisher relaying IEA data; it is a facility class, and an AI-focused site also runs non-AI work.",
   "lf-002": "A second-hand estimate citing IEA and JLL, on a workload definition that must not be mixed with the facility share; JLL was not checked.",
   "lf-008": "One GPU board at batch size one with thinking on; the figure mixes model size and thinking, and excludes the rest of the machine.",
@@ -29475,6 +31305,8 @@
   "px-049": "Second-hand: an article citing the AWS price list, which was not read directly.",
   "px-060": "Software license only; it excludes administration, support, training, compatibility work, and hardware, and every app is labeled alpha or in development.",
   "px-065": "YouTube says 'over a billion' hours, a floor for viewing on televisions only, not a total across devices.",
+  "px-071": "The page does not name its country, so the dollar figures are the US list price only as read from a US-located request.",
+  "rs-052": "Amazon reports water withdrawn per kWh of IT load, a different basis from the consumption figures of Microsoft, Google, and LBNL; the methodology edition may differ across years.",
   "sf-016": "A 2011 figure written by the cloud vendor; email stands in for an office suite, and no 2020s measurement of the same case was found.",
   "sf-023": "A vendor life-cycle estimate with a use phase inside, so it overstates the embodied line for a small machine.",
   "sf-024": "A secondary relay of a research estimate that disagrees sharply with the manufacturer's figure; the gap is unresolved.",

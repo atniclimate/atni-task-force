@@ -1508,6 +1508,112 @@
    "quote": "In the Pacific Northwest, the amount of annual carbon emitted from the generation of electricity is directly related to hydro conditions.",
    "derived": null,
    "status": "verified"
+  },
+  {
+   "id": "gf-066",
+   "entity": "Google data centers, global, 2025",
+   "metric": "water consumption of data centers (withdrawal minus discharge)",
+   "value": 10523,
+   "low": null,
+   "high": null,
+   "unit": "million gallons",
+   "year": 2025,
+   "boundary": "The Data centers row of Google's table of water use by data centers and offices, 2025: withdrawal 13,562, discharge 3,039, consumption 10,523 million gallons. Google says it calculates consumption by subtracting discharge from withdrawal and that the metrics leave out seawater and brackish water. Water used on site; by our reading it does not count water used to generate electricity.",
+   "source": {
+    "title": "Google 2026 Environmental Report",
+    "publisher": "Google (Alphabet)",
+    "url": "https://sustainability.google/files/google-2026-environmental-report.pdf",
+    "published": "2026-06",
+    "kind": "company-report"
+   },
+   "quote": "Data centers Million gallons 13,562 3,039 10,523",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "limit": "Google does not print a water use effectiveness; this ratio is our arithmetic from two rows whose stated scopes are not the same words, and the PUE applies only to sites in stable operation.",
+   "id": "gf-067",
+   "entity": "Google data centers, global, 2025 (derived)",
+   "metric": "on-site water consumed per kWh of total data center electricity",
+   "value": 0.939,
+   "low": null,
+   "high": null,
+   "unit": "L per kWh of facility electricity",
+   "year": 2025,
+   "boundary": "Our arithmetic from two table rows of the same report and year: data center water consumption (gf-066) over data center electricity (fp-179). The denominator is the facilities' whole electricity, not IT energy. Water used on site only.",
+   "source": {
+    "title": "Google 2026 Environmental Report",
+    "publisher": "Google (Alphabet)",
+    "url": "https://sustainability.google/files/google-2026-environmental-report.pdf",
+    "published": "2026-06",
+    "kind": "company-report"
+   },
+   "quote": "Data centers Million gallons 13,562 3,039 10,523",
+   "derived": "10,523 million gal x 3.785411784 L per gal = 39,833.9 million L. 39,833.9e6 L / 42,415,800,000 kWh (fp-179) = 0.939 L per kWh of facility electricity. Per kWh of IT equipment at the 2025 fleet PUE of 1.09 (gf-053): 0.939 x 1.09 = 1.02 L per kWh.",
+   "status": "partly"
+  },
+  {
+   "id": "gf-068",
+   "entity": "Microsoft datacenters (owned), global, FY25",
+   "metric": "global average power usage effectiveness, delivered (operating)",
+   "value": 1.17,
+   "low": null,
+   "high": null,
+   "unit": "PUE ratio",
+   "year": 2025,
+   "boundary": "Operating (delivered) PUE for fiscal year 2025 (July 1, 2024 to June 30, 2025). Microsoft's datacenter efficiency page states the FY25 data is based on datacenters Microsoft fully owns and controls that were operational for 12 months at the time of calculation. Leased sites are not in this figure.",
+   "source": {
+    "title": "Microsoft 2026 Environmental Sustainability Report: Responsibly building the AI future",
+    "publisher": "Microsoft",
+    "url": "https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-Environmental-Sustainability-Report-PDF.pdf",
+    "published": "2026",
+    "kind": "company-report"
+   },
+   "quote": "In FY25, our datacenters delivered a global average PUE of 1.17.",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "id": "gf-069",
+   "entity": "AWS data centers, global, 2025",
+   "metric": "average global PUE (operating, calendar year)",
+   "value": 1.14,
+   "low": null,
+   "high": null,
+   "unit": "PUE ratio",
+   "year": 2025,
+   "boundary": "Average PUE of the data centers AWS operates, calendar 2025, as AWS calculates it. The page says data is not available for regions operated under 12 months.",
+   "source": {
+    "title": "AWS Cloud - Amazon Sustainability",
+    "publisher": "Amazon",
+    "url": "https://sustainability.aboutamazon.com/products-services/aws-cloud",
+    "published": null,
+    "kind": "company-report"
+   },
+   "quote": "In 2025, our data centers reported an average global PUE of 1.14 which is an improvement compared to 1.15 reported in 2024.",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "id": "gf-070",
+   "entity": "Dropbox data centers (own infrastructure in leased co-location facilities), 2025",
+   "metric": "data center power usage effectiveness, self-reported",
+   "value": 1.31,
+   "low": null,
+   "high": null,
+   "unit": "PUE ratio",
+   "year": 2025,
+   "boundary": "Dropbox's own data center PUE for 2025, from a series it reports for 2021 to 2025 (1.20, 1.24, 1.27, 1.29, 1.31). Self-reported; Dropbox runs its systems in leased co-location facilities.",
+   "source": {
+    "title": "2025 Dropbox Corporate Responsibility Fact Sheet",
+    "publisher": "Dropbox",
+    "url": "https://aem.dropbox.com/cms/content/dam/dropbox/warp/en-us/esg/Dropbox-2025-Corporate-Responsibility-Fact-Sheet.pdf",
+    "published": "2026",
+    "kind": "company-report"
+   },
+   "quote": "Data center power usage effectiveness (PUE) 1.20 1.24 1.27 1.29 1.31",
+   "derived": null,
+   "status": "verified"
   }
  ]
 }

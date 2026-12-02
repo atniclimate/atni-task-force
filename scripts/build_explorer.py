@@ -46,6 +46,15 @@ SAY = {
     "tariff": {"wa_commercial": "Washington commercial tariff", "or_commercial": "Oregon commercial tariff", "wa_residential": "Washington residential tariff",
                "us_residential": "US residential tariff", "us_industrial": "US industrial tariff", "bpa_wholesale": "BPA wholesale tariff"},
     "node_already_on": {"no": "node not on", "yes": "node already on"},
+    # 12/02/2026: the image row's model and its attempts, the short-video boundary, and stored data's building, redundancy and plan list
+    "image_model": {"open_2b": "an open 2B image model", "open_8b": "an open 8B image model", "open_12b": "an open 12B image model"},
+    "image_attempts": {"1": "every image kept", "4": "four images made for each one kept"},
+    "short_dc": {"bytes": "short video counted by bytes served", "company_wide": "short video at one company's whole electricity, another boundary"},
+    "storage_building": {"typical": "stored in a large cloud, operator not named", "google": "stored in Google's data centers", "microsoft": "stored in Microsoft's datacenters",
+                         "aws": "stored in AWS data centers"},
+    "storage_redundancy": {"three_copies": "three copies", "erasure_coded": "erasure coded in one site, 1.33 times the data", "coded_two_sites": "coded across sites, 2.1 times the data",
+                           "six_copies": "six copies in two regions"},
+    "storage_plan": {"google_one": "Google One plan list", "icloud": "iCloud+ plan list", "dropbox": "Dropbox plan list"},
 }
 GRID_NAMES = {"us": "US grid", "us_nonbaseload": "US non-baseload", "nwpp": "Northwest grid (NWPP)", "bpa": "bought from BPA, regulator-assigned factor", "wa": "Washington in-state", "nw_short_run_margin": "Northwest short-run margin",
               "nw_long_run_margin": "Northwest long-run margin", "hydro": "hydro, declared", "wind": "wind, declared", "solar": "solar, declared", "diesel": "diesel"}
@@ -56,9 +65,12 @@ SETTING_NAMES = {
     "chat_kind": "Kind of chat", "turns_per_hour": "Agent turns an hour", "images_per_hour": "Images an hour", "clips_per_hour": "Clips an hour", "searches_per_hour": "Searches an hour",
     "video_dc_intensity": "Streaming intensity", "grid_dc": "Data center grid", "grid_colo": "Colocation grid", "grid_local": "Node grid", "grid_home": "Home grid",
     "dc_generation_water": "Generation water", "hydro_convention": "Hydro water convention", "hydro_share": "Hydro share", "wage": "Wage for paid hours", "tariff": "Tariff", "node_already_on": "Node already on",
+    "image_model": "Image model", "image_attempts": "Images made for each one kept", "short_dc": "Short-video boundary", "storage_building": "Where stored data is held",
+    "storage_redundancy": "How stored data is kept safe", "storage_plan": "Storage plan list",
 }
 DRAWER = (("Your Side", ("device", "connection", "network_mode", "router_allocation")),
-          ("Rates", ("prompts_per_hour", "chat_kind", "turns_per_hour", "images_per_hour", "clips_per_hour", "searches_per_hour", "video_dc_intensity")),
+          ("Rates", ("prompts_per_hour", "chat_kind", "turns_per_hour", "images_per_hour", "image_model", "image_attempts", "clips_per_hour", "searches_per_hour", "video_dc_intensity", "short_dc")),
+          ("Stored Data", ("storage_building", "storage_redundancy", "storage_plan")),
           ("Grids", ("grid_dc", "grid_colo", "grid_local", "grid_home", "dc_generation_water", "hydro_convention", "hydro_share")),
           ("Money", ("wage", "tariff")), ("Node Already On", ("node_already_on",)))
 LINE = ["device", "connection", "router_allocation", "grid_dc", "grid_home", "hydro_convention", "wage", "node_already_on"]  # print, the CSV and Copy
@@ -85,6 +97,7 @@ INPUT_NAMES = {
     "fed_moved_share": "share of data moving each month", "cloud_admin_h_month": "cloud paid hours a month", "central_admin_h_month": "central copy paid hours a month",
     "exit_tb": "terabytes to move", "exit_admin_h": "paid hours to run the move, per copy", "exit_other_usd": "any other one-time bill", "exit_node_copies": "copies on the Nation's node", "exit_fed_pulls": "pulls the store bills, federated set",
     "exit_link_mbps": "the Nation's link speed", "p_b2_egress": "B2 egress list price", "whole_service_kg_tb": "whole-service storage footprint per TB-year",
+    "stor_company_wh_tb_h": "one company's data center electricity per TB-hour held", "stor_study_wh_tb_h": "one agency study's storage energy per TB-hour",
 }
 WORDS = {
     "price": {"api_list": "API list", "seat_list": "seat list", "self_run": "self-run, at cost", "revenue_standin": "platform revenue, not a cost", "paid_subscription": "paid plan", "none": "no price here"},
@@ -96,6 +109,8 @@ WORDS = {
     "order": ["api_list", "seat_list", "self_run", "revenue_standin", "paid_subscription", "none"],
     "off": "runs off this ruler",
     "orNever": "or never",
+    # one person's stored data is priced at a plan's list price by steps (resource-model.js planUsdMonth), with the day the list was read, from the plan's claim
+    "plan": {"short": "plan list", "long": "a plan's list price, the smallest listed plan that holds it", "none": "no listed plan holds this much"},
     "leaves": "Rows that leave, each with why it does not meet the rule",  # over the list under the plate
     "ghost": "leaves at this rule",  # a row the custody rule removes keeps its place on the plot, with no mark
 }
@@ -109,18 +124,27 @@ USE_ROWS = {
     "social": ("Social video, {social} hours ({device})", "in the week", "revenue_standin", False, "social video"),
     "streaming": ("Streaming, {streaming} hours ({device})", "in the week", "revenue_standin", False, "streaming video"),
     "gb": ("Stored data, {gb} GB", "in the week", "seat_list", False, "stored data"),
+    # Hours on a television or a laptop are rows of their own, with their own hours (12/02/2026); they start at none, so they stand with stored data at the foot.
+    "tv": ("Television, {tv} hours of streaming", "in the week", "revenue_standin", False, "streaming on a television"),
+    "laptop": ("Laptop and router, {laptop} hours", "in the week", "none", False, "the laptop"),
     "seat": ("Cloud office seats, illustrative, {seats}", "in the week", "seat_list", False, "the seats"),
 }
 USE_NOTES = {
     "screen": ("The device and the home router, charged by time, once. With the router charged by data its share moves to the activity rows; with it excluded, or on cellular, it draws none.", ["fp-049", "fp-126", "fp-132"], "The phone's line is battery energy; the wall figure prints in the detail (lf-022). A television alone is many times the phone's line."),
     "chat": ("The data center and network terms of each prompt. No device or router term, so time is counted once.", ["fp-001", "fp-017", "fp-134", "fp-127", "px-003", "px-004"], "A median prompt: any count times it is an illustration, not a bound, and the mean-class prompt prints in the catalog. The kind of chat moves this row most."),
     "coding": ("The data center and network terms of an hour of agentic coding at the setting's mean turns.", ["au-043", "au-038", "au-008", "au-009", "px-003", "px-004"], "Modeled from token counts and one framework's defaults; the cache-read energy is an assumption with no measurement. Treat it as low-side for long, agentic work."),
-    "images": ("The data center term of each image. Image traffic is not in the record.", ["fp-138", "fp-066", "fp-065", "px-027"], "The energy is an open model's and the price another vendor's list, so the two describe different models and are not one product's cost."),
+    "tv": ("A television's own hours: the set, the home router, and an hour of streaming at a television's data rate. They are not part of the screen hours above, so time is counted once.",
+           ["fp-132", "fp-130", "fp-122", "fp-127", "px-042", "px-043", "fp-197"], "A television draws many times a phone's line. In UK homes most subscription video is watched on a television set (fp-197). The price is what Netflix earns per hour viewed: revenue, not a cost."),
+    "laptop": ("A laptop's own hours: the screen and the home router, by time. They are not part of the screen hours above, so time is counted once.", ["fp-132", "fp-133", "fp-126"],
+               "What is done in those hours is counted in the activity rows."),
+    "images": ("The data center term of each image kept, with the images made for it at the setting. Image traffic is not in the record.", ["fp-138", "fp-066", "fp-182", "px-027", "fp-190"],
+               "The energy is one open model's and the price another vendor's list, so the two describe different models and are not one product's cost. No company publishes the energy of an image from its own service; larger open models are a setting."),
     "clips": ("The data center term of each clip. Clip traffic is not in the record.", ["fp-070", "px-028"], "The energy is a Veo 3 estimate from scaling laws and the price another model's list, so the two are never paired."),
     "searches": ("A 2009 search plus one median prompt standing in for the AI answer, with the same data per query as chat.", ["fp-071", "sv-056", "fp-001", "px-029"], "AI answer energy is unpublished. The search half is a 2009 figure that likely overestimates today. It reads plus a stand-in, never a multiple of a search."),
-    "social": ("The data center and network terms of an hour of short video. Ranking compute is unmeasured.", ["fp-053", "fp-055", "fp-059", "fp-127", "px-035"], "No API exists. The price is what Meta earns in that hour of single-app time: revenue, not a cost. TikTok has no figure of its own."),
+    "social": ("The data center and network terms of an hour of short video, the data center counted by the bytes served. No one publishes what ranking a feed costs per hour.", ["fp-053", "fp-055", "fp-181", "fp-097", "fp-127", "px-035"], "No API exists. The price is what Meta earns in that hour of single-app time: revenue, not a cost. TikTok has no figure of its own."),
     "streaming": ("The data center and network terms of an hour of video at the device's data rate.", ["fp-122", "fp-130", "fp-127", "px-042", "px-043", "px-044"], "No API exists. The price is what Netflix earns per hour viewed: revenue, not a cost, paid whether or not anyone watches. The person pays a flat plan that falls with use."),
-    "gb": ("Drives only, in three copies, at the one storage coefficient, for one week.", ["ec-021", "ec-030", "px-048"], "A device-level figure, far below whole-service storage footprints on other boundaries. In Office mode it prints beside the seats and is not added, because the seat's 2011 figure already holds storage."),
+    "gb": ("Drives only, at the redundancy and in the building the settings name, at the one storage coefficient, for one week.", ["ec-021", "sv-067", "sv-069", "px-071", "px-048", "fp-194", "fp-195"],
+           "A device-level figure. One company's data center electricity over all the data it holds is under twice it (fp-194), and one agency's study, with manufacturing inside, is many times it (fp-195): readings on other boundaries. One person is priced at a plan's list price, an office at an object store's list. In Office mode it prints beside the seats and is not added, because the seat's 2011 figure already holds storage."),
     "seat": ("A 2011 vendor whole-service figure for email, one week of each seat. No laptop, no network.", ["sf-016", "px-045", "px-046"], "Illustrative, never ranked against another row. Email is not an office suite. It is the first row to replace with a field measurement."),
 }
 CROSS = {
@@ -281,7 +305,7 @@ def row_meta(pub):
         rows[f"where.{w}.node"]["pn"] = "a self-run price needs a yearly count; see Architectures"
     rows["where.image.colo"]["pn"] = rows["where.clip.colo"]["pn"] = "no host list in the record"
     rows["arch.B.cache"]["pn"] = "placed by the platform, not sold"
-    rows["use.screen"]["pn"] = "your own device and router"
+    rows["use.screen"]["pn"] = rows["use.laptop"]["pn"] = "your own device and router"
     for key, r in rows.items():  # a self-run figure with a list price inside it says so, since bases are never summed elsewhere
         if key.endswith("_fallback") or key.endswith("_with_fallback"):
             r["pt"] = "self-run plus API list on the cloud share"
@@ -370,8 +394,21 @@ def inline_data(pub):
     a = pub["assumptions"]
     fields = {"screen": 7, "chat": a["prompts_per_hour"]["options"][a["prompts_per_hour"]["default"]]["prompts_per_hour"], "coding": 1,
               "images": a["images_per_hour"]["options"][a["images_per_hour"]["default"]]["images_per_hour"], "clips": a["clips_per_hour"]["options"][a["clips_per_hour"]["default"]]["clips_per_hour"],
-              "searches": a["searches_per_hour"]["options"][a["searches_per_hour"]["default"]]["searches_per_hour"], "social": 1, "streaming": 1, "gb": 0}
+              "searches": a["searches_per_hour"]["options"][a["searches_per_hour"]["default"]]["searches_per_hour"], "social": 1, "streaming": 1, "gb": 0, "tv": 0, "laptop": 0}
     custody = pub["custody"]
+    # The scale and boundary revision (12/02/2026). The page works every figure out live from resource-model.js, so these blocks hold words and claims only: the
+    # scale rows and their factors' claims, the readings on another boundary, the Your Use starting point built from the record, the storage sizes from published
+    # plans, and the ends that left four spreads. A plan list's date is the day its claim was read, never the model's price date.
+    claims_ = {c["id"]: c for path in sorted((vp.SITE / "data" / "claims").glob("*.json")) for c in json.loads(path.read_text(encoding="utf-8")).get("claims", [])}
+    us_day = lambda iso: f"{iso[5:7]}/{iso[8:10]}/{iso[:4]}"  # noqa: E731
+    plan = pub["assumptions"]["storage_plan"]
+    sel["storage_plan"]["as_of"] = {o: us_day(max(claims_[c]["as_of"] for c in ids)) for o, ids in plan["option_claims"].items()}
+    sel["storage_plan"]["claims"] = plan["option_claims"]
+    words_only = lambda row: {k: v for k, v in row.items() if not (isinstance(v, dict) and "value" in v) and v is not None}  # noqa: E731
+    scale = {**{k: pub["scale"][k] for k in ("label", "formula", "why_energy_only", "note", "people_label", "people_note")},
+             "rows": {name: words_only(row) for name, row in pub["scale"]["rows"].items()},
+             "references": {name: {"label": ref["label"], "claims": ref["claims"]} for name, ref in pub["scale"]["references"].items()}}
+    boundary = {"head": pub["other_boundary"]["head"], "words": pub["other_boundary"]["words"], "rows": {name: row["labels"] for name, row in pub["other_boundary"]["rows"].items()}}
     return {
         "schema": 1, "tier": "T0", "built": pub["built"], "price_date": pub["price_date"],
         "custody": {k: custody[k] for k in ("label", "default", "options", "fixed_line", "reasons", "cost_labels", "rows")}, "comparisons": COMPARISONS, "typed": TYPED_INPUTS,
@@ -381,6 +418,8 @@ def inline_data(pub):
         "inputs": inputs, "sel": sel, "scenario": pub["scenario"], "from_sel": pub["scenario_from_selectors"], "names": names, "words": WORDS, "line": LINE, "bar": BAR_LINE, "fields": fields,
         "input_claims": {k: pub["inputs"][k]["claims"] for k in swept if pub["inputs"][k]["claims"]},  # what moves it most names each range's claims; the build ships their receipts
         "rows": row_meta(pub), "boards": boards(pub), "check": check, "factor_claims": factor_claims(pub),
+        "scale": scale, "boundary": boundary, "presets": pub["use_presets"], "storage_presets": pub["storage_presets"], "left": pub["spread_hygiene"]["left"],
+        "reading_labels": pub["catalog_reading_labels"], "setting_claims": {name: spec["claims"] for name, spec in pub["assumptions"].items() if spec.get("claims")},
         "first": {"use": "use.screen", "where": "where.prompt.hyper", "arch": "arch.A.cloud", "lever": "lever.route_small", "cross": "cross.prompts_energy_vs_hyper", "catalog": "catalog.chat_hour"},
     }
 
@@ -419,6 +458,7 @@ ICONS = {
 }
 # Which icon a row wears: the kind of work on Your use and the Catalog, the place on Where it runs and Architectures. First match wins.
 ROW_ICONS = (
+    (r"use\.tv", "stream"), (r"use\.laptop", "laptop"),  # the two rows of 12/02/2026 wear icons the set already holds
     (r"use\.screen", "screen"), (r"use\.chat|catalog\.chat_", "chat"), (r"use\.coding|catalog\.coding_", "coding"), (r"use\.images|catalog\.image|hour\.image", "image"),
     (r"use\.clips|catalog\.clip|hour\.clip", "clip"), (r"use\.searches|catalog\.search|hour\.search", "search"), (r"use\.social|catalog\.short", "short"),
     (r"use\.streaming|catalog\.video", "stream"), (r"use\.gb", "store"), (r"use\.seat|catalog\.seat|hour\.office", "office"),
@@ -715,19 +755,22 @@ def damage_html(pub):
 
 FIELD_WORDS = {
     "screen": ("Screen hours", "All your activities share these hours. The device and router are charged here, once, by time."),
+    "tv": ("Television hours", "Hours of streaming on a television. They are their own hours, beside the screen hours, with the set, the router and the stream counted here."),
+    "laptop": ("Laptop hours", "Hours on a laptop. They are their own hours, beside the screen hours; the laptop and the router are charged here by time."),
     "chat": ("Chat prompts", "No source measures a chat hour. The model's starting rate is one prompt every six minutes; count your own."),
     "coding": ("Agentic coding hours", "Hours with an agent working at the setting's mean turns an hour. A session can be anywhere from a few minutes to hours."),
-    "images": ("Generated images", "The reader's own count; no source measures it."),
+    "images": ("Generated images", "Images kept. The reader's own count; the images made for each one kept is a setting."),
     "clips": ("Generated clips", "Eight-second clips. The reader's own count; no source measures it."),
     "searches": ("Searches with AI answers", "The reader's own count. A 2009 search plus one median prompt standing in for the AI answer."),
     "social": ("Social video hours", "Instagram or TikTok on the record's data rate."),
     "streaming": ("Streaming hours", "Netflix or YouTube at the device's data rate."),
-    "gb": ("Gigabytes stored", "Cloud drives only, in three copies, for one week. In Office mode each seat holds this many, and the row prints beside the seats, not added."),
+    "gb": ("Gigabytes stored", "Cloud drives only, for one week, at the redundancy and in the building the settings name. In Office mode each seat holds this many, and the row prints beside the seats, not added."),
 }
 # A Your use row's label column: the field's name, and the words under it. The platforms are the ones a reader knows the hours by.
 COUNTED = {
     "use.screen": (FIELD_WORDS["screen"][0], "screen and router, once"), "use.social": (FIELD_WORDS["social"][0], "Instagram or TikTok, {device}"),
     "use.streaming": (FIELD_WORDS["streaming"][0], "Netflix or YouTube, {device}"), "use.seat": ("Cloud office seats", "illustrative"),
+    "use.tv": (FIELD_WORDS["tv"][0], "streaming, with the set and router"), "use.laptop": (FIELD_WORDS["laptop"][0], "laptop and router, once"),
     **{f"use.{k}": (FIELD_WORDS[k][0], "") for k in ("chat", "coding", "images", "clips", "searches", "gb")},
 }
 SEATS_WHY = "Office mode multiplies every field by the seats, then adds the seat row at seat list."
@@ -739,7 +782,7 @@ def count_html(data, key):
     if key not in COUNTED or name == "seat":
         return ""
     label, why = FIELD_WORDS[name]
-    top = ' max="168"' if name == "screen" else ""  # a week has 168 hours (explorer-10); explorer.js FIELD_TOP holds the same
+    top = ' max="168"' if name in ("screen", "tv", "laptop") else ""  # a week has 168 hours (explorer-10); explorer.js FIELD_TOP holds the same
     return (f'<span class="x-count"><label class="sr-only" for="f-{name}">{escape(label)}</label><input id="f-{name}" type="number" min="0"{top} step="any" inputmode="decimal" value="{data["fields"][name]}" '
             f'data-field="{name}" data-why-text="{attr(why)}"></span>')
 

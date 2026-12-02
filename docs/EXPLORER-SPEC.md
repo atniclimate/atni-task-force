@@ -68,8 +68,9 @@ prints its zero once at the wall, its left ticks as bare figures, arrows on the 
 read it, in the head's label cell, where it costs no line; each key swatch stands beside its own word, both sides on one line. The track stops at 48rem, so a value stays near its bar at 2560.
 Every row's note rides in the data block (`D.notes`), built as text for the selected row only, and prints on the Sources page.
 
-**Fine-tune** is a modal `<dialog>` on the left (site.css `dialog.drawer-left`), opened from the bar: Close in its head; groups Your Side, Rates, Grids, Money,
-Node Already On, Files (outputs.csv, the scenario file); Your Own Readings; Illustrative Carbon Damage; Done (paper) and Reset settings in its foot. The plots
+**Fine-tune** is a modal `<dialog>` on the left (site.css `dialog.drawer-left`), opened from the bar: Close in its head; groups Your Side, Rates (with the image
+model, the images made for each one kept, and the short-video boundary since 12/02/2026), Stored Data (where it is held, how it is kept safe, the plan list; 12/02/2026),
+Grids, Money, Node Already On, Files (outputs.csv, the scenario file); Your Own Readings; Illustrative Carbon Damage; Done (paper) and Reset settings in its foot. The plots
 update behind it; Escape or Done closes it and focus goes back to Fine-tune. A link to `#settings` opens it.
 
 **The address.** Every choice but a typed figure rides in the fragment, after the anchor (`#where&m=ml&preset=office&device=laptop&comparison=D&architectures=arch.D.laptop&levers-view=table`):
@@ -131,9 +132,15 @@ platforms or the device under it; the whole label, count and all, stays for a sc
 box's option may hold no field, this one plot is a `grid` of rows: one focus stop and the same arrows, with Tab on to each count. One line over the rows says what the counts start from; a focused or refused
 count speaks in its place, and in Office mode Staff seats stands beside it. The week across the rows stands under the plot, not in the window, each figure over its own words and no sum.
 
-Fields, in a week: screen hours (all activities), prompts, coding hours, images, clips, searches, social hours, streaming hours, gigabytes stored. Defaults: 7
-screen hours, and one hour of each activity at the model's rates (10 prompts, 1 coding hour at 6 turns, 10 images, 2 clips, 10 searches, 1 social hour, 1
-streaming hour, 0 GB), labeled "a starting point; change any field". Office mode multiplies by seats and adds the seat row (seat list) and storage. Rows: the
+Fields, in a week: screen hours (all activities), prompts, coding hours, images, clips, searches, social hours, streaming hours, gigabytes stored, and, since
+12/02/2026, television hours and laptop hours. Defaults: 7 screen hours, and one hour of each activity at the model's rates (10 prompts, 1 coding hour at 6 turns,
+10 images, 2 clips, 10 searches, 1 social hour, 1 streaming hour, 0 GB, no television or laptop hours), labeled "a starting point; change any field".
+**Television and laptop hours are rows of their own, with their own hours** (model fix M4): a television row holds the set, the router, and an hour of streaming at
+a television's data rate; a laptop row holds the laptop and the router. Neither is part of the screen hours, so time is still counted once, and the Catalog keeps
+one device on every hour row. They start at none and stand at the foot of the rows with stored data. **Images** counts images kept; the images made for each one
+kept is a setting. **Stored data** is drives only at the redundancy and in the building the settings name; one person is priced at a plan's list price for the
+smallest listed plan that holds the data (a step, not a rate, so `Views.val` works it out from the count, with the day the list was read), and "no listed plan
+holds this much" where none does; an office keeps an object store's list per gigabyte. Office mode multiplies by seats and adds the seat row (seat list) and storage. Rows: the
 screen-and-router row = screen hours x (device Wh per hour + router Wh per hour at the router rule), drawn once; each activity = count x its per-unit data
 center and network terms from the catalog formulas, never a device or router term, so time is counted once. Price: three lines, never one sum: "at API list"
 (prompts, coding, images, clips, searches), "what platforms earn in those hours, revenue, not a cost" (social, streaming), "seat and storage list" (office).
@@ -193,8 +200,9 @@ Script and page budgets live in one place, `tests/budgets.json`; `scripts/page_c
 
 - `site/assets/js/resource-model.js` (pure, no DOM, a `module.exports` guard so node loads the same file the page loads; the page reads `window.resourceModel`): the equations
   (`idleMult`, `tokensWh`, `tokensUsd`, `layer`, `four`, `wGenNw`, `selfRun`, `projectScale`), `compute` (the catalog, hour baseline, places, the five comparisons with
-  crossovers and paybacks, the levers, `upkeep`, `fieldLines`), `Run` (spreads and `drivers`: each input at its ends and each setting at its options, the same procedure as Python, so any combination of the 21
-  settings, the Your Use counts, and a reader's readings computes live), `custodyView`, `applyMeasured`, `movedRows`, `measuredLine`, `carbonDamage`, `damageColumn`, `readScenario`, `Views` (what the page says at one state, so the build prints the words the page computes), and the number formats, which print no trailing zero, as the plates do.
+  crossovers and paybacks, the levers, `upkeep`, `fieldLines`), `Run` (spreads and `drivers`: each input at its ends and each setting at its options, the same procedure as Python, so any combination of the 27
+  settings, the Your Use counts, and a reader's readings computes live), the scale and boundary functions of 12/02/2026 (`scaleTotal`, `atScale` and `otherBoundary`
+  inside `compute`, `scalePeople`, `planUsdMonth`; `Views.scale`, `Views.bracket`), `custodyView`, `applyMeasured`, `movedRows`, `measuredLine`, `carbonDamage`, `damageColumn`, `readScenario`, `Views` (what the page says at one state, so the build prints the words the page computes), and the number formats, which print no trailing zero, as the plates do.
   Python stays canonical; the JS never introduces a coefficient. `site/assets/js/explorer.js` holds the page around it: painting, selection, the drawer, the address.
 - `scripts/resource_model.py --export` writes `site/data/resource-model.json` for download, and `--oracle` writes the oracle, `work/site-refresh/tmp/explorer-oracle.json`: 300 seeded settings and
   counts (seed 20261104; the first is the default), each with Python's tree, spreads, drivers, crossovers, and Your Use by layer.

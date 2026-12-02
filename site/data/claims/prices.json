@@ -1602,6 +1602,100 @@
    "status": "partly",
    "as_of": "2026-11-04",
    "accounting": "n/a"
+  },
+  {
+   "limit": "The page does not name its country, so the dollar figures are the US list price only as read from a US-located request.",
+   "id": "px-071",
+   "entity": "Google One (Google Drive, Photos and Gmail shared storage), US-style dollar prices",
+   "metric": "list price per month of the 100 GB Basic plan, with the free tier and the next two plans beside",
+   "value": 1.99,
+   "low": null,
+   "high": null,
+   "unit": "USD per month",
+   "year": 2026,
+   "boundary": "Google's plans page with its Monthly view shown, read 12/02/2026 from a request in the United States. As the page prints them: 'All Google accounts come with up to 15 GB of storage'; Basic (100 GB) $1.99 a month; Google AI Plus (2 TB) $9.99 a month; Google AI Pro (5 TB) $19.99 a month. Storage is shared across Photos, Drive and Gmail. The page shows a dollar sign and names no country; its page data says US dollars, tax not included.",
+   "source": {
+    "title": "Plans & pricing | Google One",
+    "publisher": "Google",
+    "url": "https://one.google.com/about/plans",
+    "published": null,
+    "kind": "company-report"
+   },
+   "quote": "Basic (100 GB) $1.99/mo",
+   "derived": null,
+   "status": "partly",
+   "as_of": "2026-12-02",
+   "accounting": "n/a"
+  },
+  {
+   "id": "px-072",
+   "entity": "Apple iCloud+, United States",
+   "metric": "monthly price of the 50 GB plan (tiers in note)",
+   "value": 0.99,
+   "low": null,
+   "high": null,
+   "unit": "USD per month",
+   "year": 2026,
+   "boundary": "The United States row of Apple's table of monthly prices by country, in US dollars. Columns in order: 50 GB, 200 GB, 2 TB, 6 TB, 12 TB. The page says iCloud comes 'with 5 GB of storage for free'. Before tax: Apple notes that residents of some states have tax added.",
+   "source": {
+    "title": "iCloud+ plans and pricing",
+    "publisher": "Apple Support",
+    "url": "https://support.apple.com/en-us/108047",
+    "published": "2026-09-16",
+    "kind": "company-report",
+    "date_words": "September 16, 2026"
+   },
+   "quote": "$0.99 $2.99 $9.99 $29.99 $59.99",
+   "derived": null,
+   "status": "verified",
+   "as_of": "2026-12-02",
+   "accounting": "n/a"
+  },
+  {
+   "id": "px-073",
+   "entity": "Dropbox individual plans (live plans page)",
+   "metric": "storage of the free Basic plan; Plus tier in note",
+   "value": 2,
+   "low": null,
+   "high": null,
+   "unit": "GB (free Basic plan)",
+   "year": 2026,
+   "boundary": "Dropbox's plans page as shown on 12/02/2026: the free Basic plan holds 2 GB. The prices the page shows for paid plans are promotional; px-074 holds the list price.",
+   "source": {
+    "title": "Dropbox plans",
+    "publisher": "Dropbox",
+    "url": "https://www.dropbox.com/plans",
+    "published": null,
+    "kind": "company-report"
+   },
+   "quote": "2 GB to store and share your files",
+   "derived": null,
+   "status": "verified",
+   "as_of": "2026-12-02",
+   "accounting": "n/a"
+  },
+  {
+   "id": "px-074",
+   "entity": "Dropbox individual plans, Q4 2025 investor presentation",
+   "metric": "list price of Plus (2 TB) per month",
+   "value": 11.99,
+   "low": null,
+   "high": null,
+   "unit": "USD per month",
+   "year": 2026,
+   "boundary": "The plans slide of Dropbox's fourth-quarter 2025 investor presentation. Individual plans as the slide prints them: Basic, free, 2GB; Plus $11.99 a month or $119.88 a year, 2TB; Professional $19.99 a month or $199.00 a year, 3TB. The slide prints a dollar sign with no country.",
+   "source": {
+    "title": "Financial Results & Investor Presentation, Q4 2025",
+    "publisher": "Dropbox",
+    "url": "https://investors.dropbox.com/static-files/bd69e485-7a51-4b42-b20e-09a43781366a",
+    "published": "2026",
+    "kind": "company-report"
+   },
+   "quote": "Plus $11.99 / month $119.88 / year 2TB of storage",
+   "derived": null,
+   "status": "verified",
+   "as_of": "2026-12-02",
+   "accounting": "n/a"
   }
  ]
 }

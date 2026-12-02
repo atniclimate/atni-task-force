@@ -23,6 +23,21 @@ const genWater = (p, kind) => (kind === 'mix' ? wGenNw(p.hydro_share, p.hydro_co
 const netIntensity = (p) => (p.connection === 'wifi' ? (p.network_mode === 'average' ? p.net_fixed_avg : p.net_fixed_marg) : (p.network_mode === 'average' ? p.net_mobile_avg : p.net_mobile_marg));
 const routerWh = (p, gb) => (p.connection !== 'wifi' || p.router_allocation === 'excluded' ? 0 : p.router_allocation === 'by_time' ? p.router_w : p.router_wh_per_gb * gb);
 const chatWh = (p) => (p.chat_kind === 'short_text' ? p.e_prompt : p.chat_kind_wh);
+// As company_hour_wh, short_bytes_wh, short_dc_wh, image_wh, stor_profile, stor_wh_gb_week and plan_usd_month in Python (12/02/2026).
+// All of one company's electricity per daily person over one app's minutes: a reading on another boundary, and the short-video row's own figure only when the reader chooses it.
+const companyHourWh = (p) => p.company_wh_person_day / (p.short_minutes_day / 60);
+const shortBytesWh = (p) => Math.min(p.short_gb * p.i_dc, p.short_ceiling);
+const shortDcWh = (p) => (p.short_dc === 'company_wide' ? companyHourWh(p) : shortBytesWh(p));
+const imageWh = (p) => (p.image_class === 'open_2b' ? p.image_wh : p.image_class_gpu_wh * p.image_overhead);
+const storProfile = (p) => (p.stor_building === 'typical' ? [p.pue_hyper, p.wue_site] : [p.stor_pue, p.stor_wue]);
+const storWhGbWeek = (p) => p.stor_wh_tb_h / 1000 * WEEK * p.stor_copies * storProfile(p)[0];
+// What one person pays a month to hold gb gigabytes: the list price of the smallest listed plan that holds them. Null when no listed plan does.
+const planUsdMonth = (p, gb) => { const tier = p.plan_tiers.find(([size]) => gb <= size); return tier ? tier[1] : null; };
+// E_total = E_unit x F_user x N_active, or E_unit x a reported volume where a company states one. Null when the record holds no count.
+const scaleTotal = (eUnit, fUser = null, nActive = null, volume = null) => {
+  const units = !blank(volume) ? volume : blank(fUser) || blank(nActive) ? null : fUser * nActive;
+  return blank(units) ? null : eUnit * units;
+};
 
 // A layer: Wh, its grid and water, its place (a basin), its segment on the Wall, and which grid setting it reads.
 const layer = (wh, grid, site, gen, place, tag, feed) => ({ wh, grid, site, gen, place, tag, feed });
@@ -49,7 +64,7 @@ function four(layers, usd = null) {
 function sameHour(p) {
   const iNet = netIntensity(p);
   const gb = { chat: p.prompts_per_hour * p.kb_prompt / 1e6, video: p[`gb_${p.device}`], short: p.short_gb };
-  const dc = { chat: p.prompts_per_hour * chatWh(p), video: gb.video * p.i_dc, short: Math.min(p.short_gb * p.i_dc, p.short_ceiling) };
+  const dc = { chat: p.prompts_per_hour * chatWh(p), video: gb.video * p.i_dc, short: shortDcWh(p) };
   const device = p[`dev_${p.device}`];
   const out = {};
   for (const row of ['chat', 'video', 'short']) {
@@ -84,7 +99,7 @@ function catalog(p, sh, L) {
     chat_hour: hourRow('chat', p.prompts_per_hour * promptUsd),
     coding_session: four([L.dc(p.coding_turns * turnWh)], p.coding_turns * turnUsd),
     coding_hour: four([L.dc(p.turns_per_hour * meanWh), L.net(p.coding_gb_per_hour * iNet), L.router(codeRouter), L.device(device)], p.turns_per_hour * meanUsd),
-    image: four([L.dc(p.image_wh)], p.p_image),
+    image: four([L.dc(imageWh(p))], p.p_image),
     clip: four([L.dc(p.clip_wh)], p.clip_seconds * p.p_clip_s),
     search_ai: four([L.dc(p.search_base_wh + p.e_prompt)], p.p_search + promptUsd),
     short_hour: hourRow('short', p.rev_meta),
@@ -102,6 +117,8 @@ function catalog(p, sh, L) {
   Object.assign(rows.chat_hour, { at_mean_prompt_wh: rows.chat_hour.wh + p.prompts_per_hour * (p.e_prompt_mean - chatWh(p)), paid_plan_usd: p.paid_chat_month / p.chat_hours_month });
   Object.assign(rows.video_hour, { youtube_ads_usd: p.rev_youtube, paid_plan_usd: p.paid_video_month / p.video_hours_month });
   rows.search_ai.search_revenue_usd = p.rev_search;
+  // Readings beside the image row, each on another boundary or another set of models; none is the row's figure.
+  rows.image.readings = { gpu_only_wh: p.image_gpu_wh, models_2023_mean_wh: p.image_2023_mean_wh, models_2023_worst_wh: p.image_2023_worst_wh, model_20b_gpu_high_wh: p.image_20b_gpu_high_wh };
   rows.chat_prompt.per_m_output = { wh: chatWh(p) / p.tok_out_short * 1e6, usd: promptUsd / p.tok_out_short * 1e6 };
   rows.coding_session.per_m_output = { wh: turnWh / p.coding_out * 1e6, usd: turnUsd / p.coding_out * 1e6 };
   return [rows, { prompt_usd: promptUsd, seat_wh: seatWh, i_net: iNet }];
@@ -114,8 +131,9 @@ function hourBaseline(p, cat, c, L) {
     return Object.assign(four([L.dc(added), L.net(gb * c.i_net), L.router(router), L.device(device)], usd), { added: added + gb * c.i_net, router, device });
   };
   const searchGb = p.searches_per_hour * p.kb_prompt / 1e6;
+  const made = p.images_per_hour * p.image_attempts; // the reader's rate counts images kept; each one kept takes this many made
   return {
-    image: row(p.images_per_hour * cat.image.wh, p.images_per_hour * cat.image.usd),
+    image: row(made * cat.image.wh, made * cat.image.usd),
     clip: row(p.clips_per_hour * cat.clip.wh, p.clips_per_hour * cat.clip.usd),
     search: row(p.searches_per_hour * cat.search_ai.wh, p.searches_per_hour * cat.search_ai.usd, searchGb),
     office: row(cat.seat_month.wh / p.seat_hours_month, p.seat_usd / p.seat_hours_month),
@@ -519,15 +537,67 @@ function yourUnits(p, cat, hour, L) {
     screen: pick(cat.video_hour, 1, timed, null),
     chat: pick(cat.chat_hour, 1 / p.prompts_per_hour, counted, cat.chat_hour.usd / p.prompts_per_hour),
     coding: pick(cat.coding_hour, 1, counted, cat.coding_hour.usd),
-    images: pick(hour.image, 1 / p.images_per_hour, counted, cat.image.usd),
+    images: pick(hour.image, 1 / p.images_per_hour, counted, cat.image.usd * p.image_attempts), // one image kept: its share of the hour, so the images made for it are inside
     clips: pick(hour.clip, 1 / p.clips_per_hour, counted, cat.clip.usd),
     searches: pick(hour.search, 1 / p.searches_per_hour, counted, cat.search_ai.usd),
     social: pick(cat.short_hour, 1, counted, cat.short_hour.usd),
     streaming: pick(cat.video_hour, 1, counted, cat.video_hour.usd),
-    gb: four([L.dc(1 / 1000 * p.stor_wh_tb_h * WEEK * p.replicas * p.pue_hyper)], p.p_s3 * weekOfMonths),
+    // One gigabyte held for a week, in the building and at the redundancy chosen. The price here is an office's, an object store's list per gigabyte; one person
+    // pays a plan's list price by steps, which no rate per gigabyte holds, so Views.val works it out from the count (planUsdMonth).
+    gb: four([L.store(storWhGbWeek(p))], p.p_s3 * weekOfMonths),
     seat: pick(cat.seat_month, weekOfMonths, ['dc'], p.seat_usd * weekOfMonths),
+    // Hours on a television or a laptop are their own hours, beside the screen hours, so time is still counted once. A television hour is an hour of streaming at
+    // a television's data rate; a laptop hour is the screen and the router alone.
+    tv: four([L.dc(p.gb_tv * p.i_dc), L.net(p.gb_tv * netIntensity(p)), L.router(routerWh(p, p.gb_tv)), L.device(p.dev_tv)], p.rev_netflix),
+    laptop: four([L.router(routerWh(p, 0)), L.device(p.dev_laptop)], null),
   };
 }
+
+// As other_boundary in Python: what one company's whole electricity comes to for the same unit, beside the row's own data center term and never in place of it.
+function otherBoundary(p, sh) {
+  return {
+    short_hour: { row_wh: sh.short.data_center, bytes_wh: shortBytesWh(p), company_wh: companyHourWh(p) },
+    video_hour: { row_wh: sh.video.data_center, company_wh: p.netflix_dc_wh_hour },
+    stored_gb_week: { row_wh: storWhGbWeek(p), company_wh: p.stor_company_wh_tb_h / 1000 * WEEK, study_wh: p.stor_study_wh_tb_h / 1000 * WEEK },
+  };
+}
+
+// As at_scale in Python: each kind of work as one unit, one user of the named service for a year, and everyone who uses that service for a year. Energy only.
+function atScale(p, cat, sh) {
+  const iNet = netIntensity(p);
+  const kb = p.kb_prompt / 1e6;
+  const year = HOURS / WEEK;
+  const prompt = p.chat_kind === 'short_text' ? p.e_prompt_mean : p.chat_kind_wh;
+  const hour = (row) => [sh[row].activity_added, sh[row].data_center, sh[row].router + sh[row].device];
+  const stream = [p.gb_mix * (p.i_dc + iNet), p.gb_mix * p.i_dc, sh.video.router + sh.video.device]; // everyone's hours, at the published average data rate across devices
+  const stored = storWhGbWeek(p) * year;
+  const spec = { // unit beyond the wall, its data center part, the reader's side per unit, units per user-year, users, volume in a year, a company's electricity in Wh
+    chat: [prompt + kb * iNet, prompt, null, p.scale_chat_user_day * 365, p.scale_chat_users, p.scale_chat_volume_day * 365, null],
+    coding: [cat.coding_session.mean_session_wh, cat.coding_session.mean_session_wh, null, p.scale_coding_sessions_week * year, null, null, null],
+    images: [cat.image.wh, cat.image.wh, null, null, null, p.scale_images_week * year, null],
+    clips: [cat.clip.wh, cat.clip.wh, null, null, null, null, null],
+    search_ai: [cat.search_ai.wh + kb * iNet, cat.search_ai.wh, null, null, null, null, null],
+    social: [...hour('short'), p.short_minutes_day / 60 * 365, p.scale_social_users, null, p.scale_social_reported_mwh * 1e6],
+    streaming: [...stream, null, p.scale_stream_members, p.scale_stream_hours_year, p.scale_stream_reported_mwh * 1e6],
+    stored: [stored, stored, null, null, p.scale_stored_accounts, p.scale_stored_pb * 1e6, p.scale_stored_reported_mwh * 1e6],
+  };
+  const times = (e, a, b, v) => (blank(e) ? null : scaleTotal(e, a, b, v));
+  const out = {};
+  for (const [name, [unit, unitDc, side, perUser0, users, volume, reported]] of Object.entries(spec)) {
+    const perUser = blank(perUser0) && users && !blank(volume) ? volume / users : perUser0; // a company's volume over its own count: this page's division
+    out[name] = {
+      unit_wh: unit, unit_dc_wh: unitDc, unit_side_wh: side, per_user_year: perUser, users, volume_year: volume,
+      person_wh: times(unit, perUser, 1, null), person_side_wh: times(side, perUser, 1, null),
+      world_wh: times(unit, perUser, users, volume), world_dc_wh: times(unitDc, perUser, users, volume), world_side_wh: times(side, perUser, users, volume),
+      reported_wh: reported,
+    };
+  }
+  out.refs = { world_dc_wh: p.scale_world_dc_twh * 1e12, world_ai_wh: p.scale_world_ai_twh * 1e12 };
+  return out;
+}
+// The same rows for a count of people the reader types, as scale_people in Python.
+const scalePeople = (scale, people) => Object.fromEntries(Object.entries(scale).filter(([name]) => name !== 'refs')
+  .map(([name, row]) => [name, { person: blank(row.person_wh) ? null : row.person_wh * people, person_side: blank(row.person_side_wh) ? null : row.person_side_wh * people }]));
 
 function compute(p) {
   const genDc = genWater(p, p.gen_dc);
@@ -540,6 +610,7 @@ function compute(p) {
     router: homeLayer('rou'),
     device: homeLayer('dev'),
     home: homeLayer('dev'),
+    store: (wh) => layer(wh, p.grid_dc, storProfile(p)[1], genDc, 'cloud', 'dc', 'dc'), // stored data: the building chosen, on the reader's own choice of grid
     room: (wh) => layer(wh, p.grid_local, p.wue_local, genLocal, 'local', 'dc', 'local'),
     hydro: (wh) => layer(wh, p.grid_hydro, p.wue_local, p.hydro_conv, 'local', 'dc', 'hydro'),
   };
@@ -553,7 +624,8 @@ function compute(p) {
   const arch = { A, B, C, D, E: leaving(p, L) };
   return {
     same_hour: sh, catalog: cat, hour, where: whereItRuns(p, cat), arch, cross: crossovers(p, dc),
-    lever: levers(p, cat, c, B, C, D, L), upkeep: upkeep(p), field: fieldLines(p, cat, arch), use: yourUnits(p, cat, hour, L), p,
+    lever: levers(p, cat, c, B, C, D, L), upkeep: upkeep(p), field: fieldLines(p, cat, arch), boundary: otherBoundary(p, sh), scale: atScale(p, cat, sh),
+    use: yourUnits(p, cat, hour, L), p,
   };
 }
 
@@ -827,7 +899,7 @@ function num(v, d) {
 }
 const cents = (s) => (+s && s.length < 4 ? (+s).toFixed(2) : s); // money keeps its cents below a dollar: $0.20, $0.04, $0.004
 const usd = (v) => (unfit(v) ? 'no figure' : Math.abs(v) >= 100 ? `$${grouped(Number(v.toPrecision(3)))}` : Math.abs(v) >= 1 ? `$${v.toFixed(2)}` : `$${cents(num(v))}`);
-const SCALE = { wh: [[1e7, 1e6, 'MWh'], [1e4, 1e3, 'kWh'], [0, 1, 'Wh']], g: [[1e7, 1e6, 't CO2e'], [1e4, 1e3, 'kg CO2e'], [0, 1, 'g CO2e']], ml: [[1e3, 1e3, 'L'], [0, 1, 'mL']] };
+const SCALE = { wh: [[1e13, 1e12, 'TWh'], [1e10, 1e9, 'GWh'], [1e7, 1e6, 'MWh'], [1e4, 1e3, 'kWh'], [0, 1, 'Wh']], g: [[1e7, 1e6, 't CO2e'], [1e4, 1e3, 'kg CO2e'], [0, 1, 'g CO2e']], ml: [[1e3, 1e3, 'L'], [0, 1, 'mL']] };
 const scaleOf = (v, m) => SCALE[m].find(([from]) => Math.abs(v) >= from);
 function figure(v, lo, hi, m, at) { // num, unit, and the spread as a tag: the one form every value and table cell reads
   if (blank(v)) return { num: 'no price', unit: '', tag: '' };
@@ -880,13 +952,48 @@ function Views(D) {
   const seats = () => (V.S.mode === 'office' ? V.S.seats : 1);
   const count = (key) => (!key.startsWith('use.') ? 1 : key === 'use.seat' ? seats() : (V.S.fields[key.slice(4)] || 0) * seats());
   const row = (key) => at(V.t, key);
-  const val = (key, m) => { const v = row(key)[m]; return blank(v) ? v : v * count(key); };
+  // One person's stored data is priced at a plan's list price for the smallest listed plan that holds it: a step, not a rate, so it is worked out from the count
+  // and has no spread. Null when no listed plan holds that much. An office keeps the object store's list per gigabyte, which the row's own figure holds.
+  const planned = (key) => key === 'use.gb' && V.S.mode !== 'office';
+  const planWeek = () => { const usd = planUsdMonth(V.p, V.S.fields.gb || 0); return blank(usd) ? null : usd * WEEK * 12 / HOURS; };
+  const val = (key, m) => { if (m === 'usd' && planned(key)) return planWeek(); const v = row(key)[m]; return blank(v) ? v : v * count(key); };
   const sayOf = (name) => D.sel[name].say[V.S.settings[name]];
   V.val = val;
   V.count = count;
-  V.spread = (key, m) => V.run.spread(`${key}:${m}`, (t) => at(at(t, key), m)).map((x) => (blank(x) ? x : x * count(key)));
+  V.spread = (key, m) => (m === 'usd' && planned(key) ? [planWeek(), planWeek()] : V.run.spread(`${key}:${m}`, (t) => at(at(t, key), m)).map((x) => (blank(x) ? x : x * count(key))));
   V.parts = (key, m) => Object.fromEntries(TAGS.map((tag) => [tag, (row(key).by?.[tag]?.[m] || 0) * count(key)]));
-  V.basis = (key) => D.rows[key]?.pb || 'none';
+  V.basis = (key) => (planned(key) ? 'paid_subscription' : D.rows[key]?.pb || 'none');
+  // The reading on another boundary that belongs to a row, at the row's count: the row's own data center term (the floor), one company's whole electricity for the
+  // same units, and for stored data one agency's study, each with its spread. Null for a row with none. The page draws the readings hollow, beside the bar.
+  const BRACKET = { 'catalog.short_hour': 'short_hour', 'use.social': 'short_hour', 'catalog.video_hour': 'video_hour', 'use.streaming': 'video_hour', 'use.tv': 'video_hour', 'use.gb': 'stored_gb_week' };
+  V.bracket = (key) => {
+    const name = BRACKET[key];
+    if (!name) return null;
+    const k = count(key);
+    const read = (field) => {
+      const v = V.t.boundary[name][field];
+      if (blank(v)) return null;
+      const [lo, hi] = V.run.spread(`boundary:${name}:${field}`, (t) => t.boundary[name][field]);
+      return { v: v * k, lo: lo * k, hi: hi * k };
+    };
+    return { name, floor: V.parts(key, 'wh').dc, company: read('company_wh'), study: read('study_wh'), chosen: name === 'short_hour' && V.S.settings.short_dc === 'company_wide' };
+  };
+  // The scale rows at one step: 'unit'; 'person', one user of the named service for a year at its published average; 'world', everyone who uses it for a year; or
+  // 'people', a count the reader types times the person figure. Energy only, the energy beyond the wall apart from the reader's side. A figure the record cannot
+  // give is null, and the page says so in words.
+  const SCALE_FIELDS = { unit: ['unit_wh', 'unit_side_wh'], person: ['person_wh', 'person_side_wh'], world: ['world_wh', 'world_side_wh'], people: ['person_wh', 'person_side_wh'] };
+  V.scale = (step, people = null) => Object.keys(V.t.scale).filter((name) => name !== 'refs').map((name) => {
+    const r = V.t.scale[name];
+    const k = step === 'people' ? people : 1;
+    const read = (field) => {
+      if (blank(r[field]) || blank(k)) return null;
+      const [lo, hi] = V.run.spread(`scale:${name}:${field}`, (t) => t.scale[name][field]);
+      return { v: r[field] * k, lo: lo * k, hi: hi * k };
+    };
+    const [beyond, side] = SCALE_FIELDS[step];
+    return { name, beyond: read(beyond), side: read(side), reported: step === 'world' ? read('reported_wh') : null, unit: r.unit_wh, perUserYear: r.per_user_year, users: r.users, volumeYear: r.volume_year };
+  });
+  V.scaleRefs = () => V.t.scale.refs;
   V.label = (key) => D.rows[key].label.replace(/\{(\w+)\}/g, (all, k) => (k === 'kind' ? sayOf('chat_kind') : k === 'device' ? sayOf('device').toLowerCase() : k === 'link' ? sayOf('connection') : grouped(V.S.fields[k] ?? V.S.seats))).replace(/, 1 (hour|prompt)s\b/, ', 1 $1');
   const basinWord = (place) => D.words.basin[place] || 'basin not stated';
   V.basin = (place) => {
@@ -1067,21 +1174,25 @@ function Views(D) {
   // Your week across the rows: the screen and router, what the activities add, carbon as a sum, water by basin, and price in three lines, never one sum.
   V.week = () => {
     const office = V.S.mode === 'office';
-    const keys = D.boards.use.rows.filter((key) => key !== 'use.screen' && (key !== 'use.seat' || office) && !(key === 'use.gb' && office)); // the seat's 2011 figure holds storage, so storage prints beside
+    const shown = D.boards.use.rows.filter((key) => (key !== 'use.seat' || office) && !(key === 'use.gb' && office)); // the seat's 2011 figure holds storage, so storage prints beside
+    // A row of screen hours (the screen row, a television, a laptop) holds its own device and router; what such a row adds beyond the wall counts with the activities.
+    const SCREENS = ['use.screen', 'use.tv', 'use.laptop'];
     const sum = (list, m) => list.reduce((all, key) => all + (val(key, m) || 0), 0);
-    const added = keys.map((key) => [key, val(key, 'wh')]).sort((a, b) => b[1] - a[1]);
-    const left = V.parts('use.screen', 'wh');
+    const addedOf = (key) => { if (!SCREENS.includes(key)) return val(key, 'wh') || 0; const p = V.parts(key, 'wh'); return p.net + p.dc; };
+    const keys = shown.filter((key) => key !== 'use.screen');
+    const added = keys.map((key) => [key, addedOf(key)]).sort((a, b) => b[1] - a[1]);
+    const screen = shown.filter((key) => SCREENS.includes(key)).reduce((all, key) => { const p = V.parts(key, 'wh'); return all + p.dev + p.rou; }, 0);
     const water = { home: 0, cloud: 0 };
     let noWater = false;
-    for (const key of [...keys, 'use.screen']) {
+    for (const key of shown) {
       if (blank(row(key).ml)) noWater = true;
       else for (const part of V.water(key)) water[part.place === 'dc' ? 'cloud' : part.place] += part.v;
     }
     const by = (basis) => sum(D.boards.use.rows.filter((key) => (key !== 'use.seat' || office) && V.basis(key) === basis), 'usd');
-    const total = sum(keys, 'wh');
+    const total = added.reduce((all, [, v]) => all + v, 0);
     return {
-      screen: left.dev + left.rou, added: total, largest: added[0][1] > 0 ? added[0][0] : null, share: added[0][1] / (total || 1), g: sum([...keys, 'use.screen'], 'g'), water, noWater,
-      list: by('api_list'), earned: by('revenue_standin'), seat: by('seat_list'),
+      screen, added: total, largest: added[0][1] > 0 ? added[0][0] : null, share: added[0][1] / (total || 1), g: sum(shown, 'g'), water, noWater,
+      list: by('api_list'), earned: by('revenue_standin'), seat: by('seat_list'), plan: by('paid_subscription'),
     };
   };
   V.title = () => {
@@ -1099,7 +1210,7 @@ function Views(D) {
       if (m === 'wh') return V.title();
       if (m === 'g') return `${head}: ${plainFig(w.g, 'g')} across the rows, location-based.`;
       if (m === 'ml') return w.noWater ? `${head}: no water figure, because one feed has none in the record.` : `${head}: water ${plainFig(w.water.home, 'ml')} in the home basin and ${plainFig(w.water.cloud, 'ml')} in the data center's, never summed.`;
-      return `${head}: ${usd(w.list)} of work at API list${w.seat ? `, ${usd(w.seat)} at seat and storage list` : ''}, and ${usd(w.earned)} that platforms earn in those hours, which is revenue, not a cost.`;
+      return `${head}: ${usd(w.list)} of work at API list${w.seat ? `, ${usd(w.seat)} at seat and storage list` : ''}${w.plan ? `, ${usd(w.plan)} for a storage plan at list` : ''}, and ${usd(w.earned)} that platforms earn in those hours, which is revenue, not a cost.`;
     }
     if (tab === 'where') { // read off the lead plate beside it, in the measure shown; the crossover, from Crossovers, is counted in energy and said so (explorer-36)
       const w = V.S.opts.workload;
@@ -1248,6 +1359,7 @@ function Views(D) {
 const api = {
   MS, TAGS, FEED, SCENARIO_KIND, SCENARIO_WARNING, blank, compute, baseOf, Run, flatten, Views, projectScale, num, usd, figure, words, pct, grouped, leverText, plainFig,
   custodyView, applyMeasured, movedRows, readingReach, measuredLine, carbonDamage, damageColumn, readScenario, exitTbLimit, typedRange, typedOk, typedWords,
+  scaleTotal, scalePeople, planUsdMonth,
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else window.resourceModel = api;

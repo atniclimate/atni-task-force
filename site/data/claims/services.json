@@ -1629,6 +1629,111 @@
    "derived": "6 MW existing microgrid; 100 MW planned generation at full build-out.",
    "status": "partly",
    "id": "sv-066"
+  },
+  {
+   "id": "sv-067",
+   "entity": "Windows Azure Storage (Microsoft), as described in 2012",
+   "metric": "number of full copies written first before erasure coding",
+   "value": 3,
+   "low": null,
+   "high": null,
+   "unit": "full copies",
+   "year": 2012,
+   "boundary": "Engineering paper by Microsoft authors describing the stream layer of Windows Azure Storage: new extents are replicated three times; sealed extents are later erasure coded and the three copies deleted. Describes the 2012 system.",
+   "source": {
+    "title": "Erasure Coding in Windows Azure Storage",
+    "publisher": "USENIX Annual Technical Conference 2012 (Huang, Simitci, Xu, Ogus, Calder, Gopalan, Li, Yekhanin; Microsoft)",
+    "url": "https://www.usenix.org/system/files/conference/atc12/atc12-final181_0.pdf",
+    "published": "2012-06",
+    "kind": "peer-reviewed"
+   },
+   "quote": "The data is originally written to 3 full copies to keep the data durable.",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "id": "sv-068",
+   "entity": "Windows Azure Storage (Microsoft), Local Reconstruction Code (12,2,2)",
+   "metric": "storage overhead of the production erasure code",
+   "value": 1.33,
+   "low": null,
+   "high": null,
+   "unit": "times the original data (raw bytes stored per byte of user data)",
+   "year": 2012,
+   "boundary": "LRC with 12 data fragments, 2 local parities and 2 global parities. Within one storage stamp; the paper does not describe geo-replication overhead. The paper's example Reed-Solomon (6,3) has overhead 1.5x.",
+   "source": {
+    "title": "Erasure Coding in Windows Azure Storage",
+    "publisher": "USENIX Annual Technical Conference 2012 (Microsoft)",
+    "url": "https://www.usenix.org/system/files/conference/atc12/atc12-final181_0.pdf",
+    "published": "2012-06",
+    "kind": "peer-reviewed"
+   },
+   "quote": "We chose LRC (12, 2, 2) since it achieves our 1.33x storage overhead target and has the above latency, I/O and bandwidth advantages over Reed-Solomon.",
+   "derived": "(12 + 2 + 2) / 12 = 1.333. For Reed-Solomon (6,3): (6 + 3) / 6 = 1.5.",
+   "status": "verified"
+  },
+  {
+   "id": "sv-069",
+   "entity": "Azure Storage, locally redundant storage (LRS)",
+   "metric": "copies kept by the redundancy option",
+   "value": 3,
+   "low": null,
+   "high": null,
+   "unit": "copies",
+   "year": 2026,
+   "boundary": "Microsoft Learn documentation of customer data protection in Azure. Applies to a storage account set to LRS: three copies within one facility in one region. Says nothing about erasure coding.",
+   "source": {
+    "title": "Protection of customer data in Azure",
+    "publisher": "Microsoft Learn",
+    "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/protection-customer-data",
+    "published": "2026",
+    "kind": "documentation"
+   },
+   "quote": "Locally redundant storage maintains three copies of your data. LRS is replicated three times within a single facility in a single region.",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "id": "sv-070",
+   "entity": "Azure Storage, geo-redundant storage (GRS)",
+   "metric": "copies kept by the redundancy option, across two regions",
+   "value": 6,
+   "low": null,
+   "high": null,
+   "unit": "copies",
+   "year": 2026,
+   "boundary": "GRS: three copies in the primary region and three in a secondary region hundreds of miles away. Documentation, not a measurement. ZRS is also described as three copies across facilities.",
+   "source": {
+    "title": "Protection of customer data in Azure",
+    "publisher": "Microsoft Learn",
+    "url": "https://learn.microsoft.com/en-us/azure/security/fundamentals/protection-customer-data",
+    "published": "2026",
+    "kind": "documentation"
+   },
+   "quote": "GRS maintains six copies of your data. With GRS, your data is replicated three times within the primary region. Your data is also replicated three times in a secondary region hundreds of miles away from the primary region",
+   "derived": null,
+   "status": "verified"
+  },
+  {
+   "id": "sv-071",
+   "entity": "Facebook f4 warm BLOB storage",
+   "metric": "effective replication factor of warm BLOBs, against triple replication",
+   "value": 2.1,
+   "low": 2.1,
+   "high": 3.6,
+   "unit": "raw bytes per logical byte",
+   "year": 2014,
+   "boundary": "Facebook photos, videos and other blobs that are read rarely. Reed-Solomon (10,4) inside one data center gives 2.8; adding XOR coding across data centers gives 2.1, which the paper says was partly deployed. The 3.6 is the earlier hot store's figure (three copies with RAID-6 overhead).",
+   "source": {
+    "title": "f4: Facebook's Warm BLOB Storage System",
+    "publisher": "USENIX OSDI 2014 (Muralidhar et al., Facebook)",
+    "url": "https://files.usenix.org/s3fs-public/cdn/osdi14-paper-muralidhar.pdf",
+    "published": "2014-10",
+    "kind": "peer-reviewed"
+   },
+   "quote": "f4 currently stores over 65PBs of logical BLOBs and reduces their effective-replication-factor from 3.6 to either 2.8 or 2.1.",
+   "derived": null,
+   "status": "verified"
   }
  ]
 }

@@ -183,10 +183,10 @@ function noScript() {
     ok(cell, `${tr.dataset.tr}: its table row has a claims cell`);
     for (const a of cell.querySelectorAll('a[data-claim]')) ok(receipt(`src-${a.dataset.claim}`) && /^(verified|partly verified)$/.test(a.nextSibling.textContent.trim()) && a.parentElement.querySelector('.st'), `${tr.dataset.tr}: ${a.dataset.claim} links its receipt, with its status in a word and a square`);
   }
-  ok(document.querySelectorAll('[data-setting-list] li').length === 21, 'the settings read as a list');
+  ok(document.querySelectorAll('[data-setting-list] li').length === 27, 'the settings read as a list'); // 21, and the six of 12/02/2026: the image model and its attempts, the short-video boundary, and stored data's building, redundancy and plan list
   ok(document.getElementById('settings').tagName === 'DIALOG' && !document.getElementById('settings').open, 'Fine-tune is a modal, closed until opened (explorer-04)');
   ok(document.querySelectorAll('#settings input[data-setting]').length >= 60, 'every option stands in it');
-  eq([...document.querySelectorAll('#settings .x-fine-group > h3')].map(text).join('|'), 'Your Side|Rates|Grids|Money|Node Already On|Files', 'in headed groups');
+  eq([...document.querySelectorAll('#settings .x-fine-group > h3')].map(text).join('|'), 'Your Side|Rates|Stored Data|Grids|Money|Node Already On|Files', 'in headed groups');
   ok((listed.match(/ id="src-/g) || []).length > 80 && document.querySelector('#all-sources a[href="sources/"]'), 'receipts print on the Sources page, which the page points to');
   ok(!document.querySelector('a[href^="#src-"], .x-sources, .plate-view[data-view="sources"]'), 'and the page keeps no list of its own, and no Sources view (explorer-02)');
   for (const a of document.querySelectorAll('a[href^="sources/#src-"]')) ok(receipt(`src-${claimOf(a)}`), `receipt for ${a.getAttribute('href')}`);
@@ -202,7 +202,7 @@ function noScript() {
   ok(document.querySelectorAll('.x-place').length === 5, 'the place strip prints');
   // The first screen, and that nothing waits on a script: each count in the row it counts, every disclosure of the plate open.
   const fieldsIn = (selector) => [...document.querySelectorAll(`${selector} input[data-field]`)].map((n) => n.dataset.field).filter((k) => k !== 'seats');
-  eq(fieldsIn('#your-use .wall-row').join(), 'screen,chat,coding,images,clips,searches,social,streaming,gb', 'every count stands in its own row');
+  eq(fieldsIn('#your-use .wall-row').join(), 'screen,chat,coding,images,clips,searches,social,streaming,gb,tv,laptop', 'every count stands in its own row');
   for (const input of document.querySelectorAll('#your-use .wall-row input[data-field]')) {
     ok(input.closest('[data-row]').dataset.row === `use.${input.dataset.field}` && text(document.querySelector(`label[for="${input.id}"]`)) === text(input.closest('.x-label').querySelector('.x-name').firstChild), `${input.id}: in the row it counts, named as the row is`);
   }
@@ -312,7 +312,7 @@ async function cases() {
   const t0 = Date.now();
   // ORACLE_LIMIT runs the first few cases while working; the check of record runs them all.
   for (const [i, c] of oracle.cases.slice(0, +process.env.ORACLE_LIMIT || undefined).entries()) {
-    const name = Object.keys(c.settings)[i % 21];
+    const name = Object.keys(c.settings)[i % Object.keys(c.settings).length]; // every setting takes its turn as the one moved through the page's own control
     Object.assign(S.settings, c.settings);
     Object.assign(S.fields, Object.fromEntries(Object.entries(c.fields).filter(([k]) => k !== 'mode' && k !== 'seats')));
     S.mode = c.fields.mode;
@@ -378,7 +378,36 @@ async function cases() {
         for (const m of ['wh', 'g']) near(V.parts(`use.${k}`, m)[tag], r[tag][m], `case ${i} your use ${k} ${tag} ${m}`);
         if (r[tag].ml !== null && V.at(V.t, `use.${k}`).by[tag]) near(V.parts(`use.${k}`, 'ml')[tag], r[tag].ml, `case ${i} your use ${k} ${tag} ml`);
       }
-      if (r.usd !== undefined) near(V.val(`use.${k}`, 'usd'), r.usd, `case ${i} your use ${k} price`);
+      // A person's stored data is priced by a plan's list: null, as Python's None, where no listed plan holds that much.
+      if (r.usd === null) eq(V.val(`use.${k}`, 'usd'), null, `case ${i} your use ${k} has no price`);
+      else if (r.usd !== undefined) near(V.val(`use.${k}`, 'usd'), r.usd, `case ${i} your use ${k} price`);
+    }
+    // The scale rows and the readings on another boundary, as the page's views give them: the figure and its spread, Python's own (12/02/2026).
+    for (const step of ['unit', 'person', 'world']) {
+      for (const r of V.scale(step)) {
+        const [beyond, side] = { unit: ['unit_wh', 'unit_side_wh'], person: ['person_wh', 'person_side_wh'], world: ['world_wh', 'world_side_wh'] }[step];
+        for (const [mine, field] of [[r.beyond, beyond], [r.side, side], ...(step === 'world' ? [[r.reported, 'reported_wh']] : [])]) {
+          const want = c.tree[`scale.${r.name}.${field}`];
+          if (want === undefined) { eq(mine, null, `case ${i} scale ${r.name} ${field} has no figure`); continue; }
+          near(mine.v, want, `case ${i} scale ${r.name} ${field}`);
+          near(mine.lo, c.ranges[`scale.${r.name}.${field}`][0], `case ${i} scale ${r.name} ${field} low`);
+          near(mine.hi, c.ranges[`scale.${r.name}.${field}`][1], `case ${i} scale ${r.name} ${field} high`);
+        }
+      }
+    }
+    for (const [key, name] of [['catalog.short_hour', 'short_hour'], ['catalog.video_hour', 'video_hour']]) {
+      const b = V.bracket(key);
+      near(b.floor, c.tree[`boundary.${name}.row_wh`], `case ${i} ${key} floor`);
+      near(b.company.v, c.tree[`boundary.${name}.company_wh`], `case ${i} ${key} reading on another boundary`);
+      near(b.company.hi, c.ranges[`boundary.${name}.company_wh`][1], `case ${i} ${key} reading, high`);
+    }
+    eq(V.bracket('catalog.short_hour').chosen, c.settings.short_dc === 'company_wide', `case ${i} the bracket knows when the reader chose the other boundary`);
+    eq(V.bracket('catalog.chat_hour'), null, `case ${i} a row with no reading has no bracket`);
+    {
+      const b = V.bracket('use.gb');
+      const k = (S.fields.gb || 0) * (S.mode === 'office' ? S.seats : 1);
+      near(b.company.v, c.tree['boundary.stored_gb_week.company_wh'] * k, `case ${i} stored data, one company's reading at the count`);
+      near(b.study.v, c.tree['boundary.stored_gb_week.study_wh'] * k, `case ${i} stored data, the study's reading at the count`);
     }
     if (S.m === 'wh') {
       const w = V.week();
@@ -609,7 +638,7 @@ async function behavior() {
   ok(!document.querySelector('[data-plate-x="use"] [data-d="tokens"]').hidden, 'AI rows read per million tokens');
   ok(/No vetted standard/.test(text(document.querySelector('[data-plate-x="use"] [data-d="tokens"]'))), 'the token warning prints');
   key(window, plot, 'End');
-  ok(row(document, 'use.gb').classList.contains('is-on'), 'End stops at the last row shown');
+  ok(row(document, 'use.laptop').classList.contains('is-on'), 'End stops at the last row shown'); // the laptop's own hours, the last row since 12/02/2026; the seat row shows in Office mode only
   key(window, plot, 'Home');
   ok(row(document, 'use.screen').classList.contains('is-on'), 'Home');
   ok(document.querySelector('[data-plate-x="use"] [data-d="tokens"]').hidden, 'the screen row reads no tokens');
@@ -1137,7 +1166,7 @@ async function behavior() {
   ok(!warnTop.hidden && warnTop.closest('[role="tabpanel"]') === null && /does not match the model/.test(text(warnTop)), 'a warning does not wait in a plate: it stands over every panel');
 
   // Print: the open tab, its plates whole, and the settings.
-  ok(document.querySelectorAll('[data-setting-list] li').length === 21, 'the settings list prints');
+  ok(document.querySelectorAll('[data-setting-list] li').length === 27, 'the settings list prints');
   ok(document.querySelector('.wall-row .w-dc[style]'), 'print has the Wall');
 }
 // The screen-reader report, R2 to R4, and the platform report's finding 4, on the Explorer -------------------------------------------------
