@@ -31,8 +31,9 @@ and Fine-tune. On A proposal the settings line gives way to "This tab uses only 
 beside each plot's key. Each tab opens with its question as an h2 and an answer at the settings shown (`V.answer` in resource-model.js; the proposal's from its
 fields), then its plates: the first a lead, the rest repeaters (the kit's variants). Prose that explains a plate stays in a `disclosure-grid` under it.
 
-**Fix round (11/16/2026), departures with their reasons.** A lead keeps its three columns (claim, plot, window) from a 1180px container, not the kit's 1360px,
-so at 1280 the plot and readout start on the first screen. Catalog, Architectures and Crossovers set their settings at the head of the window column, so the plot
+**Fix round (11/16/2026), departures with their reasons.** A lead sets its title and settings in one band over the plot from a 1180px
+container, with the window beside both (12/02/2026, for the three columns of 11/16: at 1440 the claim column left the Wall about 290px), and the readout starts on
+the first screen; A proposal keeps its form in a column beside its results. Catalog, Architectures and Crossovers set their settings at the head of the window column, so the plot
 starts under the title with no empty band. The window's readout is the page-wide measure's figure, with the other three measures small beside it (energy among
 them), so the plot and the window never disagree. CO2e and water reach the claims of the factors they are multiplied by (`V.factorClaims`, from
 `D.factor_claims`, which `build_explorer.py` reads from the model's parameters): in the selected row's chips, in each Table's foot, in the CSV, and, for a
