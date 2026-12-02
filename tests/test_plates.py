@@ -792,6 +792,44 @@ def test_a_pair_of_marks_by_fiscal_year(tmp_path):
     assert any("--x2" in node.style() for node in doc.all(style=True))
 
 
+def pair_bars_plate(**plot):
+    return bp.sample_plate(title="{label}", by="fy", default="a", reading_group="{label}, {year}: spend {spend} against {cash}.",
+                           plot={"type": "ladder", "pair": "bars", "pair_short": ["Spent", "Cash"], "pair_past": "Passes cash", "row_tag": "Year to {end}", "head_switch": "order", "sort": "order", **plot},
+                           controls=[{"type": "segmented", "name": "fy", "label": "Year", "default": "latest", "options": [{"value": "2024", "label": "2024"}, {"value": "latest", "label": "Latest"}]},
+                                     {"type": "segmented", "name": "order", "label": "Order", "default": "second", "options": [{"value": "first", "label": "By spending"}, {"value": "second", "label": "By cash"}]}],
+                           rows=[{"id": k, "label": k.upper(), "pair": [{"id": "spend", "name": "Spending", "claim": s, "points": "ends"}, {"id": "cash", "name": "Cash", "claim": c, "points": "ends"}]} for k, s, c in (("a", "s-1", "s-3"), ("b", "s-3", "s-1"))])
+
+
+def test_a_pair_drawn_as_bars_names_its_figures_and_marks_what_passes(tmp_path):
+    page, data, _ = built(tmp_path, pair_bars_plate(), money_claims())
+    doc = parse(page)
+    assert [n.attrs["data-row"] for n in doc.all(cls="ladder-row")] == ["a", "b"], "by the second figure"
+    assert [n.attrs["data-row"] for n in doc.all(cls="ladder-row is-past")] == ["b"], "only b spends past its cash"
+    assert doc.one(data_form="pair") and doc.one(cls="no-needle") and not doc.all(cls="plate-legend")
+    assert " ".join(doc.texts(cls="ladder-value")[0].split()) == "Spent 2 Cash 60"
+    assert doc.one(cls="pair-strip") and "A by fiscal year" in doc.one(cls="pair-strip").text()
+
+
+def meter_plate(**plot):
+    stop = {"value": "s", "low": "s", "high": "s"}
+    return bp.sample_plate(title="{label}", compact=True, inputs={"s": {"claim": "s-1"}, "t": {"claim": "s-2"}}, default="a", reading="{label}: {display}.",
+                           controls=[{"type": "segmented", "name": "scale", "label": "Scale", "default": "near", "options": [{"value": "near", "label": "Near"}, {"value": "all", "label": "All"}]}],
+                           plot={"type": "meter", "domain": [0, 5], "scales": {"control": "scale", "stops": {"near": [0, 5], "all": [0, 50]}}, "foot_switch": "scale", **plot},
+                           rows=[{"id": "a", "label": "A", "formula": stop, "segments": [{"label": "Part", "value": "s"}]},
+                                 {"id": "b", "label": "B", "off_scale": True, "formula": {"value": "t"}, "segments": [{"label": "Part", "value": "t"}]}])
+
+
+def test_a_meter_with_two_scales_draws_one_and_holds_every_row_on_the_widest(tmp_path):
+    claims = [bp.sample_claim("s-1", 3), bp.sample_claim("s-2", 40)]
+    page, data, _ = built(tmp_path, meter_plate(), claims)
+    doc = parse(page)
+    assert data["plot"]["scales"]["stops"]["all"] == {"domain": [0, 50], "ticks": [0, 10, 20, 30, 40, 50]}
+    assert [n.attrs["data-row"] for n in doc.all(cls="ladder-row is-off")] == ["b"] and bp.PAST_SCALE in doc.texts(cls="meter-past")
+    assert doc.one(cls="plate-scale") and "Spread, not a confidence interval" in doc.one(cls="plate-scale").text() and doc.one(cls="is-compact")
+    rejected(tmp_path / "narrow", "must hold every row", meter_plate(scales={"control": "scale", "stops": {"near": [0, 5], "all": [0, 30]}}), claims)
+    rejected(tmp_path / "other", "every stop of scale", meter_plate(scales={"control": "scale", "stops": {"near": [0, 5]}}), claims)
+
+
 def checked_plate(**extra):
     claims = [bp.sample_claim("p-23", 110.5, unit="TWh", year=2023), bp.sample_claim("r-23", 100.25, unit="TWh", year=2023), bp.sample_claim("p-19", 94, unit="TWh", year=2019), bp.sample_claim("r-19", 100, unit="TWh", year=2019),
               bp.sample_claim("g-p", 2.6, low=1.2, high=3.1, unit="percent per year", year=2014), bp.sample_claim("g-o", 0.2, unit="percent per year", year=2014),

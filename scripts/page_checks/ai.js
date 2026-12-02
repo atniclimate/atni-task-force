@@ -129,6 +129,16 @@ async function agenda() {
   }
   await pick(window, h.radio('counted', 'dc'));
   ok(h.plot.querySelector('.meter-part.is-ghost'), 'what a stop leaves out stays as a ghost');
+  // The second scale holds every row, so agentic coding draws to its end beside the others; it is a look, not a setting.
+  await pick(window, h.radio('counted', 'whole'));
+  await pick(window, h.radio('hour_scale', 'all'));
+  ok(axis().startsWith('0,') && axis().endsWith('200') && !h.row('coding').classList.contains('is-off') && !h.root.hasAttribute('data-moved'), `0 to 220 Wh: ${axis()}`);
+  const ended = [...h.row('coding').querySelectorAll('.meter-part:not([hidden])')].reduce((n, part) => Math.max(n, +part.style.getPropertyValue('--a') + +part.style.getPropertyValue('--w')), 0);
+  ok(ended > 0.9 && ended < 1, `its parts end inside the scale: ${ended}`);
+  ok(+h.plot.style.getPropertyValue('--at') < 0.1, 'and the needle keeps to the same scale');
+  await pick(window, h.radio('hour_scale', 'near'));
+  eq(axis(), start, 'the first scale comes back');
+  await pick(window, h.radio('counted', 'dc'));
   ok(/^An hour of chat is about 3 Wh.*\(counted: Data center only\)$/.test(h.root.querySelector('.plate-title').textContent), `the title follows the stop: ${h.root.querySelector('.plate-title').textContent}`);
   // The way to the assumptions stands at the window's foot, and lands on their disclosure, open, with focus on its summary.
   const toMore = h.root.querySelector('.plate-detail > .plate-foot a[href="#ai-same-hour-more"]');
@@ -711,7 +721,7 @@ async function otherPlates() {
   ok(mo.radio('company', pickedName).checked && leads(mo.reading.textContent, [pickedName, '2024']), 'a name picks its company');
   ok(moPanels().slice(0, 2).every((g) => g.querySelector('.m-label.is-lead')?.textContent === pickedName), 'and the panels follow');
   await pick(window, mo.radio('company', 'Amazon'));
-  // The first panel names the selected company and the highest and lowest line at their last shares, from the table's own column; each of the six names only the selected.
+  // The first panel names every company at its line's end, lowest last share first from the foot, from the table's own column; each of the six names only the selected.
   const lastShares = new Map();
   for (const tr of mo.table.querySelectorAll('tbody tr')) if (tr.children[headCells.length - 2].textContent) lastShares.set(tr.children[0].textContent, +tr.children[headCells.length - 2].textContent.replace(/,/g, ''));
   const byShare = [...lastShares.keys()].sort((a, b) => lastShares.get(b) - lastShares.get(a));
@@ -720,7 +730,7 @@ async function otherPlates() {
     const [first, ...six] = moPanels();
     const names = [...first.querySelectorAll('.m-label')];
     eq(names.filter((n) => n.classList.contains('is-lead')).map((n) => n.textContent).join(), name, `${name} is the lead at the right end`);
-    eq(names.map((n) => n.textContent).sort().join(), [...new Set([name, byShare[0], byShare.at(-1)])].sort().join(), `${name}, the highest, and the lowest, and no other name`);
+    eq([...names].sort((a, b) => +a.getAttribute('y') - +b.getAttribute('y')).map((n) => n.textContent).join(), byShare.join(), 'every company is named, in the order of its last share');
     const heights = names.map((n) => +n.getAttribute('y')).sort((a, b) => a - b);
     ok(heights.every((h, i) => !i || h - heights[i - 1] >= 17.99), `names moved apart: ${heights}`);
     eq(six.length, 6, 'six multiples');
@@ -743,6 +753,28 @@ async function otherPlates() {
   const cc = plateOf(document, 'ai-capex-cash');
   ok(figures(cc.row('amazon').querySelector('.ladder-value').textContent).length >= 2, 'both values');
   ok(!cc.row('amazon').querySelector('.ladder-mark.is-b').hidden, 'a second mark');
+  ok(/Spent\s*131\.82/.test(cc.row('amazon').querySelector('.ladder-value').textContent) && /Cash\s*123\.03/.test(cc.row('amazon').querySelector('.ladder-value').textContent), 'each figure names which it is');
+  eq([...cc.plot.querySelectorAll('.ladder-row.is-past')].map((n) => n.dataset.row).sort().join(), 'amazon,microsoft', 'spending passes cash at two');
+  ok(cc.row('microsoft').querySelector('.ladder-tag').textContent.includes('06/30/2026'), "each row states its own year's end");
+  eq([...cc.facts.querySelectorAll('.pair-strip li')].map((n) => n.dataset.year).join(), '2021,2022,2023,2024,2025', "the chosen company's years, in the window");
+  const orderOf = () => [...cc.plot.querySelectorAll('.ladder-row')].sort((m, n) => m.style.order - n.style.order).map((n) => n.dataset.row).join();
+  eq(orderOf(), 'amazon,microsoft,alphabet,meta,apple,tesla,nvidia', 'by spending');
+  await pick(window, cc.radio('buildout_order', 'second'));
+  eq(orderOf(), 'apple,alphabet,amazon,meta,microsoft,nvidia,tesla', 'by cash');
+  ok(cc.row('apple').classList.contains('is-first') && !cc.root.hasAttribute('data-moved'), 'the first row names its bars, and an order is no setting moved');
+  await pick(window, cc.radio('buildout_order', 'name'));
+  eq(orderOf(), 'alphabet,amazon,apple,meta,microsoft,nvidia,tesla', 'by name');
+  await pick(window, cc.radio('buildout_order', 'first'));
+  fire(window, cc.facts.querySelector('.pair-strip li[data-year="2023"]'), 'click');
+  await wait(30);
+  ok(cc.radio('fy', '2023').checked && leads(cc.reading.textContent, ['Amazon', '2023']), "a year in the strip is the timeline's stop");
+  await pick(window, cc.radio('fy', '2021'));
+  fire(window, cc.row('nvidia'), 'click');
+  await wait(30);
+  ok(cc.row('nvidia').querySelector('.ladder-mark:not(.is-b)').hidden && !cc.row('nvidia').querySelector('.ladder-mark.is-b').hidden, 'a year with only cash draws no spending');
+  ok(/no capital spending figure/.test(cc.reading.textContent) && /of cash$/.test(cc.unit.textContent), `and says so: ${cc.reading.textContent}`);
+  fire(window, cc.row('amazon'), 'click');
+  await pick(window, cc.radio('fy', 'latest'));
   ok(leads(cc.reading.textContent, ['Amazon', '2025', '12/31/2025', '131.82 billion', '123.03 billion']), `capex: ${cc.reading.textContent}`);
   ok(cc.facts.textContent.includes('131.82 / 123.03 = 1.07'), `ratio: ${cc.facts.textContent}`);
   const x0 = cc.row('amazon').style.getPropertyValue('--x');

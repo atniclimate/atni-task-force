@@ -1467,8 +1467,8 @@ dialog.drawer[open] { animation: plate-enter 180ms var(--ease); }
 .ladder-row.is-on .ladder-bar.is-hollow { background: color-mix(in srgb, var(--energy-mark) 18%, transparent); border-color: var(--energy-mark); }
 /* A meter (DIRECTION-R2 3.7, item 4): rows of stacked parts on one fixed linear scale, 2px of ground between parts. Two inks and an outline, never chart hues on
    a needle plate: the first part --part-1, the second --part-2, a third a hollow 2px --part-2 outline. A part the stop does not count is a dashed ghost; the needle
-   stands at the counted total. The spread is a thin line under the bar, keyed as a spread, not a confidence interval. A row past the scale is one hatched bar
-   to the end with an arrow, its figure printed. */
+   stands at the counted total. The spread is a whisker on the bar's own line, capped at both ends, keyed as a spread, not a confidence interval; where it runs on
+   past the scale its end is an arrow. A row past the scale with no parts is one hatched bar to the end with an arrow, its figure printed. */
 .meter-parts { position: absolute; inset: 0; }
 .meter-part { position: absolute; left: calc(var(--a) * 100%); width: max(2px, calc(var(--w) * 100% - 2px)); top: 50%; height: min(24px, 56%); box-sizing: border-box; background: var(--part-2); transform: translateY(-50%); transition: left 120ms var(--ease), width 120ms var(--ease); }
 .meter-part.is-p1 { background: var(--part-1); }
@@ -1476,13 +1476,100 @@ dialog.drawer[open] { animation: plate-enter 180ms var(--ease); }
 .meter-part.is-ghost { background: none; border: 1.5px dashed var(--part-2); }
 .meter-part.is-off { width: 100%; background: repeating-linear-gradient(135deg, var(--part-2) 0 2px, transparent 2px 7px); border: 1px solid var(--part-2); }
 .meter-arrow { position: absolute; top: 50%; right: -10px; width: 0; height: 0; border-block: 7px solid transparent; border-left: 9px solid var(--part-2); transform: translateY(-50%); }
-.ladder[data-form="meter"] .ladder-range { top: calc(50% + min(12px, 28%) + 4px); height: 2px; opacity: 1; background: var(--atni-text-secondary); }
+.ladder[data-form="meter"] .ladder-range { top: calc(50% - 1px); height: 2px; opacity: 1; background: var(--atni-text-heading); box-shadow: 0 0 0 1.5px var(--plot-ground); }
+.ladder[data-form="meter"] .ladder-range::before, .ladder[data-form="meter"] .ladder-range::after { content: ""; position: absolute; top: -6px; left: 0; width: 2px; height: 14px; background: inherit; }
+.ladder[data-form="meter"] .ladder-range::after { left: auto; right: 0; }
+.ladder-row.is-over .ladder-range::after { top: -5px; width: 9px; height: 12px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* A pair drawn as bars (plot.pair "bars", R4): two bars a row from one zero, the first solid over the second railed, so shape as well as hue tells them apart;
+   the selected row's first bar is the reading's orange. Where the first passes the second, the part past it is hatched from a tick at the second's end, and the row
+   says so. The first row's bars carry their names, every figure names which it is, and the window holds the chosen row's own years. */
+.ladder[data-form="pair"] .ladder-track { min-height: 36px; }
+[data-form="pair"] :is(.ladder-mark, .ladder-mark.is-b) { left: 0; width: calc(var(--x, 0) * 100%); top: calc(50% - 17px); height: 16px; background: var(--hue-2); outline: 0; transform: none; }
+[data-form="pair"] .ladder-mark.is-b { width: calc(var(--x2, 0) * 100%); top: calc(50% + 1px); background: color-mix(in srgb, var(--hue-1) 30%, var(--plot-ground)); border: 2px solid var(--hue-1); border-left-width: 0; }
+[data-form="pair"] .ladder-range { display: none; z-index: 3; }
+[data-form="pair"] .is-past .ladder-range { display: block; top: calc(50% - 17px); height: 16px; opacity: 1; background: repeating-linear-gradient(135deg, transparent 0 3px, var(--plot-ground) 3px 5px); }
+[data-form="pair"] .ladder-row.is-past.is-on .ladder-range:not(.is-proj) { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--plot-ground) 3px 5px); }
+[data-form="pair"] .is-past .ladder-range::before { content: ""; position: absolute; left: -1px; top: -3px; width: 2px; height: 40px; background: var(--atni-text-heading); }
+:is(.pair-name, .pair-past) { position: absolute; z-index: 3; top: calc(50% - 17px); font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 16px; white-space: nowrap; color: var(--atni-text-heading); pointer-events: none; }
+.pair-name { display: none; left: calc(var(--x, 0) * 100% + 8px); }
+.pair-name.is-b { top: calc(50% + 1px); left: calc(var(--x2, 0) * 100% + 8px); }
+.is-first .pair-name:not([hidden]) { display: block; }
+.pair-name.is-in { left: 8px; }
+.pair-name.is-a.is-in { color: var(--on-hue); }
+.pair-past { display: none; left: calc(var(--hi, 0) * 100% + 8px); }
+.is-past .pair-past { display: block; }
+.pair-fig { display: grid; grid-template-columns: 12px 2.75rem auto; align-items: center; justify-content: start; gap: 0 6px; }
+.pair-fig .ladder-num { font-family: var(--display); font-weight: 600; font-size: 1rem; line-height: 1.1; white-space: nowrap; color: var(--atni-text-heading); }
+.pair-ink { width: 12px; height: 10px; background: var(--hue-2); }
+.is-b > .pair-ink { background: color-mix(in srgb, var(--hue-1) 30%, var(--plot-ground)); border: 2px solid var(--hue-1); }
+.is-on .is-a > .pair-ink { background: var(--energy-mark); }
+.pair-strip { display: grid; gap: 4px; }
+.pair-strip ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.pair-strip li { display: grid; justify-items: center; margin: 0; padding-top: 6px; font-size: 0.875rem; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--atni-text-secondary); cursor: pointer; }
+.pair-strip li:hover { outline: 1px solid var(--atni-text-muted); outline-offset: -1px; }
+.pair-strip li.is-now { color: var(--atni-text-heading); font-weight: 600; }
+.pair-cols { display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 44px; border-bottom: 1px solid var(--baseline); }
+.pair-cols i { width: 34%; max-width: 16px; height: calc(var(--h) * 100%); background: var(--hue-2); }
+.pair-cols i.is-b { background: color-mix(in srgb, var(--hue-1) 30%, var(--plot-ground)); border: 1.5px solid var(--hue-1); border-bottom: 0; }
+.is-now .pair-cols i.is-a { background: var(--energy-mark); }
 .plate-key.is-part { width: 14px; height: 10px; background: var(--part-2); }
 .plate-key.is-part.is-p1 { background: var(--part-1); }
 .plate-key.is-part.is-p3 { background: none; border: 2px solid var(--part-2); }
 .plate-key.is-part.is-ghost { background: none; border: 1.5px dashed var(--part-2); }
 .plate-key.is-part.is-off { background: repeating-linear-gradient(135deg, var(--part-2) 0 2px, transparent 2px 5px); }
-.plate-key.is-spread { width: 14px; height: 2px; background: var(--atni-text-secondary); }
+.plate-key.is-spread { --ink: linear-gradient(var(--atni-text-heading), var(--atni-text-heading)); width: 20px; height: 10px; background: var(--ink) center / 100% 2px no-repeat, var(--ink) left / 2px 100% no-repeat, var(--ink) right / 2px 100% no-repeat; }
+/* A compact plate ("compact": true, R4): one screen of it. The key heads the bars it explains (the plot and its key trade grid areas, so every variant follows),
+   a switch may foot the plot, rows are tight, and the window reserves three lines. Its parts take a hue and a shape each, solid, striped, and railed, so no part
+   is known by hue alone: the chart tokens' blue, green, and violet, stepped until validate_palette.js passes every pair on each theme's grounds (dark: worst
+   CVD 13.2, normal vision 16.8; light: 16.3 and 17.8). Orange stays the reading: the needle, the selected whisker, and the rule at its label. */
+.plate.is-compact { --row-min: 2.875rem; --readout: 3.75rem; --hue-1: #5AA0E6; --hue-2: #1E9A6E; --hue-3: #7A5FC0; --on-hue: #010B13; }
+[data-theme="light"] .plate.is-compact { --hue-1: #3E92DB; --hue-3: #5F45A8; }
+.plate.is-compact[data-kind="meter"] { --l: clamp(10rem, 24%, 12rem); --v: clamp(7.25rem, 18%, 8rem); }
+.plate.is-compact[data-kind="meter"] .ladder-label { font-size: 1.0625rem; }
+.plate.is-compact > .plate-plot { grid-area: under; min-height: clamp(15rem, 30vh, 24rem); }
+.plate.is-compact > .plate-under { grid-area: plot; padding: 0 0 8px; }
+.plate.is-compact > .plate-scale { grid-area: under; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.plate.is-compact:has(> .plate-scale) > .plate-plot { margin-bottom: 44px; }
+.plate.is-compact > :is(.plate-scale, .plate-under) > .plate-switch { flex: 0 1 auto; }
+.plate.is-compact > :is(.plate-scale, .plate-under) .segmented span { padding: 2px 10px; }
+.plate.is-compact:not(:has(.meter-part.is-ghost)) .plate-legend li:has(> .is-ghost) { display: none; }
+.plate.is-compact .ladder-rows { row-gap: 4px; }
+.plate.is-compact .ladder-grid { z-index: 0; } /* bars of hue stand over the grid and the needle, so no line cuts them or their words */
+.plate.is-compact .meter-parts { z-index: 1; }
+.plate.is-compact .plate-plot:is(.near-start, .near-end) .ladder-axis > * { visibility: visible; } /* its needle prints no name for an end tick to give way to */
+.plate.is-compact .ladder-label { padding-left: 10px; }
+.plate.is-compact .ladder-row.is-on { box-shadow: inset 3px 0 0 var(--energy-mark); }
+.plate.is-compact .needle-label { display: none; }
+.plate.is-compact > .plate-detail { gap: 8px; }
+.plate.is-compact .reading { min-height: 3lh; }
+.plate.is-compact .readout-range { flex-basis: auto; }
+.plate.is-compact > .plate-collar { margin-top: 8px; }
+@media (pointer: fine) { .plate.is-compact .plate-evidence .receipt { min-height: 28px; } }
+.plate.is-compact :is(.meter-part, .plate-key, .plate-seg, .plate-square).is-p1 { background: var(--hue-1); border: 0; }
+.plate.is-compact :is(.meter-part, .plate-key, .plate-seg, .plate-square).is-p2 { background: repeating-linear-gradient(135deg, var(--hue-2) 0 4px, color-mix(in srgb, var(--hue-2) 40%, var(--plot-ground)) 4px 7px); border: 0; }
+.plate.is-compact :is(.meter-part, .plate-key, .plate-seg, .plate-square).is-p3 { background: color-mix(in srgb, var(--hue-3) 36%, var(--plot-ground)); border: 0 solid var(--hue-3); border-block-width: 3px; }
+.plate.is-compact .meter-part.is-p3 { border-block-width: 4px; border-right-width: 2px; }
+.plate.is-compact :is(.plate-key, .plate-square).is-part { width: 14px; height: 12px; }
+.plate.is-compact .meter-part.is-ghost { background: none; border: 1.5px dashed var(--hue-1); }
+.plate.is-compact .meter-part.is-p2.is-ghost { border-color: var(--hue-2); }
+.plate.is-compact .meter-part.is-p3.is-ghost { border-color: var(--hue-3); }
+.plate.is-compact .ladder-row.is-off .ladder-range { display: none; }
+.plate.is-compact .ladder-row.is-off .meter-parts { clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 30%, 100% 40%, calc(100% - 8px) 50%, 100% 60%, calc(100% - 8px) 70%, 100% 80%, 100% 100%, 0 100%); }
+.meter-past { display: none; position: absolute; top: 50%; right: 18px; font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: var(--on-hue); transform: translateY(-50%); }
+.is-off .meter-past { display: block; }
+@media screen and (max-width: 719px) { /* the first and last ticks, and a whisker's cap, stay inside the plot (C6) */
+  .plate.is-compact :is(.ladder-label, .ladder-value) { position: relative; z-index: 2; background: var(--plot-ground); } /* words stand over the grid that crosses them here */
+  .plate.is-compact .ladder-label { margin-left: 4px; padding-left: 6px; }
+  .plate.is-compact .ladder-track { margin-inline: 8px; }
+  .plate.is-compact :is(.ladder-grid, .ladder-axis) { left: 8px; right: 8px; }
+  .plate.is-compact .ladder-axis span:last-child { transform: translateX(calc(8px - 100%)); }
+  .plate.is-compact:has(> .plate-scale) > .plate-plot { margin-bottom: 72px; }
+}
+@media print {
+  .plate.is-compact { --hue-1: #3E92DB; --hue-3: #5F45A8; }
+  .plate.is-compact > .plate-scale[hidden] { display: flex !important; }
+}
+@media (forced-colors: active) { .plate.is-compact :is(.meter-part, .ladder-range::before, .ladder-range::after, .meter-past, .pair-ink, .pair-cols i, .pair-name) { forced-color-adjust: none; } }
 /* The comparison plate: a row named in plot.yard is a yardstick, half the height of a row the reader does. Rows share the plot's height 2 to 1. */
 .has-yard .ladder-rows { display: flex; flex-direction: column; }
 .has-yard .ladder-row { flex: 2 1 96px; }
