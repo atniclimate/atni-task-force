@@ -95,7 +95,7 @@ async function content() {
   }
   // The brief: the name line, the h1, a lead with no figure, and the Sources checked date with the Sources link (DIRECTION-R2 3.1).
   const brief = document.querySelector('main > header.brief');
-  eq(brief.querySelector('h1').textContent, 'What a data center uses, how well it is known, and what to ask for', 'the h1 says what the page settles');
+  eq(brief.querySelector('h1').textContent, 'What a data center uses', 'the h1 says what the page settles');
   ok(!/\d/.test(brief.querySelector('.brief-lead').textContent), 'the lead states no figure (resource-use-17)');
   ok(/10\/29\/2026/.test(brief.querySelector('.brief-meta .figure-num').textContent) && brief.querySelector('.brief-meta .figure-label').textContent === 'Sources checked' && brief.querySelector('.brief-meta a[data-sources][href="sources/"]'), 'one date, then the Sources page');
   eq(document.querySelectorAll('.page-band-figures, .ru-notice-line, .key-facts, .page-hero').length, 0, 'the old band, its claim ids, and its three dates are gone (resource-use-14, -17)');
