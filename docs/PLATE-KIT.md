@@ -238,7 +238,7 @@ term's first use in the brief and in each tab panel as `<span class="term" data-
 **Page contracts** (each is in the fixture):
 - Brief: `header.wrap.brief` (with `.photo-*` for a ruled place) holding `p.brief-name`, `h1`, `p.brief-lead`, and `p.brief-meta`: a date span, a "Sources checked" span, then `a[data-sources]`.
 - Agenda: `section.wrap.agenda` > `.agenda-qs` > `.agenda-q` (each `a[href="#face-X"]` and `p.agenda-a[data-answer]`), then `.agenda-faces` > `#face-X`. At
-  most four faces; an answer is plain text with no links; the chosen face rides in `agenda=`.
+  most four faces; an answer the build writes is plain text with no links (its figures are colored by `markFigures`, no markup), a hand-written one may hold `<b>` on the words that carry it; the chosen face rides in `agenda=`.
 - Tabs: `nav.section-strip[data-workbench]`, each `li > a > span.tab-name + " " + span.tab-q` (the space keeps the spoken name two phrases); group labels
   `li.strip-group[aria-hidden="true"]`; at the end `a.strip-out[data-not-tab]` (Sources) and `button.paper[data-sheet-open][data-js]`.
 - Meeting sheet: one `form.asks[data-sheet]` > `fieldset.ask-set#q-SET` > `legend` + `ol > li > label > input[type=checkbox][name=ask]` + `span.ask-q`; an

@@ -823,7 +823,7 @@ async function noScripts() {
   const agenda = document.querySelector('section.agenda#overview');
   eq([...agenda.querySelectorAll('.agenda-q > a')].map((a) => a.getAttribute('href')).join(), '#face-hour,#face-buildout,#face-tiers', 'the questions link their faces');
   ok(agenda.querySelector('#face-hour #ai-hour') && agenda.querySelector('#face-buildout #ai-capex-cash') && agenda.querySelector('#face-tiers fieldset.stair'), 'each face in place');
-  ok([...agenda.querySelectorAll('.agenda-a')].every((n) => n.textContent.length > 20 && !n.children.length), 'each answer is built in, as plain text');
+  ok([...agenda.querySelectorAll('.agenda-a')].every((n) => n.textContent.length > 20 && (!n.matches('[data-answer]') || !n.children.length)), 'each answer is built in, and one the kit writes is plain text');
   eq(agenda.querySelectorAll('#face-tiers .stair-detail').length, 4, 'every step keeps its facts');
   // The text tabs: prose bands, no tier table and no second stair (ai-26).
   for (const id of ['working-with-ai', 'youth-education', 'data-sovereignty']) {

@@ -263,7 +263,7 @@ a:hover { color: var(--atni-text-link-hover); text-decoration-thickness: 2px; te
 }
 .reading { font-family: var(--display); font-weight: 500; color: var(--lead-ink); font-size: var(--t-lead); line-height: 1.5; }
 /* A lead is Noto, 500 on dark and 400 on light (the body's weight in each), at most two sentences in 44rem (DIRECTION-R2 2.1). */
-.lead, .brief-lead { max-width: var(--measure-wide); font-family: var(--body); font-weight: var(--atni-type-body-weight); font-size: var(--t-lead); line-height: 1.4; color: var(--lead-ink); }
+.lead, .brief-lead { max-width: var(--measure-wide); text-wrap: pretty; font-family: var(--body); font-weight: var(--atni-type-body-weight); font-size: var(--t-lead); line-height: 1.4; color: var(--lead-ink); }
 .readout {
   display: flex;
   flex-wrap: wrap;
@@ -444,18 +444,19 @@ main > .section + .section { border-top: 1px solid var(--grid); }
   .page-hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 46rem); align-items: end; }
 }
 
-/* The brief (DIRECTION-R2 3.1), every page's opener: header.brief > p.brief-name (a link to the parent on a subpage; on the Energy family a row of its three
-   pages, the current one aria-current), h1 (what the page settles), p.brief-lead (two sentences at most), p.brief-meta (<span class="figure-num">date</span>
-   <span class="figure-label">Sources checked</span>, the Sources link with data-sources, a resolution or a reference, 24px apart), p.photo-credit. No
-   figures. From 1100px the h1 stands at the left, 30ch at most, with the lead and the meta line at its right, so the brief stays near 200px at 1440. */
-.brief { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "title" "lead" "meta" "census" "credit"; padding-block: 12px 16px; } /* 8px under R2's, for the name line's and the lead's lead size (R3 6, 8), so no face plot moves down */
+/* The brief (DIRECTION-R2 3.1; condensed 12/02/2026, owner ruling 48), every page's opener: header.brief > p.brief-name (a link to the parent on a subpage; on
+   the Energy family a row of its three pages, the current one aria-current), h1 (what the page settles, one line), p.brief-lead (one sentence), p.brief-meta
+   (<span class="figure-num">date</span> <span class="figure-label">Sources checked</span>, the Sources link with data-sources, a resolution or a reference),
+   p.photo-credit. No figures. From 1100px it is two lines of two columns that share one edge: the name over the h1, the meta line over the lead, with a 2px
+   --here rule between the columns, so the brief stays near 100px and the first face starts higher. */
+.brief { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "title" "lead" "meta" "census" "credit"; padding-block: 12px 14px; }
 .brief > :is(.brief-name, .breadcrumb) { grid-area: name; }
-.brief > h1 { grid-area: title; margin: 0 0 12px; }
-.brief > .brief-lead { grid-area: lead; margin: 0 0 10px; }
+.brief > h1 { grid-area: title; margin: 0 0 8px; }
+.brief > .brief-lead { grid-area: lead; margin: 0 0 8px; }
 .brief > .brief-meta { grid-area: meta; }
 .brief > .photo-credit { grid-area: credit; }
 .brief > .census { grid-area: census; }
-.brief-name { margin: 0 0 6px; font-family: var(--display); font-weight: 600; font-size: var(--t-lead); line-height: 1.25; color: var(--atni-text-heading); } /* the page's name, at lead size in heading ink (R3 8) */
+.brief-name { margin: 0 0 4px; font-family: var(--display); font-weight: 600; font-size: var(--t-body); line-height: 1.3; color: var(--atni-text-secondary); }
 .brief-name a { color: inherit; text-decoration-color: var(--control-edge); }
 .brief-name a:hover { color: var(--atni-text-heading); text-decoration-color: currentColor; }
 .brief-name:has(> a + a) { display: flex; flex-wrap: wrap; gap: 0 24px; }
@@ -463,15 +464,17 @@ main > .section + .section { border-top: 1px solid var(--grid); }
 .brief-name:has(> a + a) a:not([aria-current]) { font-weight: 500; color: var(--atni-text-secondary); } /* the Energy row: its other pages step back */
 .brief-name:has(> a + a) a:not([aria-current]):hover { color: var(--atni-text-heading); }
 .brief-name a[aria-current] { color: var(--atni-text-heading); text-decoration: underline 2px var(--atni-text-heading); text-underline-offset: 0.35em; }
-.brief-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; max-width: none; margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--atni-text-secondary); }
-.brief-meta .figure-num { margin-right: calc(0.35em - 24px); font-variant-numeric: tabular-nums; color: var(--atni-text-heading); } /* the date keeps beside its "Sources checked" */
+.brief-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; max-width: none; margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--atni-text-secondary); }
+.brief-meta .figure-num { margin-right: calc(0.35em - 18px); font-variant-numeric: tabular-nums; color: var(--atni-text-heading); } /* the date keeps beside its "Sources checked" */
 @media (min-width: 1100px) {
-  /* The name line heads the h1's column only, and the lead starts on the brief's top line beside it (R3: the lead at lead size ran a line longer, and the
-     name's row over both columns made every such brief 30px taller). */
-  .brief { grid-template-columns: auto minmax(0, 44rem); grid-template-areas: "name lead" "title lead" "title meta" "census census" "credit credit"; grid-template-rows: auto auto 1fr; justify-content: start; column-gap: 48px; }
-  .brief:not(:has(> :is(.brief-name, .breadcrumb))) { grid-template-areas: "title lead" "title meta" "census census" "credit credit"; grid-template-rows: auto 1fr; } /* home: no name row to share */
-  .brief > h1 { margin: 0; }
-  .brief > .brief-lead { margin-top: 0; }
+  .brief { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name meta" "title lead" "census census" "credit credit"; grid-template-rows: auto auto; align-items: start; padding-block: 10px 14px; }
+  .brief:not(:has(> :is(.brief-name, .breadcrumb))) { grid-template-areas: "title meta" "title lead" "census census" "credit credit"; } /* home: no name row to share */
+  .brief:not(:has(> :is(.brief-name, .breadcrumb))) > h1 { align-self: center; }
+  .brief > h1 { margin: 0; max-width: 38rem; font-size: clamp(1.875rem, 1.5rem + 0.5vw, 2.375rem); }
+  .brief > :is(.brief-lead, .brief-meta) { box-sizing: border-box; margin-left: clamp(24px, 2.4vw, 48px); padding-left: 20px; border-left: 2px solid var(--here); }
+  .brief > .brief-lead { margin-block: 0; padding-bottom: 2px; font-size: var(--t-body); line-height: 1.45; align-self: stretch; max-width: 64rem; }
+  .brief > .brief-meta { padding-bottom: 6px; min-height: 100%; }
+  .brief:not(:has(> .brief-meta)) > .brief-lead { grid-row: name-start / title-end; }
 }
 
 /* The agenda (DIRECTION-R2 3.2): the questions a page can settle, each answered in a sentence read off its face. Markup, by the page: section.agenda >
@@ -482,14 +485,18 @@ main > .section + .section { border-top: 1px solid var(--grid); }
    the questions are jump links and the faces stack below them, whole; with them, the js class holds the later faces back before the first paint. */
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr); margin-block: 0 var(--section-pad); }
 .agenda-qs { position: relative; display: grid; align-content: start; border-top: 1px solid var(--rule); }
-.agenda-q { position: relative; display: grid; gap: 6px; padding: 16px 20px 18px; border-bottom: 1px solid var(--rule); }
-.agenda-q > a { font-family: var(--display); font-weight: 600; font-size: var(--t-lead); line-height: 1.25; color: var(--atni-text-heading); text-decoration: none; text-wrap: balance; }
+.agenda-q { position: relative; display: grid; gap: 3px; padding: 11px 16px 12px; border-bottom: 1px solid var(--rule); }
+.agenda-q > a { font-family: var(--display); font-weight: 600; font-size: 1.0625rem; line-height: 1.2; color: var(--atni-text-heading); text-decoration: none; text-wrap: pretty; }
 .agenda-q > a::after { content: ""; position: absolute; inset: 0; }
 .agenda-q:not(.is-on) > a:hover { text-decoration: underline 1px var(--control-edge); text-underline-offset: 0.2em; }
 .agenda-q.is-on > a { text-decoration: none; } /* the chosen question needs no link's underline (R3 8) */
 .agenda-q > a:focus-visible { outline: none; }
 .agenda-q:has(> a:focus-visible) { outline: 2px solid var(--atni-text-heading); outline-offset: -2px; }
-.agenda-a { margin: 0; max-width: none; font-family: "Answer Figures", var(--body); font-weight: 500; font-size: 1rem; line-height: 1.45; color: var(--atni-text-body); }
+.agenda-a { margin: 0; max-width: none; font-family: "Answer Figures", var(--body); font-weight: 500; font-size: 0.9375rem; line-height: 1.34; color: var(--atni-text-body); text-wrap: pretty; }
+/* The words that carry an answer stand in the energy color (owner ruling 49, 12/02/2026): its figures by the Custom Highlight API (plate.js, markFigures), so
+   an answer stays plain text, and a hand-written answer's own <b>. */
+.agenda-a b { font-weight: 700; color: var(--energy-text); }
+::highlight(answer-figures) { color: var(--energy-text); }
 .agenda-q.is-on, .js .agenda:not(.is-live) .agenda-q:first-child { background: var(--window); }
 .js .agenda:not(.is-live) .agenda-faces > :not(:first-child) { display: none; }
 .agenda-faces { min-width: 0; }
@@ -517,8 +524,8 @@ main > .section + .section { border-top: 1px solid var(--grid); }
   .plate:is([data-variant="face"], :where(.agenda-faces *):not([data-variant])).is-live > .plate-view[data-view="table"] { grid-row: plot-start / under-end; grid-column: 1 / -1; }
 }
 @media screen and (min-width: 1100px) {
-  .agenda { grid-template-columns: minmax(18rem, 25fr) minmax(0, 75fr); min-height: max(28rem, var(--plate-h, 0px)); }
-  .agenda-faces { --plot-ground: var(--window); padding: 20px 24px 16px; background: var(--window); box-shadow: var(--window-ring); } /* rings and label grounds wear the face's own ground */
+  .agenda { grid-template-columns: minmax(17rem, 22fr) minmax(0, 78fr); min-height: max(28rem, var(--plate-h, 0px)); }
+  .agenda-faces { --plot-ground: var(--window); padding: 16px 24px 12px; background: var(--window); box-shadow: var(--window-ring); } /* rings and label grounds wear the face's own ground */
   .agenda.is-live .agenda-qs::after { content: ""; position: absolute; top: 0; right: 0; width: 3px; height: var(--join-h, 0); transform: translateY(var(--join-y, 0)); background: var(--here); transition: transform 180ms var(--ease), height 180ms var(--ease); }
   .agenda:has(:focus-visible) .agenda-qs::after { transition-duration: 0ms; }
 }
@@ -587,7 +594,15 @@ main > .section + .section { border-top: 1px solid var(--grid); }
 :is(.track-detail, .stair-detail) dd { margin: 4px 0 0; }
 .track-n { display: grid; place-items: center; flex: none; box-sizing: border-box; width: 2rem; height: 2rem; font-family: var(--display); font-weight: 600; font-size: var(--t-small); line-height: 1; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); background: var(--atni-ground-base); border: 1px solid var(--control-edge); }
 :is(.track-name, .stair-name) { font-family: var(--display); font-weight: 500; font-size: var(--t-body); line-height: 1.25; color: var(--atni-text-heading); }
-.stair-code { font-family: var(--display); font-weight: 600; font-size: var(--t-title); line-height: 1.1; color: var(--atni-text-heading); }
+.stair-code { font-family: var(--display); font-weight: 600; font-size: var(--t-title); line-height: 1.1; color: var(--tier-ink, var(--atni-text-heading)); }
+/* The tiers wear ATNI Climate's red (owner ruling 54, 12/02/2026; the framework is ATNI Climate's), a ramp of one hue that deepens toward protection: the tread
+   over each step, its wash, and its code. Words and height say the order too, so color is never the only cue. */
+fieldset.stair > .stair-step, fieldset.stair > .stair-detail { --tier-red: var(--atni-color-core-red-on-dark); --tier-tread: color-mix(in oklab, var(--tier-red) var(--tier-p), var(--control-edge)); --tier-wash: color-mix(in oklab, var(--atni-color-core-atni-red) calc(var(--tier-p) * 0.28), var(--window)); --tier-p: 8%; }
+:is([data-theme="light"]) fieldset.stair > :is(.stair-step, .stair-detail) { --tier-red: var(--atni-color-core-atni-red); --tier-wash: color-mix(in oklab, var(--atni-color-core-atni-red) calc(var(--tier-p) * 0.2), var(--window)); --tier-ink: var(--atni-color-core-red-alt-hover); }
+@media screen and (max-width: 719px) { fieldset.stair > .stair-step { padding-inline: 12px; border-left: 4px solid var(--tier-tread); background: var(--tier-wash); } fieldset.stair > .stair-step + .stair-detail { margin-top: 4px; } }
+fieldset.stair > :is(.stair-step, .stair-detail):nth-of-type(2) { --tier-p: 38%; }
+fieldset.stair > :is(.stair-step, .stair-detail):nth-of-type(3) { --tier-p: 68%; }
+fieldset.stair > :is(.stair-step, .stair-detail):nth-of-type(4) { --tier-p: 100%; }
 .stair-tag { flex-basis: 100%; font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-secondary); }
 .stair-step.is-lit .stair-tag { color: var(--atni-text-heading); }
 @supports selector(:has(*)) {
@@ -596,6 +611,7 @@ main > .section + .section { border-top: 1px solid var(--grid); }
   .track-step:has(> .track-pick:checked) .track-n { color: var(--atni-ground-base); background: var(--atni-text-heading); border-color: var(--atni-text-heading); }
   :is(.track-step:has(> .track-pick:checked), .stair-step:has(> .stair-pick:checked)) :is(.track-name, .stair-name) { font-weight: 600; }
   .stair-step:has(> .stair-pick:checked) { background: var(--control-on); }
+  fieldset.stair > .stair-step:has(> .stair-pick:checked) { background: var(--tier-wash); box-shadow: inset 0 -3px 0 var(--tier-tread); }
   @media screen {
     :is(.track-step:not(:has(> .track-pick:checked)) + .track-detail, .stair-step:not(:has(> .stair-pick:checked)) + .stair-detail) { display: none; }
   }
@@ -613,16 +629,17 @@ main > .section + .section { border-top: 1px solid var(--grid); }
     .track-step:has(> .track-pick:checked)::after { content: ""; position: absolute; left: 0; right: 16px; bottom: 0; height: 3px; background: var(--atni-text-heading); }
     /* The stair: each step one tread higher than the last, a 2px tread and a 1px riser; the lit step's tread is 6px of heading ink. */
     fieldset.stair { align-items: end; column-gap: 2px; }
-    .stair-step { align-self: end; align-content: flex-start; box-sizing: border-box; min-height: calc(5.5rem + var(--rise, 0rem)); padding: 10px 12px; border-top: 2px solid var(--control-edge); border-left: 1px solid var(--rule); }
-    .stair-step:nth-of-type(2) { --rise: 1.5rem; }
-    .stair-step:nth-of-type(3) { --rise: 3rem; }
-    .stair-step:nth-of-type(4) { --rise: 4.5rem; }
-    .stair-step:nth-of-type(5) { --rise: 6rem; }
-    .stair-step:nth-of-type(6) { --rise: 7.5rem; }
+    .stair-step { align-self: end; align-content: flex-start; box-sizing: border-box; min-height: calc(4.5rem + var(--rise, 0rem)); padding: 10px 12px; border-top: 4px solid var(--tier-tread, var(--control-edge)); border-left: 1px solid var(--rule); background: var(--tier-wash, transparent); }
+    .stair-step:nth-of-type(2) { --rise: 1rem; }
+    .stair-step:nth-of-type(3) { --rise: 2rem; }
+    .stair-step:nth-of-type(4) { --rise: 3rem; }
+    .stair-step:nth-of-type(5) { --rise: 4rem; }
+    .stair-step:nth-of-type(6) { --rise: 5rem; }
     .stair-step.is-lit { border-top: 6px solid var(--atni-text-heading); }
+    fieldset.stair > .stair-step { border-top-color: var(--tier-tread); }
     .stair-detail { padding-top: 16px; }
     fieldset.stair > .stair-detail { grid-column: auto / span 1; max-width: none; padding: 16px 12px 0; border-top: 2px solid transparent; }
-    fieldset.stair > .stair-step:has(> .stair-pick:checked) + .stair-detail { border-top-color: var(--here); }
+    fieldset.stair > .stair-step:has(> .stair-pick:checked) + .stair-detail { border-top-color: var(--tier-tread); background: var(--tier-wash); }
     fieldset.stair > .stair-detail dl { grid-template-columns: minmax(0, 1fr); max-width: none; }
     fieldset.stair > .stair-detail:nth-of-type(1) { grid-column: 1; }
     fieldset.stair > .stair-detail:nth-of-type(2) { grid-column: 2; }
@@ -637,6 +654,27 @@ main > .section + .section { border-top: 1px solid var(--grid); }
      bar and the chosen look go; .is-stepper keeps a track a stepper. */
   @media screen and (min-width: 1280px) {
     fieldset.stair > .stair-step:not(:has(> .stair-pick:checked)) + .stair-detail { visibility: visible; border-top-color: var(--rule); }
+    /* .is-matrix: the same fact in the same row of every tier (owner ruling 54, 12/02/2026), its name once at the left, so a reader compares across. */
+    fieldset.stair.is-matrix { grid-template-columns: 6.5rem repeat(var(--steps), minmax(0, 1fr)); grid-template-rows: auto repeat(3, auto); margin-bottom: 0; }
+    fieldset.stair.is-matrix > .stair-step:nth-of-type(1) { grid-column: 2; }
+    fieldset.stair.is-matrix > .stair-step:nth-of-type(2) { grid-column: 3; }
+    fieldset.stair.is-matrix > .stair-step:nth-of-type(3) { grid-column: 4; }
+    fieldset.stair.is-matrix > .stair-step:nth-of-type(4) { grid-column: 5; }
+    /* Every dt and dd is an item of the fieldset's own grid (Chrome gives a fieldset's children no subgrid), so a row is as tall as its tallest fact. */
+    fieldset.stair.is-matrix > .stair-detail:nth-of-type(n), fieldset.stair.is-matrix > .stair-detail > dl, fieldset.stair.is-matrix > .stair-detail > dl > div { display: contents; }
+    fieldset.stair.is-matrix > .stair-detail :is(dt, dd) { margin: 0; border-top: 1px solid var(--rule); }
+    fieldset.stair.is-matrix > .stair-detail > dl > div:nth-child(1) > * { grid-row: 2; border-top-color: transparent; }
+    fieldset.stair.is-matrix > .stair-detail > dl > div:nth-child(2) > * { grid-row: 3; }
+    fieldset.stair.is-matrix > .stair-detail > dl > div:nth-child(3) > * { grid-row: 4; }
+    fieldset.stair.is-matrix > .stair-detail dt { grid-column: 1; align-self: stretch; padding: 12px 12px 12px 0; line-height: 1.3; }
+    fieldset.stair.is-matrix > .stair-detail dd { align-self: stretch; padding: 10px 14px 12px 13px; font-size: 0.9375rem; line-height: 1.4; text-wrap: pretty; }
+    fieldset.stair.is-matrix > .stair-detail:nth-of-type(1) dd { grid-column: 2; }
+    fieldset.stair.is-matrix > .stair-detail:nth-of-type(2) dd { grid-column: 3; }
+    fieldset.stair.is-matrix > .stair-detail:nth-of-type(3) dd { grid-column: 4; }
+    fieldset.stair.is-matrix > .stair-detail:nth-of-type(4) dd { grid-column: 5; }
+    fieldset.stair.is-matrix > .stair-detail:not(:nth-of-type(1)) dt { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    fieldset.stair.is-matrix { position: relative; }
+    fieldset.stair.is-matrix > .stair-step:has(> .stair-pick:checked) + .stair-detail dd { background: var(--tier-wash); }
   }
   @container (min-width: 72rem) {
     @media screen and (min-width: 720px) {

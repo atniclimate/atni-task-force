@@ -160,6 +160,10 @@ an Energy photo band; whether the Summit and About get Sources pages; the Summit
 | A track or stair opens one stop at a time (D) | Wide enough for 18rem a column, a track prints every stop (`.is-stepper` opts out); a stair shows every detail from 1280px | Detail beside what it describes, with no press |
 | "Use light theme", chosen-setting fill | "Light theme" with a 10px square, filled when on | A label that names the state it sets |
 | The brief's name line over both columns (D) | The name line heads the h1's column; the lead starts on the brief's top line | The lead at lead size ran a line longer; this keeps every page at or under its R2 height |
+| The brief at about 200px, a two-line h1 and a lead at lead size (DIRECTION-R2 3.1; R3 6, 8) | About 100px: a one-line h1 under the name, the meta line over a one-sentence lead at body size, a 2px `--here` rule between the two columns | Owner, 12/02/2026: condense and frame the banner, simplify its words |
+| Orange marks the reading and the reader's place only (D; R3) | Also the words that carry an agenda's answer: its figures by the Custom Highlight API, a hand-written answer's `<b>` | Owner, 12/02/2026: emphasis words in the question sections |
+| Agenda questions 25fr wide, 16px on 1.45 | 22fr, 15px on 1.34, 11px over and 12px under | Owner, 12/02/2026: condense the questions; the face gets the width |
+| The stair's chosen step in `--control-on`, its detail under `--here` (D; R3) | Tiers wear ATNI Climate red, one hue deepening toward protection (tread, wash, code); `.is-matrix` sets the same fact in the same row of every tier from 1280px | Owner, 12/02/2026: ATNI Climate colors and horizontal matching |
 
 ## C. Instrument at Full Power, 11/05/2026 (overrides sections 0 to 6)
 

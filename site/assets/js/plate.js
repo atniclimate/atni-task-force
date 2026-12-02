@@ -150,6 +150,28 @@ function initTabs(strip) {
 // anchor in a face, or the face itself, opens it and wins. An answer is plain text the kit keeps with its plate's own state (data-answer), chosen or not, so
 // it is the tab's description and is hidden from the tree once, never read twice. The join bar follows the chosen cell. Without this, the questions are
 // links and the faces stack, whole.
+// The figures in the answers stand in the energy color (site.css ::highlight(answer-figures)) while each answer stays plain text. A date or a bare year is not
+// a figure. Browsers without the Custom Highlight API keep one ink.
+const ANSWER_FIGURE = /(?<![\w/.,-])-?\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\d/])|(?<![\w/.,-])-?(?!(?:19|20)\d\d(?![\d.]))\d+(?:\.\d+)?(?![\d/-]|\.\d|,\d)/g;
+const ANSWER_UNIT = /^ (?:aMW|MW|TWh|Wh|percent|(?:billion|million) (?:dollars|liters)|billion|million|Tribes|times)(?![\w-])/;
+function markFigures(box) {
+  if (!window.Highlight || !window.CSS?.highlights) return;
+  const ranges = [];
+  for (const node of all(box, '.agenda-a')) {
+    for (const part of node.childNodes) {
+      if (part.nodeType !== 3) continue;
+      for (const m of part.data.matchAll(ANSWER_FIGURE)) {
+        if (/[A-Z]{2,} $/.test(part.data.slice(0, m.index))) continue; // a section's number (IRA 50122) is a name
+        const range = document.createRange();
+        range.setStart(part, m.index);
+        const end = m.index + m[0].length;
+        range.setEnd(part, end + (part.data.slice(end).match(ANSWER_UNIT)?.[0].length || 0));
+        ranges.push(range);
+      }
+    }
+  }
+  CSS.highlights.set('answer-figures', new Highlight(...ranges));
+}
 function initAgenda(agenda) {
   const tabs = all(agenda, '.agenda-q > a[href^="#"]');
   const faces = tabs.map((a) => document.getElementById(a.hash.slice(1)));
@@ -222,7 +244,10 @@ function initAgenda(agenda) {
   on(window, 'hashchange', fromAddress);
   agenda.classList.add('is-live');
   fromAddress();
-  new ResizeObserver(join).observe(agenda.querySelector('.agenda-qs'));
+  const qs = agenda.querySelector('.agenda-qs');
+  new ResizeObserver(join).observe(qs);
+  markFigures(qs);
+  new MutationObserver(() => markFigures(qs)).observe(qs, { childList: true, subtree: true, characterData: true });
 }
 
 const GROUPED = new Intl.NumberFormat('en-US', { maximumFractionDigits: 12 }); // one formatter: building one per call cost the Briefing and AI pages over four seconds
