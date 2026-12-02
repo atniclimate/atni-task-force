@@ -10,7 +10,8 @@
  "plot": {
   "type": "lines",
   "projected_from": 2025,
-  "highlight": "Reference Case"
+  "highlight": "Reference Case",
+  "hues": {"EPRI scenarios": 3}
  },
  "reading": "{year}, {series}: {display}.",
  "tail": "LBNL 2025 Update, whole facility, 06/2026; EPRI's own scenarios where named.",
@@ -18,9 +19,9 @@
   {"series": "Reference Case", "claim": "dem-028"},
   {"series": "Reference Case", "claim": "dem-033"},
   {"series": "Reference Case", "claim": "dem-029", "range_from": "dem-030"},
-  {"series": "Consolidated Deployment", "claim": "dem-031", "modeled": true},
-  {"series": "High Inference Energy", "claim": "dem-032", "modeled": true},
-  {"series": "EPRI scenarios", "claim": "dem-051", "dx": -14}
+  {"series": "Consolidated Deployment", "claim": "dem-031", "modeled": true, "dx": 14},
+  {"series": "High Inference Energy", "claim": "dem-032", "modeled": true, "dx": 14},
+  {"series": "EPRI scenarios", "claim": "dem-051", "dx": 28}
  ],
  "also": [
   {"claim": "tr-064", "label": "Growth from 2023 to 2024, on revised history"},

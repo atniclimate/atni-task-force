@@ -447,6 +447,13 @@ def claim_rows(ctx, spec, stop, claim, key=None):
     elif spec.get("range_from"):
         other = usable(ctx, name, spec["range_from"])
         low, high = other.get("low"), other.get("high")
+    own = claim.get("value")
+    if spec.get("take"):  # one end of a claim's range as a series of its own (dc-pnw-load's low and high inputs)
+        if spec["take"] not in ("low", "high") or claim.get(spec["take"]) is None:
+            raise BuildError(f"plate {plate}: row '{name}': take must be low or high, a figure claim {claim['id']} holds")
+        own, low, high = claim[spec["take"]], None, None
+    if spec.get("floor"):  # a source's "at least N" recorded as a value: printed and drawn as a floor, never as exact (C9)
+        own, low, high = None, own, None
     if sign < 0:
         low, high = (-high if high is not None else None), (-low if low is not None else None)
     factor = None
@@ -470,7 +477,7 @@ def claim_rows(ctx, spec, stop, claim, key=None):
         series = spec.get("series")
         if not series:
             raise BuildError(f"plate {plate}: a {kind} row needs a series name (claim {claim['id']})")
-        points = read_points(plate, series, claim, spec["points"]) if spec.get("points") else [(spec.get("x", claim.get("year")), claim.get("value"), None)]
+        points = read_points(plate, series, claim, spec["points"]) if spec.get("points") else [(spec.get("x", claim.get("year")), own, None)]
         low_high = (None, None) if spec.get("points") else (low, high)
         out = []
         for x, value, end in points:
@@ -487,7 +494,7 @@ def claim_rows(ctx, spec, stop, claim, key=None):
             out.append(made)
         return out
     key = key or row_key(ctx, spec, name)
-    value, year, extra = claim.get("value"), claim.get("year"), {"label": own_text(plate, "label", spec["label"])}
+    value, year, extra = own, claim.get("year"), {"label": own_text(plate, "label", spec["label"])}
     if spec.get("series"):
         extra["series"] = own_text(plate, "series", spec["series"])
     if spec.get("points"):
@@ -1231,15 +1238,16 @@ def legend_html(data):
         if any(r.get("off_scale") and not r.get("segments") for r in data["rows"]):  # a row with parts says so on its own bar
             items.append('<li><span class="plate-key is-part is-off"></span>Past this scale; the figure is printed</li>')
     names = list(dict.fromkeys(r["series"] for r in data["rows"] if r.get("series") and r.get("x") is not None))
-    if plot["type"] == "lines" and len(names) >= 2:
+    is_lines = plot["type"] == "lines"
+    if is_lines and len(names) > 6:  # up to six, each line's end names it with its figure
         items += [f'<li data-series="{escape(n)}"><span class="plate-key{" is-on" if n == plot.get("highlight") else ""}"></span>{escape(n)}</li>' for n in names]
     if plot["type"] == "multiples" and plot.get("highlight_by"):
         items += ['<li><span class="plate-key is-on"></span>Selected</li>', '<li><span class="plate-key"></span>Others</li>']
-    if any(p.get("band") for p in plot.get("panels") or []) or plot.get("band"):
+    if any(p.get("band") for p in plot.get("panels") or []) or plot.get("band") and (plot.get("band_label") or not is_lines):  # named lines at its edges need no key
         items.append(f'<li><span class="plate-key is-band"></span>{escape(plot.get("band_label") or "Range")}</li>')
     if plot.get("pair_names") and not plot.get("pair"):  # bars name themselves: each figure says which it is, and the first row's bars carry their names
         items += [f'<li><span class="plate-square"></span>{escape(plot["pair_names"][0])}</li>', f'<li><span class="plate-square is-b"></span>{escape(plot["pair_names"][1])}</li>']
-    if any(r.get("projected") for r in data["rows"]):
+    if any(r.get("projected") for r in data["rows"]) and not (is_lines and all(r.get("projected") for r in data["rows"])):
         items.append('<li><span class="plate-key is-proj"></span>Projection</li>')
     hollow = {bool(r.get("hollow")) for r in data["rows"] if r.get("text")}
     if len(hollow) == 2 and plot["type"] != "meter":
@@ -1468,6 +1476,12 @@ def trace(points, cls):
     return "".join(out)
 
 
+def line_end(name, r, names):
+    """A line's name with its last figure; twin of plate-svg.js lines()."""
+    figure = (r.get("text") or "").split(" (")[0]
+    return figure if len(names) == 1 else f"{name[:1].upper()}{name[1:]} {figure}"
+
+
 def line_marks(rows, plot, axis, x0, x1, y0, y1, needle, labels=True, width=10_000, inset=0):
     """Grid, baseline, ticks, band, and lines for one plot area; static twin of plate.js chart()."""
     lo, hi = axis["domain"]
@@ -1475,6 +1489,7 @@ def line_marks(rows, plot, axis, x0, x1, y0, y1, needle, labels=True, width=10_0
     fx = lambda v: x0 + inset + (v - xlo) / ((xhi - xlo) or 1) * (x1 - x0 - inset)
     fy = lambda v: y0 + (v - lo) / (hi - lo) * (y1 - y0)
     top = max(abs(lo), abs(hi))
+    hue = " is-hue" if plot.get("type") == "lines" else ""
     out = []
     for t in axis["ticks"]:
         out.append(f'<line class="m-grid" x1="{x0}" x2="{x1}" y1="{fy(t):.1f}" y2="{fy(t):.1f}"/>'
@@ -1489,23 +1504,23 @@ def line_marks(rows, plot, axis, x0, x1, y0, y1, needle, labels=True, width=10_0
         upper = [(fx(b[0]), fy(b[2]), b[3]) for b in band]
         lower = [(fx(b[0]), fy(b[1]), b[3]) for b in band]
         d = "".join(f'{"L" if i else "M"}{x:.1f} {y:.1f}' for i, (x, y, _) in enumerate(upper + lower[::-1])) + "Z"
-        out.append(f'<path class="m-band" d="{d}"/>{trace(upper, "m-band-edge")}{trace(lower, "m-band-edge")}')
+        out.append(f'<path class="m-band{hue}" d="{d}"/>{trace(upper, f"m-band-edge{hue}")}{trace(lower, f"m-band-edge{hue}")}')
     names = list(dict.fromkeys(r["series"] for r in rows))
     lead = plot.get("highlight")
     for name in sorted(names, key=lambda n: n == lead):
         points = [r for r in rows if r["series"] == name and r["value"] is not None]
-        cls = "m-line" + (" is-on" if name == lead else "") + (" is-one" if len(names) == 1 and not lead else "")
+        cls = "m-line" + (" is-on" if name == lead else hue) + (" is-one" if len(names) == 1 and not lead and not hue else "")
         out.append(trace([(fx(r["x"]), fy(r["value"]), bool(r.get("projected"))) for r in points], cls))
-        if len(points) == 1 or plot.get("dots"):
+        if len(points) == 1 or plot.get("dots") or hue and len(points) <= 6:
             for r in points:
-                out.append(f'<rect class="m-dot is-solo{" is-hollow" if r.get("hollow") else ""}{" is-lead" if name == lead else ""}" x="{fx(r["x"]) - 5:.1f}" y="{fy(r["value"]) - 5:.1f}" width="10" height="10"/>')
+                out.append(f'<rect class="m-dot is-solo{" is-hollow" if r.get("hollow") else ""}{" is-lead" if name == lead else hue}" x="{fx(r["x"]) - 5:.1f}" y="{fy(r["value"]) - 5:.1f}" width="10" height="10"/>')
         if labels and points and (len(names) <= 4 or name == lead):
             end = points[-1]
-            out.append(f'<text class="m-label" x="{fx(end["x"]) + 8:.1f}" y="{fy(end["value"]):.1f}" dy=".32em">{escape(name)}</text>')
+            out.append(f'<text class="m-label" x="{fx(end["x"]) + 8:.1f}" y="{fy(end["value"]):.1f}" dy=".32em">{escape(line_end(name, end, names) if hue else name)}</text>')
     for r in rows:
         if r["low"] is not None and r["high"] is not None:
             x = fx(r["x"]) + (r.get("dx") or 0)
-            out.append(f'<line class="m-range" x1="{x:.1f}" x2="{x:.1f}" y1="{fy(r["low"]):.1f}" y2="{fy(r["high"]):.1f}"/>')
+            out.append(f'<line class="m-range{hue}" x1="{x:.1f}" x2="{x:.1f}" y1="{fy(r["low"]):.1f}" y2="{fy(r["high"]):.1f}"/>')
     if needle is not None:
         out.append(f'<line class="m-needle" x1="{fx(needle):.1f}" x2="{fx(needle):.1f}" y1="{y1}" y2="{y0}"/>')
     return "".join(out)
@@ -1514,7 +1529,9 @@ def line_marks(rows, plot, axis, x0, x1, y0, y1, needle, labels=True, width=10_0
 def lines_svg(data, now):
     needle = None if data["plot"].get("select") == "point" else int(data["default"])
     inset = 24 if needle == data["plot"]["xdomain"][0] else 0  # a needle on the first year stands clear of the ticks, or it reads as the y axis
-    return f'{svg_open(data, 800, 450)}{line_marks(now, data["plot"], data["plot"], 72, 660, 422, 12, needle, inset=inset)}</svg>'
+    names = list(dict.fromkeys(r["series"] for r in now))
+    room = max(len(line_end(n, [r for r in now if r["series"] == n][-1], names)) for n in names) * 9 + 16
+    return f'{svg_open(data, 800, 450)}{line_marks(now, data["plot"], data["plot"], 72, 800 - max(40, min(260, room)), 422, 12, needle, inset=inset)}</svg>'
 
 
 def multiples_svg(data, now):
@@ -1645,7 +1662,8 @@ def table_html(defn, data, caption=""):
                     if len(text) > CELL_WARN:
                         print(f"warning: plate {data['id']}: a Table cell runs {len(text)} characters, past {CELL_WARN}, in column {c['label']!r}; the long words belong on the Sources page", file=sys.stderr)
                 changes = (r.get("f") and field in ("display", "text", "value", "low", "high")) or field in (r.get("fields") or {})
-                live = f' data-cell="{escape(r["key"])}|{escape(r.get("when") or "")}|{escape(field)}"' if changes else ""
+                line = f'|{escape(r["series"])}' if r.get("x") is not None and r.get("series") else ""  # several series share a year, so a drawn plot's cell names its own
+                live = f' data-cell="{escape(r["key"])}|{escape(r.get("when") or "")}|{escape(field)}{line}"' if changes else ""
                 cells.append(f'<th scope="row"{live}>{inner}</th>' if i == 0 else f"<td{live}>{inner}</td>")
             when = f' data-when="{escape(r["when"])}"' if r.get("when") else ""
             body.append(f'<tr data-key="{escape(r["key"])}"{when}>{"".join(cells)}</tr>')

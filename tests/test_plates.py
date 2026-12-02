@@ -254,15 +254,15 @@ def test_lines_read_a_claims_series_and_every_point_keeps_its_claim(tmp_path):
     doc = parse(page)
     assert len(doc.all(cls="m-line")) == 2 and len(doc.all(cls="m-line is-on")) == 1
     assert numbers(reading(doc))[:4] == ["3", "2022", "5", "2022"] and "verified" in data["tail"]
-    assert doc.one(cls="plate-legend") and doc.one(role="img")
+    assert not doc.all(cls="plate-legend") and doc.one(role="img"), "each line's end names it, so no key repeats the names"
+    assert doc.texts("text", cls="m-label") == ["B 5", "A 3"], "a name and its last figure, the chosen line drawn last"
 
 
 def test_series_keep_the_plates_order_when_a_later_one_starts_first(tmp_path):
     claims = [bp.sample_claim("s-1", 3, series={"2021": 2, "2022": 3}), bp.sample_claim("s-2", 5, series={"2020": 4, "2022": 5})]
     page, data, _ = built(tmp_path, lines_plate(), claims)
     assert list(dict.fromkeys(r["series"] for r in data["rows"])) == ["A", "B"] and data["default"] == "2022"
-    legend = parse(page).one(cls="plate-legend").texts("li")
-    assert legend.index("A") < legend.index("B")
+    assert parse(page).texts("text", cls="m-label") == ["B 5", "A 3"], "the chosen line is drawn last"
 
 
 def test_lines_read_periods_with_an_end_date(tmp_path):
@@ -633,7 +633,7 @@ def test_a_band_runs_between_two_series_or_across_all(tmp_path):
     page, data, _ = built(tmp_path, band_plate({"low": "C", "high": "B"}), BAND_CLAIMS)
     assert data["plot"]["band"] == [[2024, 5, 12, 0], [2025, 6, 40, 1], [2026, 7, 60, 1]]
     doc = parse(page)
-    assert doc.one(cls="m-band") and doc.one(cls="m-band-edge is-proj") and doc.one(cls="plate-key is-band")
+    assert doc.one(cls="m-band") and doc.one(cls="m-band-edge is-proj") and not doc.all(cls="plate-key is-band"), "the two lines at its edges name it"
     assert next(r for r in data["rows"] if r["series"] == "A" and r["x"] == 2026)["reading"] == "A: 30 Wh; 7 to 60."
     _, across, _ = built(tmp_path / "x", band_plate({"across": "series"}), BAND_CLAIMS)
     assert across["plot"]["band"] == data["plot"]["band"]
@@ -644,6 +644,20 @@ def test_a_band_can_follow_each_points_own_range(tmp_path):
     plate = bp.sample_plate(plot={"type": "lines", "band": {"across": "range"}}, default=None, title="{series}", rows=[{"series": "Mid", "claim": c} for c in ("s-3", "s-1", "s-2")])
     _, data, _ = built(tmp_path, plate, claims)
     assert data["plot"]["band"] == [[2030, 5, 20, 0], [2046, 6, 30, 0]]
+
+
+def test_a_row_can_take_one_end_of_a_range_or_read_as_a_floor(tmp_path):
+    claims = [bp.sample_claim("s-1", 10, low=5, high=20, year=2030)]
+    plate = bp.sample_plate(plot={"type": "lines", "band": {"low": "low", "high": "high"}}, default=None, title="{series}",
+                            rows=[{"series": "low", "claim": "s-1", "take": "low"}, {"series": "mid", "claim": "s-1", "range": False}, {"series": "high", "claim": "s-1", "take": "high"}])
+    _, data, _ = built(tmp_path, plate, claims)
+    assert [(r["series"], r["value"], r.get("low"), r["text"]) for r in data["rows"]] == [("low", 5, None, "5"), ("mid", 10, None, "10"), ("high", 20, None, "20")]
+    assert data["plot"]["band"] == [[2030, 5, 20, 0]]
+    rejected(tmp_path, "take must be low or high", bp.sample_plate(plot={"type": "lines"}, default=None, title="{series}", rows=[{"series": "A", "claim": "s-1", "take": "low"}]), [bp.sample_claim("s-1", 10)])
+    plate = bp.sample_plate(title="{label}", default="x", plot={"type": "ladder"}, rows=[{"id": "x", "label": "X", "claim": "s-1", "floor": True}, {"id": "y", "label": "Y", "claim": "s-2"}])
+    _, data, _ = built(tmp_path, plate, [bp.sample_claim("s-1", 46), bp.sample_claim("s-2", 80)])
+    first = data["rows"][0]
+    assert first["text"] == "at least 46" and "frac" not in first and first["lo"] > 0, "a floor, never an exact mark"
 
 
 def money_plate(**extra):

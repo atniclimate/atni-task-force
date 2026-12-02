@@ -23,7 +23,7 @@
   {"id": "dcw-q1", "group": "usd", "label": "Data Center Watch, Q1 2026 (January to March)", "tag": "Blocked or delayed", "claim": "pp-081"},
   {"id": "dcw-q2", "group": "usd", "label": "Data Center Watch, Q2 2026 (April to June)", "tag": "Blocked or delayed", "claim": "pp-083"},
   {"id": "dcw-q1-n", "group": "n", "label": "Data Center Watch, Q1 2026, project count", "tag": "Blocked or delayed", "claim": "pp-082"},
-  {"id": "carbon-n", "group": "n", "label": "Carbon Direct, 2024 to May 2026, project count", "tag": "Delayed or cancelled", "claim": "tr-063",
+  {"id": "carbon-n", "group": "n", "label": "Carbon Direct, 2024 to May 2026, project count", "tag": "Delayed or cancelled", "claim": "tr-063", "floor": true,
    "detail": "Route Fifty reports at least this many projects."},
   {"id": "dcw-q2-n", "group": "n", "label": "Data Center Watch, Q2 2026, project count", "tag": "Blocked or delayed", "claim": "pp-084"}
  ],

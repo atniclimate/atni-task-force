@@ -228,7 +228,14 @@
    "label": "LBNL's site figure, with the range after 2023"
   }
  ],
+ "fields": {
+  "of_region": {
+   "formula": "value / region * 100",
+   "digits": 2
+  }
+ },
  "details": [
+  "The field sets the Council's input and the project beside the region's load today. It does not say the input counts this project, or that either is inside today's load.",
   "This comparison does not decide a proposal. It says nothing about a site, a stream, a rate class, or Treaty-reserved rights."
  ],
  "table": {
@@ -259,7 +266,7 @@
    }
   ]
  },
- "subtitle": "Count: one square is a hundred aMW, the project's in orange. Rulers: logarithmic, of one span, under one needle.",
+ "subtitle": "One square is a hundred aMW; the squares compare sizes only.",
  "title_template": "A {p_mw} MW project at a {p_lf} load factor would average {amw} aMW, {share} percent of the region's load today",
  "answer": "A {p_mw} MW project at a {p_lf} load factor averages {amw} aMW, about {share} percent of the region's load today.",
  "more": "Rulers view and water assumptions"

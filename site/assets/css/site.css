@@ -1817,6 +1817,42 @@ td.is-on .matrix-figure.is-hollow .matrix-bar { background: none; border-color: 
 .m-dot.is-hollow.is-lead { stroke: var(--energy-mark); }
 .is-on > .m-dot { display: block; }
 .is-on > .m-dot.is-solo { stroke: var(--energy-mark); }
+/* Lines plots (R4). The chosen series and the chosen year are orange; the others wear a chart token, --hue where the plate gives a series its own, and each is named
+   at its end, so hue is never the only cue. A year is a key to press; a hover draws its rule and its ring in muted ink and its figure, and changes nothing else. */
+.is-hue { --ink: var(--hue, var(--atni-color-chart-1)); }
+.m-line.is-hue, .m-join.is-hue { stroke: var(--ink); }
+.m-join.is-on { stroke: var(--energy-mark); }
+.m-range-bar { fill-opacity: 0.35; }
+.m-range-bar.is-hue { fill: var(--ink); stroke: var(--ink); }
+.m-range-bar.is-on { fill: var(--energy-mark); stroke: var(--energy-mark); }
+.m-join { fill: none; stroke-width: 1; }
+.m-band.is-hue { fill: var(--ink); fill-opacity: 0.22; }
+.plate[data-kind="lines"] .plate-key.is-band { background: color-mix(in srgb, var(--atni-color-chart-1) 40%, transparent); }
+.m-band-edge.is-hue { stroke: var(--ink); }
+.m-dot.is-hue { fill: var(--ink); stroke-width: 2; }
+.m-dot.is-hollow.is-hue { fill: var(--plot-ground); stroke: var(--ink); stroke-width: 2; }
+.is-on > .m-dot.is-solo.is-hue { stroke: var(--ink); }
+.m-needle.is-thin { stroke-width: 1.5; }
+.m-ring { display: none; fill: none; stroke-width: 1.5; pointer-events: none; }
+.is-on > .m-ring { display: block; stroke: var(--energy-mark); }
+.plate-svg [data-row]:hover > .m-ring { display: block; }
+.plate-svg [data-row]:not(.is-on):hover > .m-ring { stroke: var(--atni-text-muted); }
+.plate-plot .plate-svg [data-row]:hover > .m-hit.is-plain { stroke: none; }
+.m-peek { display: none; stroke: var(--atni-text-muted); stroke-width: 1; pointer-events: none; }
+.plate-svg [data-row]:not(.is-on):hover > .m-peek { display: block; }
+.plate-svg .m-value { font-family: var(--display); font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--atni-text-heading); pointer-events: none; }
+.plate-svg text.m-value { paint-order: stroke; stroke: var(--plot-ground); stroke-width: 4px; stroke-linejoin: round; }
+.plate-svg .m-peek-text { display: none; }
+.plate-svg .is-on > .m-peek-text, .plate-svg [data-row]:hover > .m-peek-text { display: block; }
+.plate-svg:has([data-row]:not(.is-on):hover) .is-on > .m-peek-text { display: none; } /* a preview beside the chosen year would touch its figure */
+.m-year { fill: var(--plot-ground); stroke: var(--control-edge); cursor: pointer; }
+.m-year-join { fill: none; stroke: var(--control-edge); }
+.plate-svg .m-year-text { cursor: pointer; }
+.plate-svg [data-row]:hover > .m-year { stroke: var(--atni-text-heading); }
+.is-on > .m-year { fill: var(--control-on); stroke: var(--atni-text-heading); }
+.is-on > .m-year-join { stroke: var(--energy-mark); }
+.plate-svg .is-on > .m-year-text { fill: var(--atni-text-heading); font-weight: 600; }
+@media (forced-colors: active) { .is-on > .m-year { stroke: Highlight; stroke-width: 3; } .m-year, .m-ring { stroke: CanvasText; } }
 
 /* Pull figure and bench row: a claim's figure in a page's own text, and a plate's default Reading on another page. */
 .pull { display: grid; gap: 4px; margin: 0 0 16px; }

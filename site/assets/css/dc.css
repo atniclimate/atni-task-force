@@ -20,6 +20,10 @@ main p.dc-tab-lead { max-width: var(--measure-wide); margin: 20px 0 16px; color:
 .ladder-row.is-on[style*="--lo"]:not([style*="--x"], [style*="--hi"]) .ladder-track::after { background: var(--energy-mark); }
 @media (forced-colors: active) { .ladder-row[style*="--lo"] .ladder-track::after { forced-color-adjust: none; } }
 
+/* AI views: the negative answer's mark rides the top of its bar and the positive's the foot, so two answers a point apart both show (C8). */
+#dc-ai-views .ladder-mark { translate: 0 -38%; }
+#dc-ai-views .ladder-mark.is-b { translate: 0 38%; }
+
 /* The agenda's third face: each question set by its first question, and the set's own Add, in columns that fit the face without scrolling. */
 .dc-asks-face { padding: 4px 0; }
 main p.dc-asks-lead { max-width: var(--measure-wide); margin: 0 0 12px; color: var(--atni-text-secondary); }
@@ -61,10 +65,15 @@ main p.dc-why-lead { max-width: var(--measure-wide); margin: 8px 0 4px; font-fam
     #growth .plate-strip > .plate > .plate-claim > .plate-controls { grid-column: 2; grid-row: 1 / span 8; }
   }
 }
-/* Direct labels and the case control name the series, so these keys hold only what the plot cannot say. */
-:is(#dc-pnw-load, #dc-eia-servers) .plate-legend li:is([data-series], :has(.plate-square)) { display: none; }
-/* The region today, a rule across the load plate's own axis (data-centers-19). */
-.dc-ref line { stroke: var(--atni-text-secondary); stroke-width: 1.5px; }
+/* Direct labels and the case control name the series, so this key holds only what the plot cannot say. */
+#dc-eia-servers .plate-legend li:has(.plate-square) { display: none; }
+/* The load plate: the fan over its strip. The strip's whole bar is the region today; the chosen input fills it, outlined as modeled marks are. */
+#dc-pnw-load { --plot-h: clamp(20.75rem, 37vh, 40rem); }
+#dc-pnw-load .plate-values { display: none; } /* the fan's labels and the Reading hold the same three figures */
+#dc-pnw-load > .plate-claim, #dc-project > .plate-claim { gap: 6px; } /* so the face ends above the tab strip at 1440 by 900 */
+.dc-strip-all { fill: color-mix(in srgb, var(--series-context) 22%, transparent); stroke: var(--control-edge); }
+.dc-strip-span { fill: color-mix(in srgb, var(--atni-color-chart-1) 34%, transparent); transition: x 160ms var(--ease), width 160ms var(--ease); }
+.dc-strip-fill { fill: color-mix(in srgb, var(--energy-mark) 72%, transparent); stroke: var(--energy-mark); stroke-width: 1.5; transition: width 160ms var(--ease); }
 
 /* Count squares: one square per unit in a row's track, drawn from its measured size so it cannot feed back. */
 .dc-sq { position: absolute; left: 0; top: 0; display: block; overflow: hidden; }
@@ -75,19 +84,49 @@ main p.dc-why-lead { max-width: var(--measure-wide); margin: 8px 0 4px; font-fam
 .dc-unit { flex: none; margin: 0 0 4px; }
 .dc-words .ladder-value { font-family: var(--body); font-weight: 500; font-size: 0.875rem; line-height: 1.35; }
 
-/* The proposal: Count first, three fields of squares a hundred aMW each, in rows of 25; Rulers puts its rows under one needle and the region's squares below. */
-.dc-count { display: none; align-content: start; padding-top: 4px; }
+/* The proposal: Count first, one field of squares a hundred aMW each, ten to a column; Rulers puts its rows under one needle and the region's squares below. */
+#dc-project { --plot-h: clamp(22rem, 40vh, 42rem); }
+.dc-count { display: none; align-content: start; }
 .dc-is-count > .dc-count { display: grid; }
 /* Count draws the squares; its rows leave the screen, not the accessibility tree, since they are the plot's options and the selection must still be heard
    (axe plot-selection-heard on #dc-project-row-amw). The .sr-only box. */
 .dc-is-count > .instrument { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.dc-count-label { max-width: none; margin: 0; padding: 6px 0 4px; font-family: var(--display); font-weight: 500; font-size: 0.9375rem; line-height: 1.3; color: var(--atni-text-heading); }
-.dc-count-field svg { display: block; }
-#dc-project [data-param="p_lf"] .slider-stops { display: none; } /* its three presets and the typed twin say its range; the face keeps one row less */
+.dc-count-label { max-width: none; margin: 0; padding: 2px 0 1px; font-family: var(--display); font-weight: 500; font-size: 0.9375rem; line-height: 1.2; color: var(--atni-text-heading); }
+/* A bracket over each block it names, in the block's ink: the whole field, the Council's columns, and the project's under its own. */
+.dc-brace { display: block; box-sizing: border-box; height: 6px; margin-bottom: 3px; border: 1.5px solid var(--atni-text-secondary); border-bottom: 0; }
+.dc-brace.is-council { border-color: var(--atni-color-chart-1); }
+.dc-brace.is-project { margin: 2px 0 0; border: 1.5px solid var(--energy-mark); border-top: 0; transition: width 120ms var(--ease); }
+.dc-block-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.dc-block svg, .dc-inset svg { display: block; }
+.dc-council { fill: color-mix(in srgb, var(--atni-color-chart-1) 45%, transparent); stroke: var(--atni-color-chart-1); stroke-width: 1.5; }
+.dc-inset-label { margin: 0; padding-bottom: 4px; font-size: 0.8125rem; line-height: 1.2; color: var(--atni-text-secondary); }
+.dc-inset svg + .dc-inset-label { padding: 4px 0 0; }
+/* The outputs as figures under the field. A press selects the row, and the selected one wears the reading's rule. */
+.dc-outs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.dc-out { padding: 2px 8px 2px 10px; cursor: pointer; }
+.dc-out.is-on { box-shadow: inset 3px 0 0 var(--energy-mark); }
+.dc-out-num { display: block; font-family: var(--display); font-weight: 600; font-size: 1.25rem; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--atni-text-heading); }
+.dc-out-label { display: block; font-size: 0.8125rem; line-height: 1.25; color: var(--atni-text-secondary); }
+@media (max-width: 1099px) { :is(#dc-pnw-load, #dc-project) > .plate-plot { margin-bottom: 16px; } }
+@media (max-width: 719px) {
+  .dc-inset { margin-top: 8px; }
+  .dc-outs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  .dc-inset { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+  .dc-inset svg { grid-row: 1 / span 2; grid-column: 1; }
+  .dc-inset svg + .dc-inset-label { align-self: start; }
+  .dc-inset-label:first-child { align-self: end; }
+}
+/* The settings in one row: each label with its presets over its track and its typed twin, whose range the twin says, so no stops line. */
+#dc-project .plate-controls > .slider { grid-template-columns: auto minmax(0, 1fr) 4.5rem; gap: 2px 10px; }
+#dc-project .plate-controls > .slider > label { grid-column: 1; grid-row: 1; }
+#dc-project .plate-controls > .slider > .slider-presets { grid-column: 2 / -1; grid-row: 1; justify-content: flex-end; flex-wrap: nowrap; gap: 4px; }
+#dc-project .plate-controls > .slider > input[type="range"] { grid-column: 1 / 3; grid-row: 2; }
+#dc-project .plate-controls > .slider > input[type="number"] { grid-column: 3; grid-row: 2; }
+#dc-project .plate-controls > .slider > .slider-stops { display: none; }
+@media (pointer: fine) { #dc-project .slider-presets button { min-height: 24px; padding: 2px 8px; } }
 #dc-project .instrument { --l: clamp(8rem, 22%, 14rem); }
-/* The face counts; the View switch waits under "Rulers view and water assumptions", and the water inputs show only once Rulers is chosen, the one view that
-   reads them (data-centers-33): in Count they would move nothing on screen. Home's copy of the face follows the same rule. */
-.plate:has([data-param="p_view"] input[value="count"]:checked) .plate-more :is([data-param="p_l"], [data-param="p_plant"]) { display: none; }
+/* Count names its blocks where they stand, so the key is the Rulers view's. */
+.plate:has([data-param="p_view"] input[value="count"]:checked) > .plate-under { display: none; }
 #dc-project [data-row="share"] { grid-row: span 2; }
 /* A phone stacks the rows. The needle's place is worked out from their three columns, and every value prints, so it goes; and a ruler's numbers need room above the value under them. */
 @media (max-width: 719px) {
@@ -119,6 +158,10 @@ main p.dc-why-lead { max-width: var(--measure-wide); margin: 8px 0 4px; font-fam
 /* The ruler's numbers print under the last row and faintly under the first, where the reader's own mark is. The needle crosses that row, so they sit over it on the ground. */
 #dc-jobs-per-mw.is-live [data-row]:not([data-row="other"], [data-row="mw"]) .instrument-ends { display: none; }
 #dc-jobs-per-mw.is-live .instrument-ends > span { position: absolute; left: calc(var(--t) * 100%); transform: translateX(-50%); }
+@media (max-width: 719px) {
+  #dc-jobs-per-mw.is-live .instrument-ends > span:first-child { transform: none; }
+  #dc-jobs-per-mw.is-live .instrument-ends > span:last-child { transform: translateX(-100%); }
+}
 #dc-jobs-per-mw.is-live [data-row="mw"] .instrument-ends > span { z-index: 2; padding-inline: 2px; color: var(--atni-text-muted); background: var(--plot-ground); }
 /* Four rows of 24px bars need no window-tall plot: it takes 96 to 120px a row and rides beside an open record, which stretches nothing. */
 @media screen and (min-width: 1100px) {

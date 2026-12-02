@@ -6,7 +6,7 @@
  "fit": true,
  "eyebrow": "The Council region",
  "title": "The Council puts data centers and chip fabs at {c[dem-073][value]:,.0f} aMW in 2030, in a region using {c[dem-058][value]:,.0f} today",
- "subtitle": "Average megawatts (aMW). The rule across the top is the whole region's load today. Hollow marks a workbook input; the range for 2030 is {c[dem-073][low]:,.0f} to {c[dem-073][high]:,.0f}.",
+ "subtitle": "Average megawatts (aMW), hollow for inputs. The strip compares sizes only.",
  "inputs": {
   "region": {
    "claim": "dem-058"
@@ -21,25 +21,34 @@
  "plot": {
   "type": "lines",
   "projected_from": 2026,
-  "highlight": "Data centers and chip fabs",
+  "highlight_by": "pnw_case",
+  "switch": "pnw_case",
   "band": {
-   "across": "range"
+   "low": "low",
+   "high": "high"
   },
-  "band_label": "Low to high input",
-  "domain": [
-   0,
-   25000
-  ]
+  "foot": 80
  },
  "default": "2030",
  "boundary": "A power region, not a watershed: Oregon, Idaho, Washington, and Western Montana.",
- "reading": "{year}: the Council's input for data centers and chip fabs is {display}, about {share} percent of today's {region} aMW.",
+ "reading": "{year}: the Council's {series} input for data centers and chip fabs is {display}, about {share} percent of today's {region} aMW. The low and high inputs are {band_low} and {band_high}.",
  "tail": "Data centers alone, without chip fabs, are {c[dem-075][value]:,.1f} aMW in 2030. Northwest Power and Conservation Council, Ninth Plan tech load workbook, 03/2025.",
  "rows": [
   {
-   "id": "2030",
-   "series": "Data centers and chip fabs",
+   "series": "high",
    "claim": "dem-073",
+   "take": "high"
+  },
+  {
+   "series": "high",
+   "claim": "dem-074",
+   "take": "high"
+  },
+  {
+   "id": "2030",
+   "series": "mid",
+   "claim": "dem-073",
+   "range": false,
    "also": [
     {
      "claim": "dem-070",
@@ -49,8 +58,9 @@
   },
   {
    "id": "2046",
-   "series": "Data centers and chip fabs",
+   "series": "mid",
    "claim": "dem-074",
+   "range": false,
    "also": [
     {
      "claim": "dem-092",
@@ -82,6 +92,16 @@
      "say": "it shows more use than will actually occur"
     }
    ]
+  },
+  {
+   "series": "low",
+   "claim": "dem-073",
+   "take": "low"
+  },
+  {
+   "series": "low",
+   "claim": "dem-074",
+   "take": "low"
   }
  ],
  "also": [
@@ -123,7 +143,7 @@
  "table": {
   "columns": [
    {
-    "label": "Series",
+    "label": "Input",
     "field": "series"
    },
    {
@@ -131,16 +151,8 @@
     "field": "year"
    },
    {
-    "label": "Mid",
+    "label": "aMW",
     "field": "value"
-   },
-   {
-    "label": "Low",
-    "field": "low"
-   },
-   {
-    "label": "High",
-    "field": "high"
    },
    {
     "label": "Share of today's region, percent",
@@ -152,5 +164,28 @@
    }
   ]
  },
- "answer": "The Council's input for data centers and chip fabs is {value} aMW in {year:.0f}, about {share} percent of the region's {region} aMW today."
+ "answer": "The Council's {series} input for data centers and chip fabs is {value} aMW in {year:.0f}, about {share} percent of the region's {region} aMW today.",
+ "title_template": "The Council's {series} input puts data centers and chip fabs at {text} aMW in {year:.0f}, in a region using {region} today",
+ "controls": [
+  {
+   "type": "segmented",
+   "name": "pnw_case",
+   "label": "Council input",
+   "default": "mid",
+   "options": [
+    {
+     "value": "low",
+     "label": "Low input"
+    },
+    {
+     "value": "mid",
+     "label": "Mid input"
+    },
+    {
+     "value": "high",
+     "label": "High input"
+    }
+   ]
+  }
+ ]
 }
