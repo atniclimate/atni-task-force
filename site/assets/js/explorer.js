@@ -32,6 +32,21 @@ function noteOf(id) {
 }
 const rowNodes = new Map($$('.plate-plot [data-row]').map((n) => [n.dataset.row, n]));
 const tableRows = new Map($$('tr[data-tr]').map((n) => [n.dataset.tr, n]));
+// A row's label. A Your use row's count stands in its own field, so its label is the field's name with the words under it, and the whole label, count and all,
+// stays for a screen reader; build_explorer.py label_html writes the same.
+function labelInto(key, n) {
+  const label = $('.ladder-label', n);
+  const { name } = D.rows[key];
+  if (name) {
+    const visible = el('span', 'x-name', name[0]);
+    visible.setAttribute('aria-hidden', 'true');
+    if (name[1]) visible.append(el('span', 'ladder-tag', name[1].replace('{device}', D.sel.device.say[S.settings.device].toLowerCase())));
+    label.replaceChildren(el('span', 'sr-only', V.label(key)), visible, ...measuredTag(key));
+    return;
+  }
+  const tag = V.rowTag(key);
+  label.replaceChildren(V.label(key), ...(tag ? [el('span', 'ladder-tag', tag)] : []), ...measuredTag(key));
+}
 const shown = {}; // the keys a plate's arrows step through, in the order they stand
 const layouts = {}; // each Wall's geometry as last drawn, for the needle's name
 let picked = null; // the row the reader last chose
@@ -521,13 +536,15 @@ function detail(name, key) {
   receipt.hidden = true;
   receipt.replaceChildren();
 }
+// Your use holds a count in each row, and a list box's option may hold no control: its plot is a grid of rows, with the same one focus stop and arrows.
+const isGrid = (plate) => plate.dataset.plateX === 'use';
 function selectRow(name, key) {
   S.sel[name] = key;
   const plate = plateOf(name);
   $$('.plate-plot [data-row]', plate).forEach((n) => {
     const hit = n.dataset.row === key;
     n.classList.toggle('is-on', hit);
-    n.setAttribute('role', 'option');
+    n.setAttribute('role', isGrid(plate) ? 'row' : 'option');
     n.setAttribute('aria-selected', hit);
     if (hit) $('.plate-plot', plate).setAttribute('aria-activedescendant', n.id);
   });
@@ -574,7 +591,7 @@ function refresh(reason) {
   $$('[data-payback]').filter(shownNow).forEach((n) => { n.textContent = V.payback(n.dataset.payback); });
   const live = new Set(Object.keys(painters).filter(isLive));
   stale = new Set(Object.keys(painters).filter((name) => !live.has(name)));
-  for (const [key, n] of rowNodes) if (D.rows[key] && live.has(n.closest('.x-plate').dataset.plateX)) { const tag = V.rowTag(key); $('.ladder-label', n).replaceChildren(V.label(key), ...(tag ? [el('span', 'ladder-tag', tag)] : []), ...measuredTag(key)); }
+  for (const [key, n] of rowNodes) if (D.rows[key] && live.has(n.closest('.x-plate').dataset.plateX)) labelInto(key, n);
   for (const name of live) paintPlate(name);
   $$('[data-pair-m]').forEach((n) => { n.hidden = n.dataset.pairM !== S.m; }); // one measure's pairs at a time, each with what reverses it
   $$('[data-admin-tie]').forEach((n) => { n.textContent = V.adminWords(); });
@@ -588,7 +605,7 @@ function refresh(reason) {
 function paintPlate(name) {
   const order = painters[name]();
   shown[name] = order.filter((key) => !rowNodes.get(key).hidden);
-  shown[name].forEach((key, i) => { const n = rowNodes.get(key); n.setAttribute('aria-posinset', i + 1); n.setAttribute('aria-setsize', shown[name].length); }); // rows sort by CSS order, so the count a reader hears must not come from the source order
+  shown[name].forEach((key, i) => { const n = rowNodes.get(key); if (name === 'use') { n.setAttribute('aria-rowindex', i + 1); return; } n.setAttribute('aria-posinset', i + 1); n.setAttribute('aria-setsize', shown[name].length); }); // rows sort by CSS order, so the count a reader hears must not come from the source order
   if (name === 'where') S.sel.where = `where.${S.opts.workload}.${S.sel.where.split('.').pop()}`;
   if (name === 'arch' && S.sel.arch !== picked && D.boards[`arch.${S.opts.comparison}`].scenario?.includes(S.sel.arch)) S.sel.arch = null; // a scenario is never the main comparison: only a reader's own click lands there
   if (name === 'lever' && !picked0.lever) S.sel.lever = V.bestLever(S.m) ?? S.sel.lever; // until the reader chooses, Savings selects the row its answer names
@@ -894,6 +911,8 @@ function onInput(e) {
     t.setAttribute('aria-invalid', bad);
     const [low, high] = fieldRange(name);
     $('[data-why]').textContent = bad ? `${fieldLabel(t)} takes a number from ${grouped(low)} to ${grouped(high)}. The Wall keeps the last good value.` : t.dataset.whyText;
+    const at = t.closest('[data-row]')?.dataset.row; // the count being typed is the row being read, and neither rides in the address (owner ruling 29)
+    if (at && S.sel.use !== at) selectRow('use', at);
     if (!bad) { if (name === 'seats') S.seats = +t.value; else S.fields[name] = +t.value; soon(() => refresh()); tell(); }
   } else if (t.dataset.input) {
     const bad = t.value === '' || !typedOk(D, t.dataset.input, +t.value);
@@ -929,6 +948,7 @@ function settleField(t) {
   const say = $('#clamp-use');
   say.textContent = `${fieldLabel(t)} takes a number from ${grouped(low)} to ${grouped(high)}, so ${grouped(end)} is used.`;
   say.hidden = false;
+  $('[data-why]').textContent = ''; // what it took says it all, once
   t.setAttribute('aria-describedby', say.id);
   refresh();
 }
@@ -1002,16 +1022,19 @@ function wirePlot(plot) {
   const plate = plot.closest('.x-plate');
   const name = plate.dataset.plateX;
   plot.tabIndex = 0;
-  plot.setAttribute('role', 'listbox');
-  const how = el('p', '', HOW);
+  const grid = isGrid(plate);
+  plot.setAttribute('role', grid ? 'grid' : 'listbox');
+  const how = el('p', '', grid ? `${HOW} Tab moves on to each row's count.` : HOW);
   how.id = `how-${name}`;
   how.hidden = true;
   plate.append(how);
   plot.setAttribute('aria-describedby', how.id);
   $(':scope > .plate-view[data-view="table"] .table-scroll', plate)?.setAttribute('aria-label', `Table of values: ${titleOf(plate)}`); // named after its plate, as the kit names its regions (a11y A10)
-  $$('ol, .wall-group', plot).forEach((n) => n.setAttribute('role', 'none'));
+  $$('ol, .wall-rows, .wall-group', plot).forEach((n) => n.setAttribute('role', grid && n.matches('.wall-rows') ? 'rowgroup' : 'none'));
+  if (grid) for (const [part, role] of [['.ladder-label', 'rowheader'], ['.x-count', 'gridcell'], ['.ladder-value', 'gridcell'], ['.wall-track', 'none']]) $$(part, plot).forEach((n) => n.setAttribute('role', role));
   $$('.wall-key, .x-lever-note, .wall-words', plot).forEach((n) => { n.setAttribute('aria-hidden', 'true'); n.removeAttribute('aria-label'); }); // a list box holds options; the key's words are in the window's layer list
   on(plot, 'keydown', (e) => {
+    if (e.target !== plot) return; // a count in its row keeps its own arrows, Home and End
     const keys = shown[name];
     const i = keys.indexOf(S.sel[name]);
     const n = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1, Enter: i, ' ': i }[e.key];
@@ -1039,8 +1062,8 @@ for (const n of $$('[data-board^="cross."] .ladder-row')) {
 }
 for (const [id, spec] of Object.entries(D.boards)) {
   if (spec.kind !== 'wall' && spec.kind !== 'ruler') continue;
-  const rows = $('ol', $(`[data-board="${id}"]`));
-  const head = (text) => { const li = el('li', 'wall-group', text); li.hidden = true; rows.prepend(li); return li; };
+  const rows = $('.wall-rows, .ladder-rows', $(`[data-board="${id}"]`));
+  const head = (text) => { const li = el(rows.matches('ol') ? 'li' : 'div', 'wall-group', text); li.hidden = true; rows.prepend(li); return li; };
   for (const [basis, text] of Object.entries(D.words.heads)) head(text).dataset.basis = basis;
   if (spec.scenario) head('Scenario: a declared feed, not the default').dataset.scenario = '';
 }

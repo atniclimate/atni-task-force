@@ -200,16 +200,20 @@ function noScript() {
   }
   ok(document.querySelectorAll('.x-waffle').length === 4, 'all four waffles print');
   ok(document.querySelectorAll('.x-place').length === 5, 'the place strip prints');
-  // The first screen, and that nothing waits on a script: four inputs in the grid, all nine in the page, every disclosure of the plate open.
+  // The first screen, and that nothing waits on a script: each count in the row it counts, every disclosure of the plate open.
   const fieldsIn = (selector) => [...document.querySelectorAll(`${selector} input[data-field]`)].map((n) => n.dataset.field).filter((k) => k !== 'seats');
-  eq(fieldsIn('#your-use .plate-controls > .x-fields').join(), 'screen,chat,coding,streaming', 'the four that move the number most lead');
-  eq(fieldsIn('#your-use .x-more-inputs').join(), 'images,clips,searches,social,gb', 'the other five follow');
+  eq(fieldsIn('#your-use .wall-row').join(), 'screen,chat,coding,images,clips,searches,social,streaming,gb', 'every count stands in its own row');
+  for (const input of document.querySelectorAll('#your-use .wall-row input[data-field]')) {
+    ok(input.closest('[data-row]').dataset.row === `use.${input.dataset.field}` && text(document.querySelector(`label[for="${input.id}"]`)) === text(input.closest('.x-label').querySelector('.x-name').firstChild), `${input.id}: in the row it counts, named as the row is`);
+  }
+  for (const r of document.querySelectorAll('.wall-row, [data-board="catalog.unit"] .ladder-row, .x-place')) ok(r.querySelectorAll('.x-label > svg.x-ico[aria-hidden="true"]').length === 1 && text(r.querySelector('.x-label')).length > 0, `${r.dataset.row || text(r)}: one icon, beside its word and never in place of it`);
+  for (const name of ['workload', 'comparison', 'crossover']) for (const input of document.querySelectorAll(`input[name="${name}"]`)) ok(input.nextElementSibling.querySelector('svg.x-ico[aria-hidden="true"]') && text(input.nextElementSibling).length > 0, `${name} ${input.value}: its icon stands beside its word`);
+  ok([...document.querySelectorAll('svg.x-ico')].every((n) => !n.querySelector('[fill], [stroke], use, image')), 'and an icon is one path in the ink of its ground, with no color and no file of its own');
   eq(document.querySelector('input[data-field="screen"]').max, '168', 'a week holds 168 screen hours (explorer-10)');
-  ok(document.querySelector('.x-more-inputs').open, 'open without scripts, so all nine show');
   ok([...document.querySelectorAll('.x-plate .x-modeled')].every((n) => n.open), 'and How this is modeled too');
   ok(!/Model default/.test(text(document.getElementById('your-use'))), 'no default under each field');
-  eq(text(document.querySelector('#your-use .x-defaults')), 'Defaults: 7 screen hours, 10 prompts, 1 coding hour, 1 streaming hour', 'the defaults print once, under the grid');
-  ok(document.querySelector('[data-d="week"]').closest('.plate-detail'), 'the week across the rows stands in the window, under the Reading');
+  eq(text(document.querySelector('#your-use .x-start')), 'A starting point: one hour of each activity in a week at the model\'s rates. Change any count in its row.', 'what the counts start from prints once, over the rows');
+  ok(document.querySelector('[data-d="week"]').closest('#your-use .plate-controls'), 'the week across the rows stands apart from the window, under the plot it adds up');
   ok(/7 hours/.test(text(row(document, 'use.screen'))), 'the screen row');
   ok(/coding hour/.test(text(document.querySelector('[data-title="use"]'))), 'the answer is poured');
   for (const n of document.querySelectorAll('main [data-m]')) ok(text(n) !== 'x' && text(n) !== '', `poured ${n.dataset.m}`);
@@ -475,7 +479,7 @@ async function behavior() {
   const { window, document } = await load();
   const ex = window.explorer;
   // A plate in a closed tab waits until its tab opens (explorer-19): on load only the first tab's plates are drawn.
-  ok(row(document, 'use.screen').hasAttribute('aria-posinset') && !row(document, 'arch.A.cloud').hasAttribute('aria-posinset'),'the open tab\'s plates draw on load, and a closed tab\'s wait');
+  ok(row(document, 'use.screen').hasAttribute('aria-rowindex') && !row(document, 'arch.A.cloud').hasAttribute('aria-posinset'),'the open tab\'s plates draw on load, and a closed tab\'s wait');
   await showAll(document);
   ok(row(document, 'arch.A.cloud').hasAttribute('aria-posinset'), 'and draw when it opens');
   // Static and live agree at the defaults.
@@ -572,7 +576,9 @@ async function behavior() {
   // The Wall: one stop, arrows select, the detail follows.
   const plot = document.querySelector('[data-plate-x="use"] .plate-plot');
   eq(plot.getAttribute('tabindex'), '0', 'the Wall is one stop');
-  eq(plot.getAttribute('role'), 'listbox', 'the Wall is a list box');
+  eq(plot.getAttribute('role'), 'grid', 'the week is a grid, since a list box\'s option may hold no field');
+  ok([...plot.querySelectorAll('[data-row]')].every((n) => n.getAttribute('role') === 'row' && n.querySelector('[role="rowheader"]') && n.querySelector('.ladder-value[role="gridcell"]')) && plot.querySelector('.wall-rows').getAttribute('role') === 'rowgroup', 'its rows are rows, each with its header and its cells');
+  eq(document.querySelector('[data-plate-x="where"] .plate-plot').getAttribute('role'), 'listbox', 'and a Wall with no fields is a list box');
   eq(plot.getAttribute('aria-activedescendant'), row(document, 'use.screen').id, 'the selected row is announced');
   key(window, plot, 'ArrowDown');
   ok(row(document, 'use.chat').classList.contains('is-on'), 'arrow selects');
@@ -705,6 +711,9 @@ async function behavior() {
   fire(window, prompts, 'focusin');
   ok(text(document.querySelector('[data-why]')).length > 20, 'a why on focus');
   setField(window, prompts, 20);
+  ok(row(document, 'use.chat').classList.contains('is-on'), 'the count being typed is the row being read');
+  key(window, prompts, 'ArrowDown');
+  ok(row(document, 'use.chat').classList.contains('is-on'), 'and its arrows stay its own');
   const chatWh = ex.view.val('use.chat', 'wh');
   setField(window, prompts, 10);
   near(chatWh, 2 * ex.view.val('use.chat', 'wh'), 'twice the prompts, twice the row');
@@ -911,8 +920,8 @@ async function behavior() {
   buildingPanel.hidden = buildingHidden;
   setRadio(window, document.querySelector('input[name="waffle"][value="epri_today"]'));
   ok(/not split in the record/.test(text(document.querySelector('.x-waffle:not([hidden])'))), 'no invented segments');
-  eq(document.querySelectorAll('.x-places > .x-place svg').length, 5, 'five places in one row');
-  ok(document.querySelector('.x-places .x-place svg').getAttribute('viewBox').startsWith('0 0 68 '), 'at 12px squares on a 14px pitch');
+  eq(document.querySelectorAll('.x-places > .x-place .x-place-art > svg').length, 5, 'five places, one to a row, each with its squares');
+  ok([...document.querySelectorAll('.x-place-art > svg')].every((n) => n.getAttribute('viewBox') === `0 0 ${n.getAttribute('width')} 12` && n.getAttribute('height') === '12') && /^M0 0h12v12h-12zM14 0h12/.test(document.querySelector('.x-place-art path').getAttribute('d')), 'at 12px squares on a 14px pitch, unscaled, so every row counts in one size');
   ok(/PUE/.test(text(document.querySelector('.x-place-notes'))) && /Small model/.test(text(document.querySelector('.x-place-notes'))), 'and what each assumes under them');
 
   // A proposal: it opens on the Data Centers example, said to be an illustration (explorer-20, -39); Clear takes it to blank, and the formula fills it again.
@@ -1155,8 +1164,7 @@ async function access() {
   ok(text(reading) === said && out.textContent === said, 'a hover changes no Reading and speaks nothing (explorer-03)');
   fire(window, plot, 'pointerleave');
   ok(text(reading) === said, 'nor does leaving the plot');
-  setField(window, document.querySelector('input[data-field="chat"]'), 20); // the Reading names every measure, so a count is what changes its words
-  key(window, plot, 'ArrowUp');
+  setField(window, document.querySelector('input[data-field="chat"]'), 20); // the Reading names every measure, so a count is what changes its words, and typing one selects its row
   await wait(600);
   ok(out.textContent === text(reading) && /^Chat, 20 prompts/.test(out.textContent), `a typed count speaks the new Reading the same way, once it has redrawn: ${out.textContent.slice(0, 40)}`);
   await showAll(document);
@@ -1164,7 +1172,7 @@ async function access() {
     const p = document.querySelector(`[data-plate-x="${name}"]`);
     const x = p.querySelector('.x-plot');
     const how = document.getElementById(x.getAttribute('aria-describedby'));
-    ok(how && how.hidden && how.textContent === 'Use arrow keys to move between rows, Home and End to reach the first and last, and the Table view for all values.', `${name}: the plot is described by the instruction, out of view`);
+    ok(how && how.hidden && how.textContent === `Use arrow keys to move between rows, Home and End to reach the first and last, and the Table view for all values.${name === 'use' ? ' Tab moves on to each row\'s count.' : ''}`, `${name}: the plot is described by the instruction, out of view`);
     const buttons = [...p.querySelectorAll(':scope > .plate-bar .plate-views button')];
     eq(buttons.map((b) => `${text(b)}:${b.getAttribute('aria-pressed')}`).join(), 'Chart:true,Table:false', `${name}: Chart and Table, two pressed buttons over the plot, the one way to the Table (explorer-22)`);
     const title = [...p.querySelectorAll('.plate-title')].find((t) => !t.closest('[hidden]'));

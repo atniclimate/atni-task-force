@@ -11,77 +11,107 @@
 [data-theme="light"] { --w-dc: #525C6E; --w-net: #808A9C; --w-rou: #525C6E; --w-dev: #808A9C; --w-on: var(--energy-mark); }
 @media print { :root, [data-theme] { --w-dc: #525C6E; --w-net: #808A9C; --w-rou: #525C6E; --w-dev: #808A9C; --w-on: #E85500; } }
 
-/* The scenario bar, under the tabs and not sticky: the starting points at its left end (a scenario choice), one measure for every tab, the settings in a few
-   plain words, and Fine-tune at its right; one row of controls from 1100px. */
-.x-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px 28px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--rule); }
+/* The scenario bar, under the tabs and one block with them (12/02/2026): the same raised ground, no rule between, one rule under both. It does not stick. The
+   starting points at its left end (a scenario choice), one measure for every tab, the settings in a few plain words, and Fine-tune at its right; one row of
+   controls from 1100px. */
+.x-bar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; padding-block: 6px 12px; }
+@media screen {
+  .section-strip[data-workbench] { background: var(--window); border-bottom-color: transparent; }
+  .x-bar { background: var(--window); border-bottom: 1px solid var(--grid); }
+  .x-bar { box-shadow: 0 0 0 100vmax var(--window); clip-path: inset(0 -100vmax); } /* the ground runs to the window's edges past the page's widest measure */
+}
 .x-presets { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .x-presets > span { font-family: var(--display); font-weight: 500; font-size: 0.875rem; color: var(--atni-text-secondary); white-space: nowrap; }
 .x-presets .button { min-height: 40px; padding: 8px 14px; white-space: nowrap; }
 .x-presets .button[aria-pressed="true"] { color: var(--atni-text-heading); background: var(--control-on); border-color: var(--atni-text-heading); }
 .x-measure { flex-wrap: nowrap; gap: 0; }
 .x-measure legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.x-measure label { min-height: 40px; }
 .x-measure label + label { margin-left: -1px; }
-.x-measure span { min-width: 4.75rem; justify-content: center; font-size: 1rem; }
+.x-measure span { min-width: 4.5rem; justify-content: center; font-size: 1rem; }
 .x-summary p { max-width: none; margin: 0; }
-.x-summary-line { font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-body); text-wrap: pretty; }
+@media screen and (min-width: 1100px) { .x-summary { display: grid; align-content: center; min-height: 2.6rem; } } /* two lines, whatever it says, so a tab change moves nothing under it */
+.x-summary-line { font-size: 0.9375rem; line-height: 1.35; color: var(--atni-text-body); text-wrap: pretty; }
 .x-summary-line b { font-family: var(--display); font-weight: 600; color: var(--atni-text-heading); }
 .x-fine-open { min-height: 40px; padding: 8px 20px; }
 .x-bar > .x-settings-now, .x-bar > .x-check-top { grid-column: 1 / -1; }
 html:not(.js) .x-bar { grid-template-columns: minmax(0, 1fr); }
-/* Under a 1360px container the settings line takes a row of its own under the controls, so it never wraps to four lines beside them. */
-@media (min-width: 1100px) and (max-width: 1399px) { .x-bar { grid-template-columns: auto auto minmax(0, 1fr) auto; } .x-summary { grid-column: 1 / -1; grid-row: 2; } .x-fine-open { grid-column: 4; } }
+/* Under 1400px "Start from" steps out of sight, so the settings line keeps two lines beside the controls: the pressed button says what it is. */
+@media (min-width: 1100px) and (max-width: 1399px) {
+  .x-bar { column-gap: 16px; }
+  .x-presets > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .x-presets .button { padding-inline: 10px; }
+  .x-measure span { min-width: 3.75rem; padding-inline: 8px; }
+  .x-fine-open { padding-inline: 12px; }
+  .x-summary-line { font-size: 0.875rem; }
+}
 @media (max-width: 1099px) { .x-bar { grid-template-columns: minmax(0, 1fr); } .x-presets { flex-wrap: wrap; } }
 .x-check-top { max-width: none; margin: 0; }
 
-/* Each tab opens with its question and an answer at the settings shown. */
-.x-question { margin: 24px 0 6px; font-size: 1.625rem; line-height: 1.15; }
-.x-answer { max-width: 72rem; margin: 0 0 20px; font-family: var(--body); font-weight: 500; font-size: 1.125rem; line-height: 1.4; color: var(--atni-text-heading); text-wrap: balance; }
+/* Each tab opens with its question and its answer at the settings shown, on one line; where the strip already shows the question, the answer stands alone. */
+main > .panel:nth-of-type(n):has(.x-question) { padding-top: 16px; }
+.x-question { margin: 0 0 4px; font-size: 1.375rem; line-height: 1.2; }
+.x-answer { max-width: 72rem; margin: 0 0 14px; font-family: var(--body); font-weight: 500; font-size: 1.0625rem; line-height: 1.4; color: var(--atni-text-heading); text-wrap: pretty; }
 .x-answer > a { font-size: 1rem; white-space: nowrap; }
 [data-theme="light"] .x-answer { font-weight: 400; }
-
-/* The three repeaters with settings (catalog, Architectures, Crossovers): the settings head the window column and the window starts under them, so the plot
-   starts right under the title and no band stands empty beside the claim (explorer-12). A departure from the kit's repeater, whose claim zone spans the plate,
-   because these settings stand taller than their titles. The Table, when pressed, still spans plot and window, under the settings. */
 @media screen and (min-width: 1100px) {
-  .x-plate:is(#catalog, #architectures, #crossovers) { grid-template-columns: minmax(0, 70fr) minmax(18rem, 30fr); grid-template-areas: "claim controls" "claim window" "bar window" "plot window" "under window" ". window" "table table" "collar collar"; grid-template-rows: auto auto auto auto auto 1fr auto auto; }
-  .x-plate:is(#catalog, #architectures, #crossovers) > .plate-claim { display: block; }
-  .x-plate#architectures > .plate-claim { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; align-items: start; } /* its settings and disclosures two by two, not seven lines in a stack */
-  .x-plate#architectures > .plate-claim > :is(.plate-title, .x-custody-line, .plate-setting) { grid-column: 1 / -1; }
-  .x-plate#architectures > .plate-claim > :is(.x-admin-note, .plate-more) { grid-column: auto; }
-  .x-plate > .plate-controls { grid-area: controls; padding-bottom: 16px; }
+  .x-question { float: left; margin: 0 24px 0 0; }
+  .x-answer { display: flow-root; max-width: none; }
+  .x-answer + .x-plate { clear: both; }
 }
-/* A lead plate puts its title and settings in one band over the plot, not in a column beside it, so the plot takes about two thirds of the page and a row's label
-   holds one line (a departure from the kit's lead and from explorer-14: at 1440 the column left the Wall's track about 290px). The window keeps its column, and
-   starts under the Chart and Table buttons at the band's height, so the readout still stands on the first screen. */
-@container (min-width: 1180px) {
-  @media screen and (min-width: 1100px) {
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) { grid-template-columns: minmax(0, 1fr) clamp(21rem, 27%, 28rem); grid-template-areas: "claim bar" "claim window" "plot window" "under window" ". window" "table table" "collar collar"; grid-template-rows: auto auto auto auto 1fr auto auto; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-bar { justify-content: flex-end; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr); grid-auto-flow: dense; gap: 8px 32px; align-items: start; align-content: start; padding: 0 0 12px; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim > * { grid-column: 2; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim > :is(.eyebrow, .plate-title, .x-banner, .plate-more) { grid-column: 1; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim > .plate-controls { grid-column: 2; grid-row: auto; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="where"] > .plate-claim > p:not(.x-banner, .caption) { grid-row: 2 / span 2; } /* beside the banner and the disclosure */
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] > .plate-claim { grid-template-rows: auto 1fr; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] > .plate-claim > .plate-controls { grid-row: 1 / span 2; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] .plate-controls { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; } /* the defaults and More inputs share one line */
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] .plate-controls > :is(.x-fields, .x-why, .x-clamp, [open]) { grid-column: 1 / -1; }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] .x-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .x-plate:not([data-plate-x="project"]):is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *))[data-plate-x="use"] .x-more-inputs .x-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    /* The proposal keeps its form beside its results: a form column wide enough for two fields a row. */
-    .x-plate[data-plate-x="project"]:is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) { grid-template-columns: minmax(22rem, 28fr) minmax(0, 46fr) minmax(19rem, 26fr); grid-template-areas: "claim bar bar" "claim plot window" "claim under window" "claim . window" "table table table" "collar collar collar"; grid-template-rows: auto auto auto 1fr auto auto; }
-    .x-plate[data-plate-x="project"]:is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 0 16px; }
-    .x-plate[data-plate-x="project"]:is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) > .plate-claim > .plate-controls { grid-column: 1; grid-row: auto; }
-    .x-plate[data-plate-x="project"]:is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) .x-project-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; align-items: end; }
-    .x-plate[data-plate-x="project"]:is([data-variant="lead"], :not([data-variant]):not(.plate:not([data-variant]) ~ *)) .x-project-form > .x-field:nth-child(n + 3) { grid-column: 1 / -1; }
-  }
+@media screen and (min-width: 1600px) {
+  main:has(> .section-strip:not(.is-tight)) [role="tabpanel"] .x-question { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
-/* Plates on one tab read as separate questions: space and a rule over each one after the first, and its title a step above the rows' labels. */
+
+/* Every plate on the page has one arrangement (12/02/2026; it replaces the lead band, the settings at the head of the window column, and the explorer-12 and -14
+   exceptions): the title across the plot, Chart and Table over the window; the plate's picker; the plot; what reads it, under it; and the window beside all of
+   it, its ground running as far as they do. The claim zone's parts take these places one by one (display: contents), so a title costs one line and no
+   sentence stands between the reader and the first bar. Without scripts and on paper the kit's zones stand as they are. */
 @media screen {
-  .panel > .wrap > .x-plate ~ .x-plate { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--control-edge); }
-  .x-plate > .plate-claim > .plate-title { font-size: 1.5rem; line-height: 1.2; text-wrap: balance; }
-  .x-plate > .plate-claim > p:not(.eyebrow, .caption) { max-width: 44rem; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "pick" "set" "assume" "bar" "plot" "under" "more" "alt" "window" "table" "collar"; grid-template-rows: none; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim { display: contents; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .plate-title { grid-area: title; margin: 0 0 8px; font-size: 1.375rem; line-height: 1.25; text-wrap: balance; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .eyebrow { grid-area: bar; justify-self: start; align-self: center; margin: 0 0 8px; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-controls, .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .plate-controls { grid-area: pick; display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 12px; padding: 0; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > p:not(.eyebrow, .x-banner, .plate-setting) { grid-area: under; max-width: 56rem; margin: 12px 0 0; font-size: 0.9375rem; line-height: 1.45; color: var(--atni-text-body); }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .x-banner { grid-area: pick; justify-self: end; align-self: start; margin: 0; font-size: 0.9375rem; line-height: 1.2; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .plate-more { grid-area: more; margin: 4px 0 0; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-bar { grid-area: bar; padding: 0 0 8px; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate.is-live > .plate-view[data-view="table"] { grid-row: plot-start / plot-end; grid-column: plot-start / window-end; } /* what stands under the plot stays under its Table */
+  .js :is(#use, #where, #savings, #proposal) #your-use > .plate-claim > .plate-controls { display: contents; }
+  .js :is(#use, #where, #savings, #proposal) #your-use > .plate-claim > .plate-controls > .x-counts { grid-area: pick; }
+  .js :is(#use, #where, #savings, #proposal) #your-use > .plate-claim > .plate-controls > .x-week { grid-area: under; }
+  .js :is(#use, #where, #savings, #proposal) #architectures > .plate-claim > .x-admin-note { grid-area: set; margin: 0 0 8px; }
+  .js :is(#use, #where, #savings, #proposal) #architectures > .plate-claim > .x-admin-note[data-group="comparison:E"]:not([hidden]) { display: grid; }
+  .js :is(#use, #where, #savings, #proposal) #architectures > .plate-claim > .plate-more[data-js] { grid-area: assume; margin: 0 0 8px; }
+  .js :is(#use, #where, #savings, #proposal) #architectures > .plate-claim > .x-alternatives { grid-area: alt; }
+  .js :is(#use, #where, #savings, #proposal) #not-the-building > .plate-claim > p:not(.caption) { grid-area: set; margin: 0 0 12px; font-size: 1rem; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-detail[hidden] { display: none; } /* the Table takes its place, so its ground must not stand there */
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-detail { align-self: stretch; padding: 16px 20px; background: var(--window); border-top: 0; box-shadow: var(--window-ring); }
+  .x-plate > .plate-detail > .reading { min-height: 4lh; }
+  .x-plate > .plate-detail > .plate-actions { margin-top: 0; }
+  .panel > .wrap > .x-plate ~ .x-plate { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--control-edge); }
   .x-plate > .plate-claim > .plate-more, .x-admin-note > .plate-more { margin-top: 4px; }
+}
+@media screen and (max-width: 1099px) {
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-detail { margin-top: 16px; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .x-banner { grid-area: set; justify-self: start; margin: 0 0 8px; }
+}
+@media screen and (min-width: 1100px) {
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim > .eyebrow { grid-area: title; justify-self: end; align-self: start; margin: 6px 0 0; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate { grid-template-columns: minmax(0, 1fr) clamp(20rem, 27%, 28rem); grid-template-areas: "title bar" "pick window" "set window" "plot window" "under window" "more window" "alt window" ". window" "table table" "collar collar"; grid-template-rows: repeat(7, auto) 1fr auto auto; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate > .plate-bar { justify-content: flex-end; align-items: start; }
+  .x-admin-note[data-group="comparison:E"] { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 4px 24px; align-items: start; } /* the fields, and what they assume beside them */
+  .x-admin-note[data-group="comparison:E"] > :last-child { grid-area: 1 / 2 / 3; max-width: none; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate#architectures { grid-template-areas: "title title" "pick window" "set window" "assume window" "bar window" "plot window" "under window" "more window" "alt window" ". window" "table table" "collar collar"; grid-template-rows: repeat(9, auto) 1fr auto auto; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate#architectures > .plate-bar { justify-content: space-between; }
+  .js :is(#use, #where, #savings, #proposal) .x-plate:is(#not-the-building, #project-scale) { grid-template-areas: "title title" "pick window" "set window" "plot window" "under window" "more window" "alt window" ". window" "table table" "collar collar"; }
+}
+
+/* Without scripts the kit's zones stand whole, the claim zone over the same two columns, so the plot and the window still share one grid. */
+@media screen and (min-width: 1100px) {
+  html:not(.js) :is(#use, #where, #savings, #proposal) .x-plate { grid-template-columns: minmax(0, 1fr) clamp(20rem, 27%, 28rem); grid-template-areas: "claim claim" "bar bar" "plot window" "under window" ". window" "table table" "collar collar"; grid-template-rows: auto auto auto auto 1fr auto auto; }
+  html:not(.js) :is(#use, #where, #savings, #proposal) .x-plate > .plate-claim { display: block; }
 }
 
 /* The window names the measure it shows, and links to the bar. */
@@ -104,28 +134,46 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 .plate-more > summary::marker { color: var(--atni-text-muted); }
 .plate-more[open] > summary { margin-bottom: 8px; }
 
-/* Fields: four on the first screen, two by two, with their boxes lined up whatever a label wraps to. */
+/* Fields in a grid (Leaving a cloud), their boxes lined up whatever a label wraps to. */
 .x-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; align-items: start; }
-.x-more-inputs .x-fields { margin-bottom: 8px; }
 .x-field { display: grid; gap: 2px; align-content: start; }
 .x-fields > .x-field { grid-template-rows: subgrid; grid-row: span 3; }
 .x-field label { align-self: end; font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 1.2; color: var(--atni-text-secondary); }
 .x-field input, .x-field select { width: 100%; min-height: 44px; padding: 8px; font-family: var(--body); font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); background: var(--atni-ground-overlay); border: 1px solid var(--control-edge); border-radius: 0; }
 .x-field input[aria-invalid="true"] { border-color: var(--atni-text-heading); border-width: 2px; }
 .x-field .caption { font-size: 0.875rem; line-height: 1.25; color: var(--atni-text-secondary); }
-.x-defaults, .x-start { margin: 0; }
+.x-start { margin: 0; }
 .x-why { margin: 0; color: var(--atni-text-body); }
 .x-why:empty { display: none; }
+/* Over the rows, one line: what the counts start from, until a focused or refused count speaks in its place. In Office mode, the seats that multiply them. */
+.x-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-height: 1.5rem; margin: 0 0 8px; }
+.x-counts > p { max-width: none; margin: 0; }
+.x-counts:has(> .x-why:not(:empty), > .x-clamp:not([hidden])) > .x-start { display: none; }
+.x-seats { grid-template-columns: auto 5.5rem minmax(0, auto); gap: 4px 12px; align-items: center; }
+.x-seats[hidden] { display: none; }
+.x-seats > label { align-self: center; }
+.x-seats > input { min-height: 36px; padding: 4px 8px; text-align: right; }
 
 /* The Wall: one track per row, a 2px rule at --wall, the reader's side left of it, beyond it right. Rows share the zone's height, so the rule runs unbroken from the head to the axis, and the
    selected row's needle runs the same height: it stands in its row and the rows' box cuts it at the plot's top and foot. */
-/* The track stops at 48rem, so at 1920 and 2560 a short bar's figure stays near it rather than across an empty half of the plot (explorer-15). */
-.wall { --row: var(--row-min); --bar: 24px; --track: 48rem; container-type: inline-size; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-/* Nine one-line rows, the figure and its spread on one line: 40px a row (2.5rem), so the whole week fits the plot at 1920 (explorer first screen). */
-[data-board="use"] { --row: 2.5rem; --l: clamp(9rem, 30%, 17rem); --v: clamp(10rem, 26%, 14rem); }
-[data-board="use"] .wall-row { box-sizing: border-box; padding-block: 2px; } /* a label that wraps keeps its rows apart, inside the row's 40px */
-[data-board="use"] .ladder-value { font-size: 1.25rem; }
-[data-board="use"] .ladder-value > .ladder-tag { order: 0; flex-basis: auto; margin-top: 0; font-size: 0.9375rem; }
+/* One label, track and value grid for every board on the page (12/02/2026), so a row's name, its bar and its figure stand at the same places on every plate.
+   The track stops at 48rem, so at 1920 and 2560 a short bar's figure stays near it rather than across an empty half of the plot (explorer-15). A row is 42px, its
+   figure and spread on one line; a label or a value that needs two takes them inside the row. */
+.x-plot, .x-project-plot { --l: clamp(12rem, 34%, 20rem); --v: clamp(10rem, 23%, 14rem); --track: 48rem; --row: 2.625rem; --row-min: 2.625rem; }
+.x-plot { isolation: isolate; } /* its needle, marks and words stay under the strip that sticks over them */
+.wall { --bar: 20px; container-type: inline-size; position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.x-plot .ladder-label { font-size: 1.0625rem; }
+.x-plot .ladder-value { font-size: 1.25rem; }
+.x-plot .ladder-value > .ladder-tag { order: 0; flex-basis: auto; margin-top: 0; font-size: 0.9375rem; }
+/* The label column: the row's icon, its name with any words under it, and on Your use its count. The icons share one grid and one stroke, in heading ink. */
+.x-label { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; min-width: 0; }
+.x-ico { display: block; flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: square; stroke-linejoin: miter; color: var(--atni-text-heading); }
+.segmented span > .x-ico { margin: -2px 8px -2px 0; }
+.x-name { display: block; }
+.x-count input { width: 4.25rem; min-height: 36px; padding: 4px 8px; font-family: var(--body); font-size: 1rem; text-align: right; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); background: var(--atni-ground-overlay); border: 1px solid var(--control-edge); border-radius: 0; }
+.x-count input:hover { border-color: var(--atni-text-heading); }
+.x-count input[aria-invalid="true"] { border-color: var(--atni-text-heading); border-width: 2px; }
+@media (pointer: coarse) { .x-count input { min-height: 44px; } }
 .wall-head { display: grid; grid-template-columns: var(--l) minmax(0, var(--track)) var(--v); column-gap: 12px; max-width: none; margin: 0; font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 1.2; color: var(--atni-text-secondary); }
 .wall-sides { position: relative; display: block; min-height: 3.2em; }
 .wall-sides::before { content: ""; position: absolute; left: calc(var(--wall) * 100% - 1px); top: 1.6em; bottom: 0; width: 2px; background: var(--baseline); }
@@ -140,19 +188,16 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 .wall-needle-label { position: absolute; top: 0; left: calc(var(--x) * 100%); padding-left: 4px; font-family: var(--display); font-weight: 600; font-size: 0.875rem; line-height: 1.4; white-space: nowrap; color: var(--energy-text); border-left: 2px solid var(--energy-mark); }
 .wall-needle-label.is-flip { padding: 0 4px 0 0; border-left: 0; border-right: 2px solid var(--energy-mark); transform: translateX(-100%); }
 .wall-needle-label[hidden] { display: none; }
-.wall.is-plain .wall-sides { min-height: 3.6em; }
-.wall.is-plain .wall-sides > span:not(.wall-needle-label) { max-width: calc(100% - 8px); white-space: normal; }
+.wall.is-plain .wall-head > span:first-child { align-self: end; padding-bottom: 4px; } /* what the rows are, in the label column, clear of the needle's name */
 .wall-rows { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; overflow: hidden; overflow: clip; }
 .wall-row { display: grid; grid-template-columns: var(--l) minmax(0, var(--track)) var(--v); column-gap: 12px; align-items: center; flex: 1 0 var(--row); margin: 0; cursor: pointer; }
-[data-board="arch.D"] .wall-row { padding-block: 4px; } /* a value and its range take two lines, so a row never touches the next (explorer-13) */
-[data-board^="arch."] { --v: clamp(9rem, 24%, 15rem); }
-/* A Catalog row's price basis is the tag under its label, so the label takes the room and the value cell keeps the figure and its spread. A price names its own basis in the value cell, so the tag steps aside there. */
-[data-board^="catalog."] { --l: clamp(9rem, 37%, 18rem); --v: clamp(8.5rem, 20%, 13rem); --row: 3rem; }
-[data-board^="catalog."] .wall-row { padding-block: 4px; }
-[data-board^="catalog."][data-measure="ml"] { --v: clamp(10rem, 30%, 18rem); } /* two basins print as two figures, on one line */
-.x-plot .ladder-label > .ladder-tag { font-size: 0.9375rem; line-height: 1.3; }
+@media (min-width: 720px) { .x-ruler .ladder-row { grid-template-columns: var(--l) minmax(0, var(--track)) var(--v); } }
+.x-ruler .ladder-rows { row-gap: 0; }
+@media (min-width: 720px) { .x-ruler > :is(.ladder-grid, .ladder-axis) { right: auto; width: min(var(--track), calc(100% - var(--l) - var(--v) - 24px)); } } /* the axis is as wide as the tracks, at any width */
+.wall-row { box-sizing: border-box; padding-block: 2px; }
+.x-plot .ladder-label .ladder-tag { margin-top: 0; font-size: 0.875rem; line-height: 1.25; }
 .x-plot [data-measure="usd"] .ladder-label > .ladder-tag { display: none; }
-.wall-track { position: relative; align-self: stretch; min-height: var(--row); }
+.wall-track { position: relative; align-self: stretch; min-height: calc(var(--row) - 4px); }
 .wall-track::before { content: ""; position: absolute; left: calc(var(--wall) * 100% - 1px); top: 0; bottom: 0; width: 2px; background: var(--baseline); }
 .wall.is-plain .wall-track::before { width: 1px; }
 .w { position: absolute; top: calc(50% - (var(--bar) + 10px) / 2); height: var(--bar); min-width: 3px; background-clip: padding-box; border-inline: 1px solid transparent; transition: left 120ms var(--ease), width 120ms var(--ease); }
@@ -179,13 +224,13 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 .wall[data-measure="usd"] .wall-row { padding-left: 10px; }
 .wall[data-measure="usd"] .wall-row.is-on { box-shadow: inset 2px 0 0 var(--energy-mark); }
 .wall[data-measure="usd"] .wall-needle { display: none; }
-.wall[data-measure="usd"] .wall-track::before, .wall[data-measure="usd"] .wall-sides::before { opacity: 0.25; }
+.wall[data-measure="usd"] .wall-track::before { content: none; } /* nothing is drawn, so nothing needs a wall */
 .wall[data-measure="usd"] .wall-sides > span { visibility: hidden; } /* a price has no side of the wall */
 .wall[data-measure="usd"] :is(.wall-axis, .wall-off, .wall-words, .wall-key > li:not(.wall-key-spread), .wall-key-range) { display: none; } /* a price draws no layer, so the key names none; how to read a range still holds */
 .wall-row.is-beside .ladder-value > .ladder-tag { color: var(--atni-text-body); }
 .wall-group { flex: none; grid-column: 1 / -1; align-self: end; margin: 8px 0 0; padding: 4px 0; font-family: var(--display); font-weight: 500; font-size: 0.875rem; color: var(--atni-text-secondary); border-bottom: 1px solid var(--rule); list-style: none; }
 .wall-rows > .wall-group { align-self: stretch; }
-.wall-axis { position: relative; flex: none; height: 24px; margin-inline: calc(var(--l) + 12px) calc(var(--v) + 12px); font-size: 0.875rem; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--atni-text-secondary); }
+.wall-axis { position: relative; flex: none; height: 24px; max-width: var(--track); margin-inline: calc(var(--l) + 12px) calc(var(--v) + 12px); font-size: 0.875rem; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--atni-text-secondary); }
 .wall-axis::before { content: ""; position: absolute; left: calc(var(--wall) * 100% - 1px); top: 0; height: 8px; width: 2px; background: var(--baseline); } /* the wall is the zero; the same scale runs out both ways */
 .wall.is-plain .wall-axis::before { width: 1px; }
 .wall-axis span { position: absolute; left: calc(var(--x) * 100%); top: 4px; transform: translateX(-50%); white-space: nowrap; }
@@ -200,11 +245,12 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 .wall-off { flex: none; max-width: none; margin: 4px 0 0; font-size: 0.875rem; }
 .wall-gridnote { margin: 6px 0 0; max-width: none; color: var(--atni-text-body); }
 /* How to read the Wall, once, under the head's two sides and over the first row, in the track's column (explorer-34). Then, under the axis, the key: by side,
-   each part's grey swatch beside its own word, never repainted by the selection (explorer-26, -27), then the spread and how to read it. */
-.wall-words { flex: none; max-width: none; margin: 0 0 4px calc(var(--l) + 12px); font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-body); }
+   each part's grey swatch beside its own word, never repainted by the selection (explorer-26, -27), both sides on one line, then the spread. */
+.wall-words { flex: none; max-width: none; margin: 0 0 4px; font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-secondary); }
+@media screen and (min-width: 720px) { .wall-words { position: absolute; top: 2px; left: 0; width: var(--l); margin: 0; } } /* in the head's empty label cell, so it costs no line */
 .wall-key { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-secondary); }
 .wall-key li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; }
-.wall-key li:is(.wall-key-side, .wall-key-spread) { flex-basis: 100%; } /* two lines by side, then the spread */
+.wall-key li.wall-key-spread { flex-basis: 100%; }
 .wall-key li.wall-key-spread { flex-wrap: nowrap; align-items: baseline; }
 .wall-key-spread > .wall-key-range { flex: none; }
 .wall-key-range { width: 16px; height: 8px; background: var(--series-context); opacity: 0.4; }
@@ -221,10 +267,10 @@ html:not(.js) .x-plot > [data-group="scale:unit"] { margin-top: 24px; } /* one v
 /* A ruler's needle stands at the selected row's mark. Levers have none: the before line at 100 percent stands for every row. */
 .x-ruler:not([data-board="lever"]) .ladder-rows { position: relative; overflow: hidden; overflow: clip; }
 .x-ruler:not([data-board="lever"], [data-measure="usd"]) .ladder-row.is-on:has(.ladder-mark:not([hidden])) .ladder-track::after { content: ""; position: absolute; z-index: 1; top: -100vh; bottom: -100vh; left: calc(var(--x) * 100%); width: 2px; margin-left: -1px; background: var(--energy-mark); pointer-events: none; }
-[data-board="lever"] { --l: clamp(10rem, 30%, 17rem); --v: clamp(11rem, 28%, 16rem); }
-[data-board^="cross."] { --l: clamp(10rem, 28%, 17rem); --v: clamp(11rem, 26%, 16rem); container-type: inline-size; }
-[data-board^="cross."] .ladder-row { min-height: 4.25rem; } /* the count and its range each hold a line, and rows never touch (explorer-12) */
-[data-board^="cross."] .ladder-value { font-size: 1.25rem; }
+[data-board^="cross."] { container-type: inline-size; }
+[data-board^="cross."] .ladder-row { min-height: 3.5rem; } /* the count and its range each hold a line, and rows never touch (explorer-12) */
+[data-board^="cross."] .ladder-value > .ladder-tag { font-size: 0.875rem; }
+[data-board="lever"] .ladder-value > .ladder-tag { font-size: 0.875rem; }
 /* Levers on one scale (explorer-18): 0 to 125 percent of before, the before line at 100 percent through every row (the kit's zero line), and each lever a bar
    from that line to after. A saving runs left; more than before is an outlined bar past the line; past 125 percent the bar fades at the scale's end and the
    row prints its figure. The answer ranks the levers, so the plot lets a reader rank them by eye. */
@@ -240,10 +286,7 @@ html:not(.js) .x-plot > [data-group="scale:unit"] { margin-top: 24px; } /* one v
 .x-measured-tag { display: block; margin-top: 2px; font-family: var(--body); font-weight: 500; font-size: 0.875rem; line-height: 1.25; color: var(--atni-text-heading); }
 .x-plot [data-row]:has(.x-measured-tag) { padding-block: 4px; }
 .x-measured-line { max-width: none; margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-heading); }
-/* Comparison E: two kinds of row under two heads, which sit over the rule and the needle. A price row names its basis on a second line, so it keeps the height. */
-[data-board="arch.E"][data-measure="usd"] { --row: 52px; }
-.wall-row.is-one-line { --row: 40px; } /* a move's price: its basis is in the group head, so the figure and its spread hold one line */
-.wall-row.is-one-line .ladder-value > .ladder-tag { order: 0; flex-basis: auto; margin-top: 0; }
+/* Comparison E: two kinds of row under two heads, which sit over the rule and the needle. */
 .wall[data-measure="usd"] .wall-head { display: none; } /* a price has no side of the wall, so the head's words go, and their room with them */
 .wall-group[data-phase] { position: relative; z-index: 4; background: var(--plot-ground); }
 .x-exit-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -263,9 +306,12 @@ html:not(.js) .x-plot > [data-group="scale:unit"] { margin-top: 24px; } /* one v
 .x-has-custody > .plate-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; }
 /* A row the custody rule removes keeps its place, as the kit's ghost row does: its label at 40 percent, no mark, and its reason in secondary ink over the track. */
 .wall-row.is-ghost { cursor: default; }
-.wall-row.is-ghost .ladder-label { opacity: 0.4; }
+.wall-row.is-ghost .x-label { opacity: 0.4; }
 .wall-row.is-ghost .ladder-value { font-family: var(--body); font-weight: 400; font-size: 0.875rem; line-height: 1.3; letter-spacing: 0; color: var(--atni-text-secondary); }
-@media (min-width: 720px) { .wall-row.is-ghost .ladder-value { grid-column: 2 / -1; grid-row: 1; justify-self: start; position: relative; z-index: 2; padding-inline: 8px; background: var(--plot-ground); } }
+@media (min-width: 720px) {
+  .wall-row.is-ghost > .x-label { grid-area: 1 / 1; }
+  .wall-row.is-ghost > .wall-track { grid-area: 1 / 2; } /* placed, or the words over it push it to a row of its own */
+  .wall-row.is-ghost .ladder-value { grid-column: 2 / -1; grid-row: 1; justify-self: start; position: relative; z-index: 4; padding-inline: 8px; background: var(--plot-ground); } }
 tr.is-ghost > th { opacity: 0.4; }
 tr.is-ghost > td { font-size: 0.875rem; color: var(--atni-text-secondary); }
 .x-custody { margin: 0 0 24px; }
@@ -295,7 +341,7 @@ tr.is-ghost > td { font-size: 0.875rem; color: var(--atni-text-secondary); }
 .x-outputs .x-damage-row { cursor: default; }
 
 /* The window: the energy large, then three figures in one row, each with its basis in few words, then the sentence. */
-.x-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 8px 16px; align-items: start; }
+.x-measures { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); gap: 8px 14px; align-items: start; }
 .x-water { display: contents; }
 .x-measures > [hidden] { display: none; } /* the measure the readout shows */
 .x-figure { display: grid; gap: 2px; align-content: start; }
@@ -308,10 +354,14 @@ tr.is-ghost > td { font-size: 0.875rem; color: var(--atni-text-secondary); }
 .x-tokens { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .x-lines { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .x-lines li { margin: 0; }
-.x-week { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--rule); }
-.x-week-title { margin: 0 0 4px; font-size: 1rem; }
-.x-week-line { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; max-width: none; }
-.x-week-line strong { flex: none; font-family: var(--display); font-weight: 600; font-size: 1rem; color: var(--atni-text-heading); font-variant-numeric: tabular-nums; }
+/* The week across the rows, under the plot it adds up, so the window beside it is the selected row's alone: each figure over its own words, no sum. */
+.x-week { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.x-week-title { flex-basis: 100%; margin: 0; font-size: 1rem; }
+.x-week-line { display: grid; gap: 2px; flex: 1 1 7.25rem; align-content: start; max-width: 14rem; margin: 0; }
+.x-week-line[hidden] { display: none; }
+.x-week-line:has([data-w="grids"]) { flex: 2 1 14rem; max-width: 22rem; }
+.x-week-line strong { order: -1; font-family: var(--display); font-weight: 600; font-size: 1.25rem; line-height: 1.2; color: var(--atni-text-heading); font-variant-numeric: tabular-nums; }
+.x-week > .x-check { flex-basis: 100%; max-width: none; margin: 0; }
 .x-check { color: var(--atni-text-secondary); }
 .x-check.is-warn { padding: 8px; font-weight: 700; color: var(--atni-ground-base); background: var(--atni-text-heading); }
 .x-note-slot, .x-note { display: grid; gap: 6px; font-size: 0.875rem; line-height: 1.45; color: var(--atni-text-secondary); }
@@ -328,10 +378,12 @@ a.x-c { white-space: nowrap; }
 .x-reversals { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule); }
 .x-reversals .x-pairs { margin-top: 4px; }
 @media screen { .x-reversals:not(:has(li:not([hidden]))) { display: none; } } /* a measure with no printed pair says nothing */
-.x-admin-note { display: grid; gap: 8px; }
+.x-admin-note { display: grid; gap: 4px; }
 .x-admin-note strong { font-weight: 700; color: var(--atni-text-heading); }
-.x-admin-row { display: flex; gap: 12px; align-items: flex-end; }
-.x-admin-row > .x-field { flex: 0 0 6.5rem; }
+.x-admin-row { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+.x-admin-row > .x-field:not([hidden]) { grid-template-columns: auto 5.5rem; gap: 12px; align-items: center; }
+.x-admin-row > .x-field > label { align-self: center; }
+.x-admin-row > .caption { flex: 1 1 22rem; }
 .x-chip { display: inline-block; padding: 1px 6px; font-size: 0.875rem; color: var(--atni-text-heading); background: var(--tag-bg); }
 .x-named { display: grid; gap: 6px; margin: 8px 0; padding-left: 1rem; font-size: 0.9375rem; line-height: 1.4; }
 .x-named li { margin: 0; }
@@ -359,12 +411,11 @@ a.x-c { white-space: nowrap; }
 .x-waffle figcaption { display: grid; gap: 8px; align-content: start; font-size: 1rem; line-height: 1.4; color: var(--atni-text-body); }
 .x-waffle figcaption strong { font-family: var(--display); font-weight: 600; font-size: 1.5rem; line-height: 1.2; color: var(--atni-text-heading); }
 .x-waffle-rest { color: var(--atni-text-secondary); }
-.x-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 12px 16px; margin: 12px 0; padding: 0; list-style: none; }
-.x-place { display: grid; gap: 6px; align-content: start; margin: 0; }
-.x-place strong { min-height: 2.4em; font-family: var(--display); font-weight: 500; font-size: 1.125rem; line-height: 1.2; color: var(--atni-text-heading); }
-.x-place-art { display: flex; align-items: flex-start; min-height: 40px; }
-.x-place-art svg { max-width: 100%; height: auto; }
-.x-place-wh { font-family: var(--display); font-weight: 600; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); }
+.x-places { display: grid; margin: 8px 0; padding: 0; list-style: none; }
+.x-place { display: grid; grid-template-columns: minmax(0, 1fr) 168px 5.5rem; column-gap: 12px; align-items: center; min-height: 2.5rem; margin: 0; }
+.x-place strong { font-family: var(--display); font-weight: 500; font-size: 1.0625rem; line-height: 1.2; color: var(--atni-text-heading); }
+.x-place-art svg { display: block; } /* never scaled: one square is one size on every row, or they could not be counted against each other */
+.x-place-wh { font-family: var(--display); font-weight: 600; font-size: 1.25rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); }
 .x-place.is-device .x-w-ai { fill: var(--w-dev); }
 .x-building .plate-detail > [data-group] { display: grid; gap: 12px; }
 /* This plate has one figure and no Table, so its receipts are one line: the status opens About this figure, and the id goes to its source. */
@@ -381,7 +432,22 @@ a.x-c { white-space: nowrap; }
 .x-project-plot p { max-width: var(--measure-wide); margin: 0; }
 .x-project-hint { color: var(--atni-text-body); }
 .x-formula { font-size: 0.9375rem; line-height: 1.45; color: var(--atni-text-secondary); }
-.x-project-form { gap: 10px; }
+/* The fields run in one row over the results they feed, so both stand on one screen; the label over each box, the presets under its own. */
+@media screen {
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > p:not(.eyebrow, .caption) { grid-area: pick; margin: 0 0 12px; max-width: 44rem; font-size: 1rem; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > .x-project-actions { grid-area: pick; justify-self: end; align-self: start; padding: 0; margin: 0; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > .plate-controls.x-project-form { grid-area: set; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 4px 12px; margin: 0 0 12px; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-plot { min-height: 0; }
+}
+@media screen and (min-width: 1100px) {
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > .plate-controls.x-project-form { grid-template-columns: 1fr 1.15fr 2fr 1.5fr 1.2fr; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale .x-project-form > .x-field { grid-template-rows: subgrid; grid-row: span 3; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > p:not(.eyebrow, .caption) { margin-right: 18rem; }
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > .x-project-actions { max-width: 17rem; justify-content: flex-end; }
+}
+@media screen and (max-width: 1099px) {
+  .js :is(#use, #where, #savings, #proposal) #project-scale > .plate-claim > .x-project-actions { grid-area: bar; justify-self: start; margin: 0 0 12px; }
+}
 .x-project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .x-project-actions [data-example] { color: var(--atni-text-heading); background: transparent; border-color: var(--control-edge); text-wrap: balance; }
 .x-project-actions [data-example]:hover { border-color: var(--atni-text-heading); }
@@ -389,8 +455,8 @@ a.x-c { white-space: nowrap; }
 .x-plate[data-plate-x="project"] .plate-detail { display: grid; gap: 12px; align-content: start; }
 .x-plate[data-plate-x="project"] .plate-detail .reading { min-height: 0; } /* no actions under it to hold still, so no empty band (explorer-20) */
 .brief.x-brief { padding-bottom: 10px; } /* the starting points moved to the bar; the brief keeps under 200px at 1440 (DIRECTION-R2 3.1) */
-.x-outputs { flex: none; grid-auto-rows: minmax(64px, auto); margin: 0; }
-.x-outputs .instrument-row { grid-template-columns: minmax(10rem, 1fr) minmax(0, 2fr); cursor: default; }
+.x-outputs { flex: none; grid-auto-rows: minmax(48px, auto); margin: 0; }
+.x-outputs .instrument-row { grid-template-columns: clamp(12rem, 33%, 20rem) minmax(0, 1fr); column-gap: 12px; padding-block: 0; cursor: default; }
 .x-outputs .instrument-row.is-fixed .ladder-value { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 1.1rem + 0.8vw, 2.25rem); line-height: 1.1; color: var(--atni-text-heading); }
 .x-outputs .instrument-row.is-fixed .ladder-value.is-ask { font-family: var(--body); font-weight: 400; font-size: 1rem; color: var(--atni-text-secondary); } /* a prompt reads as words, not as a figure (explorer-20) */
 .slider-presets-button { min-height: 32px; margin: 4px 4px 0 0; padding: 4px 8px; font-family: var(--body); font-size: 0.875rem; color: var(--atni-text-heading); background: transparent; border: 1px solid var(--control-edge); border-radius: 0; cursor: pointer; }
@@ -448,13 +514,29 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
 @media (forced-colors: active) { .w, .wall-range, .wall-needle, .plate-square, .x-chip, .wall-track::before, .wall-sides::before, .wall-axis::before, .wall-key-range, .x-ruler .ladder-range, .x-ruler .ladder-mark, .x-ruler .ladder-track::after { forced-color-adjust: none; } .x-plot [data-row].is-on { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (max-width: 719px) {
   .x-plot .ladder-row { grid-template-columns: minmax(0, 1fr) fit-content(55%); } /* an auto column takes the whole row for a long value, and the label breaks letter by letter */
-  .wall-row { grid-template-columns: minmax(0, 1fr) fit-content(55%); grid-template-areas: "label value" "track track"; }
-  .wall-row .ladder-label { grid-area: label; }
-  .wall-row .ladder-value { grid-area: value; }
-  .wall-track { grid-area: track; min-height: 44px; }
+  /* A row in two lines: its icon, its name and its figure; then its count and its bar. A rule between rows, so a bar never reads as the next row's. */
+  .wall-row { grid-template-columns: 22px 3.5rem minmax(0, 1fr) fit-content(52%); column-gap: 8px; row-gap: 4px; padding-block: 8px; }
+  .wall-row + .wall-row { border-top: 1px solid var(--rule); }
+  .wall-row > .x-label { display: contents; }
+  .wall-row .x-ico { grid-area: 1 / 1; align-self: start; }
+  .wall-row .ladder-label { grid-area: 1 / 2 / 2 / 4; align-self: start; }
+  .wall-row .ladder-value { grid-area: 1 / 4; justify-content: flex-end; text-align: right; align-self: start; }
+  .wall-row .x-count { grid-area: 2 / 1 / 3 / 3; }
+  .wall-row .x-count input { width: 100%; }
+  .wall-track { grid-area: 2 / 1 / 3 / 5; min-height: 40px; }
+  [data-board="use"] .wall-track { grid-area: 2 / 3 / 3 / 5; }
+  .x-ruler .ladder-row > .x-label { grid-area: label; }
+  .x-ruler .ladder-row > :is(.x-label, .ladder-label, .ladder-value) { position: relative; z-index: 2; background: var(--plot-ground); } /* the grid's lines run behind a row's words here, where the words stand over the track */
+  .x-ruler .ladder-axis span:first-child { transform: none; }
+  .x-ruler .ladder-axis span:last-child { transform: translateX(-100%); }
+  .x-place { grid-template-columns: minmax(0, 1fr) 5.5rem; row-gap: 4px; padding-block: 6px; }
+  .x-place-art { grid-area: 2 / 1 / 3 / 3; padding-left: 32px; }
+  .x-ruler .x-label > .ladder-label { grid-area: auto; } /* the label's place in the row is its cell's */
+  .wall-row.is-ghost :is(.x-ico, .ladder-label) { opacity: 0.4; }
+  .wall-row.is-ghost > .wall-track { display: none; }
   .wall-needle, .x-ruler:not([data-board="lever"], [data-measure="usd"]) .ladder-row.is-on:has(.ladder-mark:not([hidden])) .ladder-track::after { top: 0; bottom: 0; } /* rows stack here, so a full-height needle would cross the labels */
   .wall-head, .wall-axis { display: none; }
-  .x-outputs .instrument-row { grid-template-columns: minmax(0, 1fr); }
+  .x-outputs .instrument-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding-block: 8px; }
   .x-measure span { min-width: 0; }
 }
 
@@ -470,6 +552,8 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
   .x-bar { display: block; padding-block: 0 8pt; }
   .x-settings-now { display: block; }
   .x-summary, .x-presets { display: none; } /* the list above says every setting */
+  .x-plate#your-use > .plate-claim > .plate-controls { display: block !important; } /* the week across the rows prints; its fields do not */
+  .x-counts { display: none; }
   .x-question, .x-answer { break-after: avoid; } /* a tab's question and answer stay with its first plate (explorer print) */
   .plate-setting { display: block; }
   .x-plate { break-inside: auto; }
@@ -482,6 +566,5 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
   .x-custody[data-rule="any"] { display: none; } /* nothing left out, so nothing to list */
   .x-measured-line { margin-top: 8pt; }
   .x-measured-tag, .x-measured-line { color: inherit; }
-  .x-plate[data-plate-x="use"] .x-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .w, .wall-track::before, .wall-range, .x-w-ai, .x-d-ai, .x-d-rest { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

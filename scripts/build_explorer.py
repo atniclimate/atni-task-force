@@ -275,7 +275,7 @@ def row_meta(pub):
     for key, (label, _, _) in CROSS.items():
         rows["cross." + key] = {"label": label, "unit": "", "pb": "none", "note": "note-cross-" + key}
     for key, (label, unit, basis, ai, lower) in USE_ROWS.items():
-        rows["use." + key] = {"label": label, "unit": unit, "pb": basis, "lower": lower, "note": "note-use-" + key, **({"ai": True} if ai else {})}
+        rows["use." + key] = {"label": label, "unit": unit, "pb": basis, "lower": lower, "note": "note-use-" + key, "name": list(COUNTED["use." + key]), **({"ai": True} if ai else {})}
     # Words for a row with no price at all, in place of a figure.
     for w in pub["where_it_runs"]:
         rows[f"where.{w}.node"]["pn"] = "a self-run price needs a yearly count; see Architectures"
@@ -393,6 +393,53 @@ def run_static(data, pours):
     return json.loads(done.stdout)
 
 
+# One line icon for each kind of work and each place it runs (owner, 12/02/2026): one 24-unit grid, one 1.75 stroke, square ends as the site's radius 0, drawn in
+# currentColor, beside its word and never in place of it. Plain objects only: no brand mark and no motif. explorer.js draws none; a row keeps the one it is built with.
+ICONS = {
+    "screen": "M3 4h12v9H3zM6 17h6M9 13v4M15 17h6v4h-6zM18 17v-6",
+    "chat": "M3 4h18v12h-9l-5 4v-4H3zM7 8.5h10M7 12h6",
+    "coding": "M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.5 4.5l-3 15",
+    "image": "M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 5M15 8h2v2h-2z",
+    "clip": "M3 5h18v14H3zM7.5 5v14M16.5 5v14M3 12h4.5M16.5 12H21",
+    "search": "M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM14.5 14.5 21 21",
+    "short": "M7 2.5h10v19H7zM10.5 8.5l4.5 3-4.5 3z",
+    "stream": "M2.5 4h19v13h-19zM8 21h8M10 7.5l5 3-5 3z",
+    "store": "M4 4h16v6.5H4zM4 13.5h16V20H4zM7.5 7.25h2M7.5 16.75h2",
+    "office": "M6 2.5h8.5L19 7v14.5H6zM14 2.5V7.5h5M9 12h7M9 16h7",
+    "cloud": "M7 18.5h10.5a4 4 0 0 0 .4-8A6 6 0 0 0 6.4 9.6a4.5 4.5 0 0 0 .6 8.9z",
+    "colo": "M4 21V3h10v18M14 9h6v12M2 21h20M7.5 7.5h3M7.5 11.5h3M7.5 15.5h3",
+    "node": "M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M9 13h6v3.5H9z",
+    "federated": "M9 3h6v5H9zM2.5 16h6v5h-6zM15.5 16h6v5h-6zM12 8v4M5.5 16v-4h13v4",
+    "nas": "M3 3h18v5H3zM3 9.5h18v5H3zM3 16h18v5H3zM6 5.5h2M6 12h2M6 18.5h2",
+    "cache": "M4 14.5h16V21H4zM7.5 17.75h2M12 2.5V11M8.5 8l3.5 3.5L15.5 8",
+    "laptop": "M5 5h14v10H5zM2 19h20",
+    "phone": "M7 2.5h10v19H7zM11 18.5h2",
+    "move": "M10 4H3v16h7M8.5 12H21M16.5 7.5 21 12l-4.5 4.5",
+    "chip": "M7 7h10v10H7zM10 2.5V7M14 2.5V7M10 17v4.5M14 17v4.5M2.5 10H7M2.5 14H7M17 10h4.5M17 14h4.5",
+}
+# Which icon a row wears: the kind of work on Your use and the Catalog, the place on Where it runs and Architectures. First match wins.
+ROW_ICONS = (
+    (r"use\.screen", "screen"), (r"use\.chat|catalog\.chat_", "chat"), (r"use\.coding|catalog\.coding_", "coding"), (r"use\.images|catalog\.image|hour\.image", "image"),
+    (r"use\.clips|catalog\.clip|hour\.clip", "clip"), (r"use\.searches|catalog\.search|hour\.search", "search"), (r"use\.social|catalog\.short", "short"),
+    (r"use\.streaming|catalog\.video", "stream"), (r"use\.gb", "store"), (r"use\.seat|catalog\.seat|hour\.office", "office"),
+    (r"where\.\w+\.hyper|arch\.A\.cloud|arch\.B\.platform|arch\.C\.central|arch\.D\.hyper|arch\.E\.year_(s3|r2|b2|cloud)", "cloud"), (r"where\.\w+\.colo|arch\.D\.colo", "colo"),
+    (r"arch\.E\.move", "move"), (r"arch\.C\.federated|arch\.E\.year_federated", "federated"), (r"arch\.C\.ten_copies", "nas"), (r"arch\.B\.cache", "cache"),
+    (r"arch\.D\.phone", "phone"), (r"where\.\w+\.device|arch\.D\.laptop", "laptop"), (r"where\.\w+\.node|arch\.A\.local|arch\.B\.local|arch\.D\.node|arch\.E\.year_node", "node"),
+)
+
+
+def icon(name):
+    return f'<svg class="x-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="{ICONS[name]}"/></svg>'
+
+
+def row_icon(key):
+    """The row's icon. Levers and crossovers have none: their rows name no one kind of work or place."""
+    name = next((n for pattern, n in ROW_ICONS if re.match(pattern, key)), None)
+    if name is None:
+        raise BuildError(f"no icon for row {key}")
+    return icon(name)
+
+
 # Pieces of HTML ------------------------------------------------------------------------------------------
 
 def pct(x):
@@ -419,8 +466,18 @@ def row_id(key):
     return "row-" + key.replace(".", "-")
 
 
+def label_cell(data, key, st):
+    """The label column: the icon, the label, and on Your use the count in its own row."""
+    return f'<span class="x-label{" x-field" if key in COUNTED else ""}">{row_icon(key)}{label_html(data, key, st)}{count_html(data, key)}</span>'
+
+
 def label_html(data, key, st):
-    """A row's label, with its tag under it where it has one: a Catalog row's price basis."""
+    """A row's label, with its tag under it where it has one: a Catalog row's price basis. A Your use row's count stands in its own field, so its label is the
+    field's name; the whole label, count and all, stays for a screen reader. explorer.js labelInto writes the same."""
+    if key in COUNTED:
+        name, under = COUNTED[key]
+        under = f'<span class="ladder-tag">{escape(under.replace("{device}", "phone"))}</span>' if under else ""
+        return f'<span class="ladder-label"><span class="sr-only">{escape(label_text(data, key, st))}</span><span class="x-name" aria-hidden="true">{escape(name)}{under}</span></span>'
     tag = st["tags"].get(key)
     return f'<span class="ladder-label">{escape(label_text(data, key, st))}{f"""<span class="ladder-tag">{escape(tag)}</span>""" if tag else ""}</span>'
 
@@ -445,7 +502,7 @@ def segment(tag, item):
     return f'<i class="w w-{tag}" style="left:{pct(span[0])};width:{pct(span[1])}"></i>'
 
 
-def wall_row(data, key, st, layout, shown):
+def wall_row(data, key, st, layout, shown, tag="li"):
     item = layout["items"].get(key)
     range_html = ""
     cell = st["cells"][key]
@@ -454,9 +511,9 @@ def wall_row(data, key, st, layout, shown):
         range_html = f'<i class="wall-range{" " + off if off else ""}" style="left:{pct(a)};width:{pct(w)}"></i>'
     needle = f'<i class="wall-needle" style="left:{pct(item["end"])}"></i>' if item else ""
     hidden = "" if shown else " hidden"
-    return (f'<li class="wall-row" id="{row_id(key)}" data-row="{attr(key)}"{hidden}>{label_html(data, key, st)}'
+    return (f'<{tag} class="wall-row" id="{row_id(key)}" data-row="{attr(key)}"{hidden}>{label_cell(data, key, st)}'
             f'<span class="wall-track">{"".join(segment(t, item) for t in ("dev", "rou", "net", "dc"))}{range_html}{needle}</span>'
-            f'<span class="ladder-value">{value_html(cell)}</span></li>')
+            f'<span class="ladder-value">{value_html(cell)}</span></{tag}>')
 
 
 def wall_html(data, board, st):
@@ -464,19 +521,20 @@ def wall_html(data, board, st):
     layout = st["walls"][board]
     visible = set(spec.get("energy", spec["rows"])) - ({"use.seat"} if board == "use" else set())
     phases = {g["rows"][0]: f'<li class="wall-group" data-phase="{g["id"]}">{escape(g["heads"]["wh"])}</li>' for g in spec.get("groups", [])}
-    rows = "".join(phases.get(key, "") + wall_row(data, key, st, layout, key in visible) for key in spec["rows"])
+    box, tag = ("div", "div") if board == "use" else ("ol", "li")  # the week is a grid once scripts run, since its rows hold fields, and a list may not be one
+    rows = "".join(phases.get(key, "") + wall_row(data, key, st, layout, key in visible, tag) for key in spec["rows"])
     plain = " is-plain" if spec.get("plain") else ""
     # The needle's name (explorer-17) stands over the plot at the selected row's end; explorer.js writes it, so the page without scripts selects nothing.
     needle = '<span class="wall-needle-label" data-js hidden></span>'
     side = (f'<p class="wall-head" aria-hidden="true"><span></span><span class="wall-sides">{needle}<span>Your side, by time</span><span>Beyond the wall, by count</span></span><span></span></p>'
-            if not spec.get("plain") else f'<p class="wall-head" aria-hidden="true"><span></span><span class="wall-sides">{needle}<span></span><span>{escape(spec.get("head", "One year of holding the data; stored data has no hour"))}</span></span><span></span></p>')
+            if not spec.get("plain") else f'<p class="wall-head" aria-hidden="true"><span>{escape(spec.get("head", "One year of holding the data; stored data has no hour"))}</span><span class="wall-sides">{needle}</span><span></span></p>')
     note = '<p class="caption wall-gridnote" hidden></p>' if board.startswith("arch.") else ""
     off = any((layout["items"].get(key) or {}).get("range", [0, 0, ""])[2] for key in visible)
     # The ruler says this once, under its own axis; the row prints the whole spread in words.
     caption = f'<p class="caption wall-off" aria-hidden="true"{"" if off else " hidden"}>An open end {escape(WORDS["off"])}; the row prints the whole spread.</p>'
     # How to read a two-sided Wall, once, under the head's two sides and above the first row (explorer-34).
     words = "" if spec.get("plain") else f'<p class="caption wall-words">{escape(WALL_WORDS)}</p>'
-    return (f'<div class="wall{plain}" data-board="{attr(board)}" data-measure="wh" style="--wall:{layout["wall"]:.4f}">{side}{words}<ol class="wall-rows">{rows}</ol>'
+    return (f'<div class="wall{plain}" data-board="{attr(board)}" data-measure="wh" style="--wall:{layout["wall"]:.4f}">{side}{words}<{box} class="wall-rows">{rows}</{box}>'
             f'<div class="wall-axis" aria-hidden="true">{axis_html(layout["ticks"], spec.get("plain"), layout["wall"])}</div>{caption}{note}{key_html(spec.get("plain"))}</div>')
 
 
@@ -503,7 +561,7 @@ def ruler_html(data, board, st):
         item = lay["items"].get(key, {})
         style = f'--x:{item["x"]:.4f}' + (f';--lo:{item["lo"]:.4f};--hi:{item["hi"]:.4f}' if item.get("lo") is not None and item.get("hi") is not None else "") if item else ""
         has_range = item.get("lo") is not None and item.get("hi") is not None and item["hi"] > item["lo"]
-        rows.append(f'<li class="ladder-row" id="{row_id(key)}" data-row="{attr(key)}" style="{style}">{label_html(data, key, st)}'
+        rows.append(f'<li class="ladder-row" id="{row_id(key)}" data-row="{attr(key)}" style="{style}">{label_cell(data, key, st)}'
                     f'<span class="ladder-track"><span class="ladder-range"{"" if has_range else " hidden"}></span><span class="ladder-mark"></span></span><span class="ladder-value">{value_html(st["cells"][key])}</span></li>')
     grid = "".join(f'<i style="--x:{t["x"]:.4f}"></i>' for t in lay["ticks"])
     axis = "".join(f'<span style="--x:{t["x"]:.4f}">{escape(t["t"])}</span>' for t in lay["ticks"])
@@ -585,8 +643,9 @@ def project_example(pub, claims, limits):
     return button, note
 
 
-def segmented(name, legend, stops, checked, data_attr, extra=""):
-    labels = "".join(f'<label><input type="radio" name="{attr(name)}" value="{attr(v)}" {data_attr}{" checked" if v == checked else ""}><span>{escape(t)}</span></label>' for v, t in stops)
+def segmented(name, legend, stops, checked, data_attr, extra="", icons=None):
+    mark = lambda v: icon(icons[v]) if icons else ""  # noqa: E731
+    labels = "".join(f'<label><input type="radio" name="{attr(name)}" value="{attr(v)}" {data_attr}{" checked" if v == checked else ""}><span>{mark(v)}{escape(t)}</span></label>' for v, t in stops)
     return f'<fieldset class="segmented"{extra}><legend>{escape(legend)}</legend>{labels}</fieldset>'
 
 
@@ -665,34 +724,35 @@ FIELD_WORDS = {
     "streaming": ("Streaming hours", "Netflix or YouTube at the device's data rate."),
     "gb": ("Gigabytes stored", "Cloud drives only, in three copies, for one week. In Office mode each seat holds this many, and the row prints beside the seats, not added."),
 }
-FIELD_NAMES = {"social": "Instagram or TikTok.", "streaming": "Netflix or YouTube."}  # the rows name the unit; the fields name the platforms
-FIRST_FIELDS = ("screen", "chat", "coding", "streaming")  # the four that move the number most; the others wait under More inputs
+# A Your use row's label column: the field's name, and the words under it. The platforms are the ones a reader knows the hours by.
+COUNTED = {
+    "use.screen": (FIELD_WORDS["screen"][0], "screen and router, once"), "use.social": (FIELD_WORDS["social"][0], "Instagram or TikTok, {device}"),
+    "use.streaming": (FIELD_WORDS["streaming"][0], "Netflix or YouTube, {device}"), "use.seat": ("Cloud office seats", "illustrative"),
+    **{f"use.{k}": (FIELD_WORDS[k][0], "") for k in ("chat", "coding", "images", "clips", "searches", "gb")},
+}
+SEATS_WHY = "Office mode multiplies every field by the seats, then adds the seat row at seat list."
 
 
-def count_words(n, one, many):
-    return f"{n:,} {one if n == 1 else many}"
+def count_html(data, key):
+    """The count, in the row it counts (owner, 12/02/2026). The seat row's count is the Staff seats field over the rows, which multiplies every row."""
+    name = key.removeprefix("use.")
+    if key not in COUNTED or name == "seat":
+        return ""
+    label, why = FIELD_WORDS[name]
+    top = ' max="168"' if name == "screen" else ""  # a week has 168 hours (explorer-10); explorer.js FIELD_TOP holds the same
+    return (f'<span class="x-count"><label class="sr-only" for="f-{name}">{escape(label)}</label><input id="f-{name}" type="number" min="0"{top} step="any" inputmode="decimal" value="{data["fields"][name]}" '
+            f'data-field="{name}" data-why-text="{attr(why)}"></span>')
 
 
-def fields_html(data):
-    f = data["fields"]
-
-    def cell(key):
-        label, why = FIELD_WORDS[key]
-        platform = f'<span class="caption">{escape(FIELD_NAMES[key])}</span>' if key in FIELD_NAMES else ""
-        top = ' max="168"' if key == "screen" else ""  # a week has 168 hours (explorer-10); explorer.js FIELD_TOP holds the same
-        return f'<div class="x-field"><label for="f-{key}">{escape(label)}</label><input id="f-{key}" type="number" min="0"{top} step="any" inputmode="decimal" value="{f[key]}" data-field="{key}" data-why-text="{attr(why)}">{platform}</div>'
-
+def fields_html(data, st):
+    """Over the rows: what the counts start from, the seats in Office mode, and the line a focused or refused count speaks in. Then the week, under the plot."""
     seats = data["scenario"]["office_users"]
-    first = (f'<div class="x-field" data-office hidden><label for="f-seats">Staff seats</label><input id="f-seats" type="number" min="1" step="1" inputmode="numeric" value="{seats}" data-field="seats" data-why-text="Office mode multiplies every field by the seats, then adds the seat row at seat list."></div>' +
-             "".join(cell(k) for k in FIRST_FIELDS))
-    rest = "".join(cell(k) for k in FIELD_WORDS if k not in FIRST_FIELDS)
-    say_first = ", ".join((count_words(f["screen"], "screen hour", "screen hours"), count_words(f["chat"], "prompt", "prompts"), count_words(f["coding"], "coding hour", "coding hours"), count_words(f["streaming"], "streaming hour", "streaming hours")))
-    say_rest = ", ".join((count_words(f["images"], "image", "images"), count_words(f["clips"], "clip", "clips"), count_words(f["searches"], "search", "searches"), count_words(f["social"], "social video hour", "social video hours"), f'{f["gb"]:,} GB stored'))
-    # A typed count out of bounds is set to its nearer end, and this line says so and describes the field until it is typed in again (explorer-10).
-    return (f'<div class="x-fields">{first}</div><p class="caption x-defaults">Defaults: {escape(say_first)}</p><p class="caption x-why" data-why role="status"></p>'
-            '<p class="caption x-clamp" id="clamp-use" aria-live="polite" hidden></p>'
-            f'<details class="plate-more x-more-inputs" open><summary>More inputs</summary><div class="x-fields">{rest}</div><p class="caption x-defaults">Defaults: {escape(say_rest)}</p>'
-            f'<p class="caption x-start">A starting point: one hour of each activity in a week at the model\'s rates. Change any field.</p></details>')
+    # A typed count out of bounds is set to its nearer end, and a line says so and describes the field until it is typed in again (explorer-10).
+    return ('<div class="x-counts"><p class="caption x-start">A starting point: one hour of each activity in a week at the model\'s rates. Change any count in its row.</p>'
+            '<p class="caption x-why" data-why role="status"></p><p class="caption x-clamp" id="clamp-use" aria-live="polite" hidden></p>'
+            f'<div class="x-field x-seats" data-office hidden><label for="f-seats">Staff seats</label><input id="f-seats" type="number" min="1" step="1" inputmode="numeric" value="{seats}" data-field="seats" '
+            f'data-why-text="{attr(SEATS_WHY)}"><span class="caption">Each row\'s count is for one seat, and the seats multiply it.</span></div></div>'
+            f'{week_html(st)}')
 
 
 def big_html(f):
@@ -992,17 +1052,21 @@ def waffle_detail(claims, limits):
 
 
 def strip_svg(values, per=0.05):
-    """One 12px square per unit, five to a row, so the columns can be counted; the last square is cut to its fraction."""
-    pitch, size, across = 14, 12, 5
+    """One 12px square per unit in one row, with a wider gap after each fifth so it can be counted; the last square is cut to its fraction."""
+    pitch, size = 14, 12
     n = values / per
     whole = int(n)
-    d = "".join(f"M{(i % across) * pitch} {(i // across) * pitch}h{size}v{size}h-{size}z" for i in range(whole))
+    left = lambda i: i * pitch + i // 5 * 6  # noqa: E731
+    d = "".join(f"M{left(i)} 0h{size}v{size}h-{size}z" for i in range(whole))
     frac = n - whole
-    if frac > 0.02:
-        i = whole
-        d += f"M{(i % across) * pitch} {(i // across) * pitch}h{max(2, round(size * frac))}v{size}h-{max(2, round(size * frac))}z"
-    rows = max(1, (whole + (1 if frac > 0.02 else 0) + across - 1) // across)
-    return f'<svg viewBox="0 0 {across * pitch - 2} {rows * pitch - 2}" width="{across * pitch - 2}" height="{rows * pitch - 2}" aria-hidden="true"><path class="x-w-ai" d="{d}"/></svg>'
+    part = max(2, round(size * frac)) if frac > 0.02 else 0
+    if part:
+        d += f"M{left(whole)} 0h{part}v{size}h-{part}z"
+    width = left(whole) + part if part else left(whole - 1) + size
+    return f'<svg viewBox="0 0 {width} {size}" width="{width}" height="{size}" aria-hidden="true"><path class="x-w-ai" d="{d}"/></svg>'
+
+
+PLACE_ICONS = {"Hyperscale": "cloud", "Regional colocation": "colo", "Community node": "node", "Laptop": "laptop", "Phone": "phone"}
 
 
 def place_columns(pub):
@@ -1022,7 +1086,7 @@ def place_columns(pub):
 
 
 def place_strip(pub):
-    return "".join(f'<li class="x-place{" is-device" if kind else ""}"><strong>{escape(label)}</strong><span class="x-place-art">{strip_svg(wh)}</span><span class="x-place-wh">{num(wh)} Wh</span></li>' for label, wh, _, kind in place_columns(pub))
+    return "".join(f'<li class="x-place{" is-device" if kind else ""}"><span class="x-label">{icon(PLACE_ICONS[label])}<strong>{escape(label)}</strong></span><span class="x-place-art">{strip_svg(wh)}</span><span class="x-place-wh">{num(wh)} Wh</span></li>' for label, wh, _, kind in place_columns(pub))
 
 
 def place_notes(pub):
@@ -1380,20 +1444,22 @@ def build():
         "project:formula": lambda: f'<p class="x-formula">{escape(pub["project_scale"]["formula"])}</p>',
         "data": lambda: f'<script type="application/json" id="explorer-data">{bp.inline_json(data)}</script>',
         "drawer": lambda: drawer_html(pub, data),
-        "controls:use": lambda: fields_html(data),
+        "controls:use": lambda: fields_html(data, st),
         "plot:use": lambda: wall_html(data, "use", st),
-        "detail:use": lambda: detail_html("use", st, data, lead=week_html(st)),
+        "detail:use": lambda: detail_html("use", st, data),
         "table:use": lambda: table_view_html(table_for("use")),
         "waffle:plot": lambda: waffles_html(claims, limits),
         "waffle:control": lambda: segmented("waffle", "Which figure", [(k, w["label"]) for k, w in WAFFLES.items()], "iea_2025", 'data-opt="waffle"') + '<p class="sr-only" role="status" data-waffle-status></p>',
         "waffle:detail": lambda: waffle_detail(claims, limits),
         "places": lambda: place_strip(pub),
         "places:notes": lambda: place_notes(pub),
-        "controls:where": lambda: segmented("workload", "Workload", [(w, s["label"]) for w, s in pub["where_it_runs"].items()], "prompt", 'data-opt="workload"'),
+        "controls:where": lambda: segmented("workload", "Workload", [(w, s["label"]) for w, s in pub["where_it_runs"].items()], "prompt", 'data-opt="workload"',
+                                              icons={"prompt": "chat", "coding_session": "coding", "image": "image", "clip": "clip"}),
         "plot:where": lambda: "".join(f'<div data-group="workload:{w}">{wall_html(data, "where." + w, st)}</div>' for w in pub["where_it_runs"]),
         "detail:where": lambda: detail_html("where", st, data),
         "table:where": lambda: table_view_html(table_for("where")),
-        "controls:arch": lambda: segmented("comparison", "Comparison", [(k, f"{k}. {t}") for k, t in COMPARISONS.items()], "A", 'data-opt="comparison"'),
+        "controls:arch": lambda: segmented("comparison", "Comparison", [(k, f"{k}. {t}") for k, t in COMPARISONS.items()], "A", 'data-opt="comparison"',
+                                             icons={"A": "office", "B": "stream", "C": "federated", "D": "chip", "E": "move"}),
         "controls:arch-money": lambda: setting_html(pub, data, "wage", "arch-", why=False) + setting_html(pub, data, "node_already_on", "arch-", why=False),
         "plot:arch": lambda: "".join(f'<div data-group="comparison:{letter}">{wall_html(data, "arch." + letter, st)}</div>' for letter in pub["architectures"]),
         "detail:arch": lambda: detail_html("arch", st, data, lead=paybacks_html(st)),
@@ -1406,7 +1472,7 @@ def build():
         "plot:lever": lambda: lever_html(data, st),
         "detail:lever": lambda: detail_html("lever", st, data, extra=lever_first(), kind="custom", modeled=lever_lines()),
         "table:lever": lambda: table_view_html(table_for("lever")),
-        "controls:cross": lambda: segmented("crossover", "Comparison", [("prompts", "Prompts"), ("views", "Views")], "prompts", 'data-opt="crossover"'),
+        "controls:cross": lambda: segmented("crossover", "Comparison", [("prompts", "Prompts"), ("views", "Views")], "prompts", 'data-opt="crossover"', icons={"prompts": "chat", "views": "stream"}),
         "plot:cross": lambda: cross_html(data, "cross.prompts", st) + cross_html(data, "cross.views", st),
         "detail:cross": lambda: detail_html("cross", st, data, extra=cross_first(), kind="custom", modeled=cross_ends()),
         "table:cross": lambda: table_view_html(table_for("cross")),
