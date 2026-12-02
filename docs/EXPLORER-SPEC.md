@@ -31,10 +31,23 @@ and Fine-tune. On A proposal the settings line gives way to "This tab uses only 
 beside each plot's key. Each tab opens with its question as an h2 and an answer at the settings shown (`V.answer` in resource-model.js; the proposal's from its
 fields), then its plates: the first a lead, the rest repeaters (the kit's variants). Prose that explains a plate stays in a `disclosure-grid` under it.
 
-**Fix round (11/16/2026), departures with their reasons.** A lead sets its title and settings in one band over the plot from a 1180px
-container, with the window beside both (12/02/2026, for the three columns of 11/16: at 1440 the claim column left the Wall about 290px), and the readout starts on
-the first screen; A proposal keeps its form in a column beside its results. Catalog, Architectures and Crossovers set their settings at the head of the window column, so the plot
-starts under the title with no empty band. The window's readout is the page-wide measure's figure, with the other three measures small beside it (energy among
+**One arrangement (12/02/2026, the owner's ruling 8 of that day: "better arranged").** Every plate on the page, lead or repeater, has the same two columns (the plot;
+a window of 27 percent, 20 to 28rem) and the same order: its title on one line across the plot with Chart and Table over the window, its picker, its plot, what
+reads the plot (its limits, its notes, its disclosures) under it, and the window beside all of it, its ground running as far as they do. The claim zone's parts take
+those places by `display: contents` with scripts on; without them the kit's claim zone stands over the same two columns. This replaces the lead band, the settings at the
+head of the window column, and A proposal's form column: its five fields now run in one row over the results they feed. The question and its answer share a line,
+and where the strip shows the question (1600px) the heading is kept for a screen reader only. The strip and the scenario bar share one raised ground with no rule
+between them. At 1440 by 900 each tab's first plate shows its inputs, its plot and its Reading in one window. Two rules hold the page together: **one label, track and value grid** (`--l`, `--track`, `--v` on `.x-plot`) for every board, rulers included, whose
+axis is as wide as its tracks at any width; and **a 42px row**, its figure and spread on one line. `.x-plot` is its own stacking context, so no needle or bar crosses the strip
+that sticks over it. Where a plot's words stand over its track (a ghost row, a phone's ruler) they sit above its lines.
+
+**Icons (12/02/2026, owner).** One line icon for each kind of work (screen and router, chat, agentic coding, image, clip, search, short video, streaming, stored data, office) and
+each place computing runs (cloud, colocation, node, federated set, copies on drives, cache, laptop, phone, a move out), and for the comparison D picker a chip: `ICONS` in `build_explorer.py`, one 24-unit grid, one 1.75 stroke,
+square ends, `currentColor`, drawn at 22px inline, in heading ink on both grounds, `aria-hidden`, beside the word and never in place of it. They stand in every Wall row and by-the-unit row,
+the place strip, and the workload, comparison and crossover pickers. The selected row's orange stays on its bar and needle. Savings and Crossovers have none in their rows,
+which name no one kind of work or place.
+
+**Fix round (11/16/2026), departures with their reasons.** The window's readout is the page-wide measure's figure, with the other three measures small beside it (energy among
 them), so the plot and the window never disagree. CO2e and water reach the claims of the factors they are multiplied by (`V.factorClaims`, from
 `D.factor_claims`, which `build_explorer.py` reads from the model's parameters): in the selected row's chips, in each Table's foot, in the CSV, and, for a
 proposal, beside its tonnes for the chosen feed. The selection on the Wall is one orange, filled on the main parts and a hollow 2px outline on the lighter ones,
@@ -48,11 +61,11 @@ in both themes; the key keeps the grey steps, by side, and is never repainted. S
 | A proposal `#proposal` | What would a proposed data center draw? | `#project-scale` (project), opening on the Data Centers example, said to be an illustration; "Clear the fields" takes it blank |
 
 Each plate is the kit's: a claim zone, a bar with Chart and Table (two pressed buttons; the Table takes the plot's and the window's place), the plot, the window
-(the measure it shows with a link to the bar, the readout, the Reading at six lines, the selected row's evidence chips and their card, Copy reading, Back to the
+(the measure it shows with a link to the bar, the readout, the Reading at four lines, the selected row's evidence chips and their card, Copy reading, Back to the
 starting point once a choice moves, what moves it most, how it is modeled), the Table (every row, each with its claims, a status square and word), and the collar
 (the plate's sources line, All sources for this plate at `sources/#{id}`, Print this plate, Download CSV). A hover outlines a row and changes nothing. The Wall
 prints its zero once at the wall, its left ticks as bare figures, arrows on the head's two sides, the needle's figure over the plot, and one sentence on how to
-read it, under the head and over the first row; each key swatch stands beside its own word. The track stops at 48rem, so a value stays near its bar at 2560.
+read it, in the head's label cell, where it costs no line; each key swatch stands beside its own word, both sides on one line. The track stops at 48rem, so a value stays near its bar at 2560.
 Every row's note rides in the data block (`D.notes`), built as text for the selected row only, and prints on the Sources page.
 
 **Fine-tune** is a modal `<dialog>` on the left (site.css `dialog.drawer-left`), opened from the bar: Close in its head; groups Your Side, Rates, Grids, Money,
@@ -76,11 +89,11 @@ Yourself, downloads, version, how to cite, regression, carbon damage); every rec
 
 ## 3. The Wall (the one new plot kind; `plate.register` with a custom draw, `plate.draw` primitives)
 
-- Row: 56px (44 minimum under 1440 tall), label column 14rem LS 500 0.875rem heading ink, bar track to the right, value column 7rem right-aligned NS tabular
-  0.8125rem with `.ladder-num .ladder-unit .ladder-tag`. The wall is a 2px `--baseline` rule at a fixed x (36 percent of the track at the defaults; recomputed
+- Row: 42px at least, on one grid for the page (label `clamp(12rem, 34%, 20rem)`, track to 48rem, value `clamp(10rem, 23%, 14rem)`): the icon and the label at LS 500
+  1.0625rem in heading ink, the bar track, then the figure and its spread on one line with `.ladder-num .ladder-unit .ladder-tag`. The wall is a 2px `--baseline` rule at a fixed x (36 percent of the track at the defaults; recomputed
   so the largest left side fills its side, never past 45 percent). Left segments grow leftward from the wall, right segments rightward. Linear scale, one
   domain per measure, set so the longest row fills 92 percent of its side; a row past the domain prints "off this ruler" with no bar.
-- Segment order is fixed: device | router | wall | network | data center or node. Bars at most 24px tall, square ends, 2px surface gap between segments. The
+- Segment order is fixed: device | router | wall | network | data center or node. Bars at most 20px tall, square ends, 2px surface gap between segments. The
   total's spread is a 1.5px `--series-context` range line below the bar with 6px end ticks, labeled on the selected row only ("spread, not a confidence interval").
 - Ink: data center or node `--atni-color-chart-1` `#2F7FC1`; network `#2F7FC1` at 40 percent over the plate (`#1F3F59` dark, `#ACCCE6` light); router
   `--series-context`; device `--series-context` at 50 percent (`#4F545D` dark, `#B3B8C2` light). Run `validate_palette.js` for both surfaces on these four
@@ -112,6 +125,11 @@ tokens (`p_out` with its range), then the sentence "No vetted standard exists fo
 au-009), tokens are not portable across vendors or languages (au-005, au-026), and a Tribal-language prompt can cost up to 179 times English."
 
 ## 5. Your Use (tab 1), the arithmetic and the honesty rules
+
+Each count is a field in the row it counts (12/02/2026, for the four fields and More inputs over the plot), so the row's label is the field's name, with the
+platforms or the device under it; the whole label, count and all, stays for a screen reader, the Table, the Reading and print. Typing in a count selects its row. Since a list
+box's option may hold no field, this one plot is a `grid` of rows: one focus stop and the same arrows, with Tab on to each count. One line over the rows says what the counts start from; a focused or refused
+count speaks in its place, and in Office mode Staff seats stands beside it. The week across the rows stands under the plot, not in the window, each figure over its own words and no sum.
 
 Fields, in a week: screen hours (all activities), prompts, coding hours, images, clips, searches, social hours, streaming hours, gigabytes stored. Defaults: 7
 screen hours, and one hour of each activity at the model's rates (10 prompts, 1 coding hour at 6 turns, 10 images, 2 clips, 10 searches, 1 social hour, 1
@@ -188,7 +206,7 @@ Script and page budgets live in one place, `tests/budgets.json`; `scripts/page_c
 - **The carbon damage control.** Off by default, in Settings, and off the address. A family shows low, central, and high, never one number, in its own currency and year, in a line under the Reading that says whose estimate and of what ("EPA 2023 report, CO2 emitted in 2020, an estimate: $0.02 (0.013 to 0.036), 2020 USD, for this row's CO2e"), a column of its own in every table of rows (head "Damage" and the currency, or "Avoidance cost" for the two avoidance families, from the family's kind; the family named once in the caption), and beside a project's tonnes once they print. The two European Commission families are avoidance costs: their head is `column_avoidance` ("illustrative avoidance cost, not a damage estimate, not a price, not federal policy") and their note opens "Not a price." `compute` never reads it, and it never joins a price. Each family is one edition of its source, its price year and emission year moved together, and nothing is converted between currencies or price years. A family whose source recommends two cases side by side (two pure rates of time preference, or two discount rates) prints both and says "no central in the source"; it never calls one of them the central rate. Owner ruling of 11/05/2026: the control uses the newer editions (EPA's 06/2019 domestic table, Umweltbundesamt Methodenkonvention 4.0); the earlier ones (ex-008 to ex-011) stay in the record and in Sources as dated history. Without the model's `carbon_damage` block the build leaves out the control, the column, and the Method table; a check loads the page that way.
 - **The scenario file (idea E5).** Settings holds Save and Load. Save warns first, in these words: "This file may hold your Nation's figures." The file holds the settings, wage and tariff among them, the Your Use counts, typed values, readings under their input names, the custody rule, and the damage family, and it goes to the reader's own machine as a Blob. Load reads a local file: `readScenario` treats it as untrusted, takes only known names and allowed values (a typed figure meets the same rule a live field does, `typedOk`: a finite number from its floor to 1,000,000,000, and the size to `exitTbLimit`), reads no label and no sentence from it, refuses the whole file on any problem, lists each problem, and changes nothing. A project's typed load stays out, as it stays out of the address. The address keeps the global selectors only, in its fragment.
 - `site/assets/css/explorer.css` after `site.css`: the Wall, the waffles, the place strip, the measures row, the drawer, the disclaimer band. Radius 0, no
-  shadows, luminance only, focus ring inherited. Phone: zones stack, the Wall keeps its order with the label above the bar, no extra polish.
+  shadows, luminance only, focus ring inherited. Phone: zones stack, and a Wall row is two lines, its icon, name and figure, then its count and its bar, with a rule between rows.
 - **The home band** (`site/index.html` between `<!-- explorer:home:band -->` markers, `site/assets/css/home.css`, `site/assets/js/explorer-band.js`): one figure, the whole chain's energy
   for an hour of chat, streaming, short video, or agentic coding at the default settings, one control over those four stops, a sentence, the claims with status and limit, and a
   link in. The build pours it from `resource-model.js`, so the home page loads none of the model. Without scripts and in print every stop shows.
