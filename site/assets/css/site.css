@@ -1099,7 +1099,7 @@ main > .panel + .panel { border-top: 0; }
   [role="tabpanel"] .panel-title.is-tab-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 }
 /* Motion (DIRECTION-R2 2.5). Press, 120ms: the needle, marks, rings, and fills. Swap, 180ms: an opacity crossfade for a tab panel, the Chart and the Table, the
-   card, and the tip. Draw, 240ms: the first face's needle, once a load. Nothing else moves: not layout, not chrome, not a row on hover, not a re-sort, not a
+   card, and the tip. Draw, 240ms: the first face's needle, once a load. Nothing else moves: not layout, not chrome, not a row on hover, not a re-sort (but a pair of bars' rows, R4), not a
    scroll, and nothing after a key press. Reduced motion is 0ms throughout (the rule at this file's foot). */
 .needle, .ladder-needle, .ladder-mark, .ladder-range, .ladder-shared { transition: left 120ms var(--ease), width 120ms var(--ease); }
 .is-entering .plate-plot > * { animation: plate-enter 180ms var(--ease); }

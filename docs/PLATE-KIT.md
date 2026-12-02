@@ -30,6 +30,10 @@ Zones, built for you: `.plate-claim` (eyebrow, title, subtitle, text, controls, 
 | `plot.needle` | On an instrument, a row id: one needle stands at that row's place across every row, whichever is selected. It has no label: the row it stands on names it |
 | `plot.signed`, `plot.axis_label` | Print + on positives; a caption over a ruler with no group label |
 | `rows`, `controls`, `by` | Below. `by` names a segmented control whose stops switch a row's numbers (not for bars, instrument, matrix) |
+| `compact`, `plot.head_switch`, `plot.foot_switch` | `true`: the face fits one 1440 by 900 window (key over the bars, shorter readout column). A control seated at the plot's head or foot instead of the claim (R4) |
+| `plot.scales` | A meter's fixed scales by a control's stops, `{"control": "hour_scale", "stops": {"near": [0, 25], "all": [0, 220]}}`; `plot.domain` is the default stop's, the widest must hold every row, and a row with parts that runs past the scale drawn says so on its bar (R4) |
+| `plot.preview` | `true`: a hover or focus shows a row's reading, a press selects it. Opt in (R4) |
+| `plot.pair: "bars"` | A dumbbell drawn as two bars from zero, with `pair_short` (the words before each figure), `pair_past` (the words where the first passes the second), `row_tag` (`"Year to {end}"`), and `sort` stops `first`, `second`, `name`, whose rows travel (reduced motion: no travel). The window adds the chosen row's pairs year by year on its own scale; the Table holds every figure (R4) |
 | `default`, `fit` | Selected key (default: first row, or the lead series' latest year); `true` makes a plate further down fill the window |
 | `boundary`, `reading`, `reading_group`, `tail` | Short boundary sentence; template per row; one template per key (below); a sentence after them |
 | `inputs`, `model`, `fields` | Named numbers and per-row formulas (below). `model` names a file in `site/data/`, here `comparison-model` |
