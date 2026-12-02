@@ -311,18 +311,21 @@ function drawMoney({ plot, data: { plot: cfg, rows } }) {
   const ticks = Array.from({ length: Math.ceil(Math.max(...shares.map((r) => r.value)) / 50) + 1 }, (_, i) => i * 50);
   const top = add(f.g, 'g', {});
   add(top, 'text', { class: 'm-title', x: 0, y: 22, 'aria-hidden': 'true', text: 'Capital spending as a share of operating cash flow (percent)' });
-  const box = inner(top, f.W, head, { top: 36, right: 84, bottom: 24, left: 52 });
+  const box = inner(top, f.W, head, { top: 36, right: 100, bottom: 24, left: 52 });
   const y = scale('linear', [0, ticks.at(-1)], [box.y0, box.y1]);
   add(top, 'line', { class: 'm-base', x1: box.x0, x2: box.x1, y1: y(100), y2: y(100) });
   add(top, 'text', { class: 'm-tick', x: box.x0 + 8, y: y(100) - 6, 'aria-hidden': 'true', text: 'Equal to cash flow' });
   chart(box, shares, { ...cfg, domain: [0, ticks.at(-1)], ticks, panels: true }, false);
-  // At the right end, only the selected company and the highest and lowest line; the rest are Others in the legend and in the Table.
+  // At the right end, every company's name by its line, so the greys can be told apart; the Table holds every figure.
   const ends = new Map(shares.map((r) => [r.series, r.value])); // rows run oldest first, so each company keeps its last share
+  const lastYear = new Map(shares.map((r) => [r.series, r.x]));
+  const x = scale('linear', cfg.xdomain, [box.x0, box.x1]);
   const low = [...ends.keys()].sort((a, b) => ends.get(a) - ends.get(b));
   let at = box.y0 + 18; // from the bottom, so a name moved aside goes up, clear of the axis
-  for (const name of low.filter((n, i) => n === cfg.highlight || !i || i === low.length - 1)) {
+  for (const name of low) {
     at = Math.min(y(ends.get(name)), at - 18);
-    add(top, 'text', { class: `m-label${name === cfg.highlight ? ' is-lead' : ' m-end'}`, x: box.x1 + 8, y: at, dy: '.32em', 'aria-hidden': 'true', text: name });
+    add(top, 'line', { class: 'm-leader', x1: x(lastYear.get(name)) + 4, y1: y(ends.get(name)), x2: box.x1 + 22, y2: at, 'aria-hidden': 'true' }); // a name moved aside keeps its line
+    add(top, 'text', { class: `m-label${name === cfg.highlight ? ' is-lead' : ' m-end'}`, x: box.x1 + 26, y: at, dy: '.32em', 'aria-hidden': 'true', text: name });
   }
   add(f.g, 'text', { class: 'm-tick', x: 0, y: head + 18, 'aria-hidden': 'true', text: 'The six below, in billion dollars by fiscal year' });
   const cw = (f.W + gap) / cols;
@@ -334,7 +337,7 @@ function drawMoney({ plot, data: { plot: cfg, rows } }) {
     const own = rows.filter((r) => r.panel === panel.id);
     add(g, 'text', { class: 'm-title', x: 0, y: 22, 'aria-hidden': 'true', text: panel.label });
     if (named && own.some((r) => r.series === cfg.highlight && r.value != null)) add(g, 'text', { class: 'm-label is-lead', x: cw - gap, y: 22, 'text-anchor': 'end', 'aria-hidden': 'true', text: cfg.highlight });
-    chart(inner(g, cw - gap, ch - gap, { top: 36, right: 12, bottom: 24, left: 52 }), own, { ...cfg, ...panel, panels: true }, false);
+    chart(inner(g, cw - gap, ch - gap, { top: 36, right: 12, bottom: 24, left: 36 }), own, { ...cfg, ...panel, panels: true }, false);
   });
 }
 const moneyRoot = document.getElementById('ai-company-money');
@@ -370,13 +373,23 @@ moneyRoot.querySelector('.plate-plot').addEventListener('click', (e) => { // a n
   moneyRoot.querySelector(`input[name="company"][value="${name}"]:not(:checked)`)?.click();
 });
 
-// A pair's arithmetic, and a mark for a floor, which the kit's ruler leaves bare.
+// A pair's arithmetic, and a mark for a floor, which the kit's ruler leaves bare. A year that holds only a company's cash says so, and never reads it as spending.
 plate.register('ai-capex-cash', {
   render(ctx) {
     ctx.auto();
     const [a, b] = ctx.rows;
+    if (a && !b && a.series === ctx.data.plot.pair_names[1]) {
+      ctx.readout(a.text, `${a.unit} of cash`);
+      ctx.reading(`${a.label}, fiscal ${a.year} (ends ${a.end}): ${a.text} billion of cash and marketable securities, with no capital spending figure on this plate. SEC filings, cash basis.`);
+    }
     if (a && b && b.value) ctx.fact(`${a.text} / ${b.text} = ${figure(a.value / b.value, 3)}, capital spending as a multiple of cash and securities at that year's end.`);
   },
+});
+// A year in the window's strip sets the timeline to it, the newest to Latest where the timeline has no stop of its own; the timeline's radios are the keyboard's way.
+document.getElementById('ai-capex-cash')?.addEventListener('click', (e) => {
+  const year = e.target.closest?.('.pair-strip li')?.dataset.year;
+  const radio = (value) => e.currentTarget.querySelector(`input[name="fy"][value="${value}"]`);
+  if (year) (radio(year) || radio('latest')).click();
 });
 plate.register('ai-guidance-2026', {
   render(ctx) {

@@ -5,7 +5,8 @@
  "id": "ai-capex-cash",
  "default": "amazon",
  "by": "fy",
- "eyebrow": "Capital spending against cash, latest fiscal year",
+ "compact": true,
+ "eyebrow": "Capital spending against cash, by fiscal year",
  "title": "Amazon spent {c[fin-003][series_fiscal_year_ends][7][usd_billion]:.0f} billion dollars against {c[fin-037][series_fiscal_year_ends][7][usd_billion]:.0f} billion of cash and securities; Apple spent {c[fin-005][series_fiscal_year_ends][8][usd_billion]:.0f} against {c[fin-039][series_fiscal_year_ends][8][usd_billion]:.0f}",
  "subtitle": "One fiscal year at a time, on one basis: cash purchases of property and equipment, and cash plus marketable securities at that year's end.",
  "controls": [
@@ -40,10 +41,42 @@
      "label": "Latest"
     }
    ]
+  },
+  {
+   "type": "segmented",
+   "name": "buildout_order",
+   "label": "Order",
+   "default": "first",
+   "options": [
+    {
+     "value": "first",
+     "label": "By spending"
+    },
+    {
+     "value": "second",
+     "label": "By cash"
+    },
+    {
+     "value": "name",
+     "label": "By name"
+    }
+   ]
   }
  ],
  "plot": {
   "type": "ladder",
+  "pair": "bars",
+  "pair_short": [
+   "Spent",
+   "Cash"
+  ],
+  "pair_past": "Passes cash",
+  "row_tag": "Year to {end}",
+  "axis_label": "Billion dollars",
+  "switch": "fy",
+  "head_switch": "buildout_order",
+  "sort": "buildout_order",
+  "preview": true,
   "units": {
    "USD billion": "billion dollars"
   }

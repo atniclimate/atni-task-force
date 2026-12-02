@@ -5,12 +5,13 @@
  "id": "ai-hour",
  "model": "resource-model",
  "by": "counted",
+ "compact": true,
  "default": "chat",
  "eyebrow": "One hour on one phone, modeled 11/2026",
  "title": "Counted to the screen, an hour of chat is about {now[chat][whole][value]:.0f} Wh, streamed video {now[video][whole][value]:.0f}, and agentic coding {now[coding][whole][value]:.0f}",
  "title_template": "An hour of chat is about {chat} Wh, streamed video {video}, and agentic coding {coding} (counted: {counted})",
  "answer": "In an hour, ten chat prompts come to about {chat} Wh, beside {video} Wh for streamed video and {short} Wh for a short-video feed; agentic coding is {coding} Wh (counted: {counted}).",
- "subtitle": "Watt-hours for one hour on a phone over Wi-Fi, on one fixed scale.",
+ "subtitle": "Watt-hours for one hour on a phone over Wi-Fi, every row on the same scale.",
  "inputs": {
   "now": {
    "model": "computed_defaults.same_hour_stops"
@@ -36,6 +37,22 @@
      "label": "Whole hour"
     }
    ]
+  },
+  {
+   "type": "segmented",
+   "name": "hour_scale",
+   "label": "Scale",
+   "default": "near",
+   "options": [
+    {
+     "value": "near",
+     "label": "0 to 25 Wh"
+    },
+    {
+     "value": "all",
+     "label": "0 to 220 Wh"
+    }
+   ]
   }
  ],
  "plot": {
@@ -44,15 +61,22 @@
    0,
    25
   ],
-  "ticks": [
-   0,
-   5,
-   10,
-   15,
-   20,
-   25
-  ],
-  "switch": "counted"
+  "scales": {
+   "control": "hour_scale",
+   "stops": {
+    "near": [
+     0,
+     25
+    ],
+    "all": [
+     0,
+     220
+    ]
+   }
+  },
+  "switch": "counted",
+  "foot_switch": "hour_scale",
+  "preview": true
  },
  "reading": "{label}: about {display} for the hour.",
  "rows": [
@@ -236,7 +260,10 @@
     "au-043",
     "au-038",
     "au-045",
-    "fp-132"
+    "fp-132",
+    "fp-127",
+    "fp-126",
+    "fp-049"
    ],
    "formula": {
     "dc": {
@@ -254,7 +281,34 @@
      "low": "now.coding.whole.low",
      "high": "now.coding.whole.high"
     }
-   }
+   },
+   "segments": [
+    {
+     "label": "Data center",
+     "value": "now.coding.layers.data_center",
+     "modeled": true,
+     "word": "modeled"
+    },
+    {
+     "label": "Network",
+     "value": "now.coding.layers.network",
+     "modeled": true,
+     "at": [
+      "adds",
+      "whole"
+     ],
+     "word": "modeled"
+    },
+    {
+     "label": "Your router and phone",
+     "value": "now.coding.layers.router + now.coding.layers.device",
+     "modeled": true,
+     "at": [
+      "whole"
+     ],
+     "word": "modeled"
+    }
+   ]
   }
  ],
  "foot": [

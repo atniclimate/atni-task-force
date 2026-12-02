@@ -63,6 +63,9 @@ POURABLE = re.compile(r'<(?P<tag>[a-z][a-z0-9]*)(?P<attrs>[^<>]*\sdata-pour="(?P
 NO_MEASUREMENT = "No public measurement"
 VALUE_WITH_RANGE = re.compile(r"^(\S+) (\([^)]*\))(?: (.+))?$")
 NOT_COUNTED = "Not counted at this boundary"
+NO_FIGURE = "no figure"  # in a pair's cell, where a year holds only one of the two
+PAIR_SIDES = ("is-a", "is-b")
+NAME_INSIDE = 0.42  # a pair bar this long holds its own name; a shorter one has it beside its end (plate.js has the same number)
 EVIDENCE_LABEL = {
     "agency": "Agency figure", "filing": "Company filing", "company-report": "Company-reported figure",
     "peer-reviewed": "Peer-reviewed study", "preprint": "Preprint, not peer reviewed", "press": "Press report",
@@ -975,8 +978,38 @@ def finish_rulers(ctx, rows, plot):
     plot.update(scale=first["scale"], domain=first["domain"], ticks=first["ticks"], unit=first["unit"], mark=first["mark"], zero=first["zero"], diverging=first.get("diverging"))
     if marks:
         plot["marks"] = [compact(m) for m in marks]
-    if plot.get("sort"):
+    if plot.get("scales"):
+        finish_scales(ctx, rows, plot)
+    if plot.get("sort") and plot.get("pair"):
+        order_pairs(ctx, rows, control_stop(ctx.defn, plot["sort"]))
+    elif plot.get("sort"):
         order_rows(rows, control_stop(ctx.defn, plot["sort"]))
+
+
+def finish_scales(ctx, rows, plot):
+    """A meter's other fixed scales, by the stops of a control: {"control": "scale", "stops": {"near": [0, 25], "all": [0, 220]}}. Every row on one scale at a
+    time; a row past the scale chosen is marked off_scale, and the widest scale must hold every row's figure."""
+    plate, scales = ctx.plate, plot["scales"]
+    default = control_stop(ctx.defn, scales["control"])
+    options = {o["value"] for c in ctx.defn["controls"] if c["name"] == scales["control"] for o in c["options"]}
+    if set(scales["stops"]) != options or scales["stops"][default] != plot["domain"]:
+        raise BuildError(f"plate {plate}: plot.scales must give a domain for every stop of {scales['control']}, and plot.domain is the default stop's")
+    numbers = [r["value"] for r in rows if r["value"] is not None]
+    if max(numbers) > max(hi for _, hi in scales["stops"].values()):
+        raise BuildError(f"plate {plate}: the widest of plot.scales must hold every row; numbers run to {max(numbers)}")
+    plot["scales"] = {"control": scales["control"], "stops": {stop: {"domain": domain, "ticks": nice_ticks(*domain)} for stop, domain in scales["stops"].items()}}
+
+
+def pair_members(defn):
+    """The two names of a pair, in the order the plate lists them."""
+    return [m["name"] for m in next(s for s in defn["rows"] if s.get("pair"))["pair"]]
+
+
+def order_pairs(ctx, rows, by):
+    """A pair's rows by its first figure, by its second, or by name, at the default stop. plate.js drawRulers sorts the same way."""
+    stop, member = default_stop(ctx.defn), pair_members(ctx.defn)[1 if by == "second" else 0]
+    size = {r["key"]: r["value"] for r in rows if r.get("series") == member and r.get("when") in (None, stop) and r["value"] is not None}
+    rows.sort(key=(lambda r: r["label"]) if by == "name" else (lambda r: -size.get(r["key"], -math.inf)))
 
 
 def order_rows(rows, by):
@@ -1120,12 +1153,12 @@ def plate_field_values(ctx, row, fields):
 
 # Markup ---------------------------------------------------------------------------------------------
 
-def controls_html(defn, skip=None, only=None):
-    """The claim zone's settings. skip: the plot's switch, which the build writes in the bar over the plot, where plate.js keeps it. Shown under the js class
-    before the plate starts (no hidden attribute), so the claim zone has its final height at the first paint."""
+def controls_html(defn, skip=(), only=None):
+    """The claim zone's settings. skip: the plot's switch, which the build writes in the bar over the plot, where plate.js keeps it, and the switches at the
+    plot's head and foot. Shown under the js class before the plate starts (no hidden attribute), so the claim zone has its final height at the first paint."""
     plain, more = [], []
     for c in defn.get("controls") or []:
-        if (skip is not None and c.get("name") == skip) or (only is not None and c.get("name") != only):
+        if c.get("name") in skip or (only is not None and c.get("name") != only):
             continue
         name, label = escape(c["name"]), escape(own_text(defn["id"], "control label", c["label"]))
         default = control_default(c)
@@ -1176,6 +1209,10 @@ def setting_line(defn):
     return f'<p class="caption plate-setting">Setting shown: {escape("; ".join(str(s) for s in shown))}.</p>' if shown else ""
 
 
+SPREAD_KEY = '<li><span class="plate-key is-spread"></span>Spread, not a confidence interval</li>'
+PAST_SCALE = "Runs past this scale"
+
+
 def legend_html(data):
     items = []
     plot = data["plot"]
@@ -1189,9 +1226,9 @@ def legend_html(data):
         items += [f'<li><span class="{keys[i]}"></span>{escape(label)}</li>' for i, label in parts]
         if any(s.get("at") for r in data["rows"] for s in r.get("segments") or []):
             items.append('<li><span class="plate-key is-part is-ghost"></span>Not counted at this setting</li>')
-        if any(r.get("low") is not None and r.get("high") is not None for r in data["rows"]):
-            items.append('<li><span class="plate-key is-spread"></span>Spread, not a confidence interval</li>')
-        if any(r.get("off_scale") for r in data["rows"]):
+        if any(r.get("low") is not None and r.get("high") is not None for r in data["rows"]) and not plot.get("foot_switch"):  # a plate with a foot keys it there
+            items.append(SPREAD_KEY)
+        if any(r.get("off_scale") and not r.get("segments") for r in data["rows"]):  # a row with parts says so on its own bar
             items.append('<li><span class="plate-key is-part is-off"></span>Past this scale; the figure is printed</li>')
     names = list(dict.fromkeys(r["series"] for r in data["rows"] if r.get("series") and r.get("x") is not None))
     if plot["type"] == "lines" and len(names) >= 2:
@@ -1200,7 +1237,7 @@ def legend_html(data):
         items += ['<li><span class="plate-key is-on"></span>Selected</li>', '<li><span class="plate-key"></span>Others</li>']
     if any(p.get("band") for p in plot.get("panels") or []) or plot.get("band"):
         items.append(f'<li><span class="plate-key is-band"></span>{escape(plot.get("band_label") or "Range")}</li>')
-    if plot.get("pair_names"):
+    if plot.get("pair_names") and not plot.get("pair"):  # bars name themselves: each figure says which it is, and the first row's bars carry their names
         items += [f'<li><span class="plate-square"></span>{escape(plot["pair_names"][0])}</li>', f'<li><span class="plate-square is-b"></span>{escape(plot["pair_names"][1])}</li>']
     if any(r.get("projected") for r in data["rows"]):
         items.append('<li><span class="plate-key is-proj"></span>Projection</li>')
@@ -1221,9 +1258,10 @@ def value_html(text):
 
 def meter_parts(r, axis, stop):
     """A meter row's parts, stacked from zero on the fixed scale in their own order; a part this stop does not count stays as a dashed ghost (plate.js meterParts
-    is the twin). A row past the scale draws one hatched bar to its end, with an arrow; its value cell prints the figure."""
+    is the twin). A row past the scale with no parts draws one hatched bar to its end, with an arrow; one with parts draws them to the end and says it runs past.
+    Either way its value cell prints the figure."""
     lo, hi = axis["domain"]
-    if r.get("off_scale"):
+    if r.get("off_scale") and not r.get("segments"):
         return '<span class="meter-part is-off" style="--a:0;--w:1"></span><span class="meter-arrow" aria-hidden="true"></span>'
     parts, at = [], 0.0
     for i, part in enumerate(r.get("segments") or []):
@@ -1232,17 +1270,50 @@ def meter_parts(r, axis, stop):
         w = max(0, min(1 - a, v / (hi - lo)))
         counted = not part.get("at") or stop in part["at"]
         ink = ("meter-part is-p1", "meter-part is-p2", "meter-part is-p3")[min(i, 2)] + ("" if counted else " is-ghost")
-        parts.append(f'<span class="{ink}" style="--a:{round(a, 4)};--w:{round(w, 4)}"></span>')
+        parts.append(f'<span class="{ink}" style="--a:{round(a, 4)};--w:{round(w, 4)}"{" hidden" if a >= 1 else ""}></span>')
         at += v
+    if r.get("off_scale"):
+        parts.append(f'<span class="meter-past" aria-hidden="true">{PAST_SCALE}</span>')
     return "".join(parts)
 
 
+def off_now(r, data, axis):
+    """Past the scale now drawn: always so on a meter with one scale, and by the figure where a control gives another."""
+    if not r or not r.get("off_scale"):
+        return False
+    return not data["plot"].get("scales") or (r.get("value") or 0) > axis["domain"][1]
+
+
+def pair_value(a, b, plot):
+    """A pair's two figures, each naming which it is: "Spent 131.82", "Cash 123.03". plate.js pairCell is the twin."""
+    return "".join(f'<span class="pair-fig {side}"><i class="pair-ink" aria-hidden="true"></i>{escape(word)} <span class="ladder-num">{escape((r or {}).get("text") or NO_FIGURE)}</span></span> '
+                   for side, word, r in zip(PAIR_SIDES, plot["pair_short"], (a, b))).strip()
+
+
+def pair_strip(rows, key, plot, shown):
+    """The chosen row's own pairs, one a year, for the window: a trend beside the reading, on the row's own scale. The Table holds every figure. plate.js pairStrip is the twin."""
+    years = {}
+    for r in rows:
+        if r["key"] == key and r.get("value") is not None:
+            years.setdefault(r["year"], {})[r["series"]] = r["value"]
+    top = max((v for pair in years.values() for v in pair.values()), default=0) or 1
+    bars = lambda pair: "".join(f'<i class="{side}" style="--h:{round(pair.get(name, 0) / top, 4)}"></i>' for side, name in zip(PAIR_SIDES, plot["pair_names"]))
+    items = "".join(f'<li data-year="{y}"{" class=\"is-now\"" if y == shown else ""}><span class="pair-cols">{bars(years[y])}</span><span>{y}</span></li>' for y in sorted(years))
+    label = next(r["label"] for r in rows if r["key"] == key)
+    return f'<div class="pair-strip"><p class="caption">{escape(label)} by fiscal year, on its own scale</p><ol aria-hidden="true">{items}</ol></div>'
+
+
 def ladder_row(data, key, label, rows, axis, tag):
+    plot = data["plot"]
+    pair = plot.get("pair") == "bars"
     r = rows[0] if rows else None
     second = rows[1] if len(rows) > 1 else None
+    if pair:  # by name, so a stop that holds only the second figure never draws it as the first
+        r, second = (next((x for x in rows if x.get("series") == name), None) for name in plot["pair_names"])
     frac, lo, hi = (r.get("frac"), r.get("lo"), r.get("hi")) if r else (None, None, None)
     if axis.get("mark") == "meter":  # a figure past a meter's fixed scale stands at its end; the words say how far
         frac, lo, hi = (None if v is None else min(1, max(0, v)) for v in (frac, lo, hi))
+    over = " is-over" if axis.get("mark") == "meter" and r and (r.get("hi") or 0) > 1 else ""  # its spread runs on past the scale
     x2 = second.get("frac") if second else None
     if second and frac is not None and x2 is not None:
         lo, hi = min(frac, x2), max(frac, x2)
@@ -1257,7 +1328,8 @@ def ladder_row(data, key, label, rows, axis, tag):
     hollow = " is-hollow" if r and r.get("hollow") else ""
     text = r["display"] if r else data["not_counted"]
     if second:
-        text = (r.get("fields") or {}).get("cell") or f'{r.get("text") or ""} and {second.get("text") or ""} {r.get("unit") or ""}'.strip()
+        text = (r.get("fields") or {}).get("cell") if r else None
+        text = text or f'{(r or {}).get("text") or ""} and {second.get("text") or ""} {(r or second).get("unit") or ""}'.strip()
     marks = (f'<span class="ladder-bar{hollow}{projected}"{"" if frac is not None else " hidden"}></span>' if bar else "") + (
         f'<span class="ladder-range{projected}"{"" if lo is not None and hi is not None else " hidden"}></span>')
     if meter:
@@ -1266,11 +1338,19 @@ def ladder_row(data, key, label, rows, axis, tag):
         marks += f'<span class="ladder-mark{hollow}"{"" if frac is not None else " hidden"}></span>'
     if second or data["plot"].get("pair_names"):
         marks += f'<span class="ladder-mark is-b"{"" if x2 is not None else " hidden"}></span>'
+    if pair:
+        tag = plot["row_tag"].replace("{end}", (r or second or {}).get("end") or "") if plot.get("row_tag") else tag
+        inside = lambda at: " is-in" if at is not None and at >= NAME_INSIDE else ""
+        marks += "".join(f'<span class="pair-name {side}{inside(at)}" aria-hidden="true"{"" if at is not None else " hidden"}>{escape(name)}</span>'
+                         for side, name, at in zip(PAIR_SIDES, plot["pair_names"], (frac, x2)))
+        marks += f'<span class="pair-past" aria-hidden="true">{escape(plot["pair_past"])}</span>'
+        sign += " is-past" if frac is not None and x2 is not None and r["value"] > second["value"] else ""
+        sign += " is-first" if key == data["rows"][0]["key"] else ""
     words = f'<span class="ladder-tag">{escape(tag)}</span>' if tag else ""
-    gap = " is-gap" if frac is None and lo is None else ""
-    gap += " is-off" if r and r.get("off_scale") else ""
+    gap = " is-gap" if frac is None and lo is None and not (pair and x2 is not None) else ""
+    gap += (" is-off" if off_now(r, data, axis) else "") + over
     return (f'<li class="ladder-row{sign}{gap}" data-row="{escape(key)}"{style}><span class="ladder-label">{escape(label)}{words}</span>'
-            f'<span class="ladder-track">{marks}</span><span class="ladder-value">{value_html(text)}</span></li>')
+            f'<span class="ladder-track">{marks}</span><span class="ladder-value">{pair_value(r, second, plot) if pair else value_html(text)}</span></li>')
 
 
 def ladder_html(data, now):
@@ -1294,12 +1374,12 @@ def ladder_html(data, now):
                 grid += (f'<i class="ladder-tick{" is-right" if at > 0.6 else ""}" data-mark="{escape(mark["id"])}" style="--x:{at}"{"" if active else " hidden"}>'
                          f'<span>{escape(f"{mark["label"]}, {mark.get("text") or ""} {mark.get("unit") or ""}".strip())}</span></i>')
         axis = "".join(f'<span style="--x:{position(group, t)}">{escape(tick_text(t, top))}</span>' for t in group["ticks"])
-        needle = group.get("mark") == "bar" or group.get("id") != default_group or first[data["default"]].get("frac") is None
+        needle = group.get("mark") == "bar" or plot.get("pair") or group.get("id") != default_group or first[data["default"]].get("frac") is None
         label = "".join(f'<p class="ladder-group-label">{escape(text)}</p>' for text in [group.get("label") or group.get("axis_label")] if text)
         ticked = any(m.get("group") == group.get("id") for m in plot.get("marks") or [])
         zero = f' style="--z:{group["zero"]}"' if group.get("zero") is not None else ""
         parts.append(f'<div class="ladder-group" style="flex-grow:{max(1, len(mine))}">{label}'
-                     f'<div class="ladder{" no-needle" if needle else ""}{" has-ticks" if ticked else ""}" data-form="{escape(group.get("mark") or "square")}"{zero}>'
+                     f'<div class="ladder{" no-needle" if needle else ""}{" has-ticks" if ticked else ""}" data-form="{escape("pair" if plot.get("pair") else group.get("mark") or "square")}"{zero}>'
                      f'<div class="ladder-grid" aria-hidden="true">{grid}<i class="ladder-needle"></i></div>'
                      f'<ol class="ladder-rows">{rows}</ol><div class="ladder-axis" aria-hidden="true">{axis}</div></div></div>')
     return f'<div class="ladder-groups">{"".join(parts)}</div>'
@@ -1817,6 +1897,8 @@ def facts_html(rows, data, key):
         several = len({r.get("series") for r in rows}) > 1  # twin of plate.js: orange picks the selected series out of several
         parts.append('<ul class="plate-values">' + "".join(
             f'<li><span class="plate-square{" is-hollow" if r.get("hollow") else ""}{" is-on" if several and lead and r.get("series") == lead else ""}"></span><strong>{escape(r["display"])}</strong><span>{escape(r.get("name") or r.get("series") or "")}</span></li>' for r in rows) + "</ul>")
+    if data["plot"].get("pair") and rows:
+        parts.append(pair_strip(data["rows"], key, data["plot"], rows[0].get("year")))
     for r in rows:
         if r.get("segments"):
             counted = [(i, p) for i, p in enumerate(r["segments"]) if not p.get("at") or r.get("when") in p["at"]]  # twin of plate.js: only what this stop counts
@@ -1928,7 +2010,7 @@ def plate_block(defn, claims, models=None):
     rows = matrix_rows(ctx) if kind == "matrix" else expand_rows(ctx)
     plot = finish_plot(ctx, rows)
     if any(spec.get("pair") for spec in defn.get("rows") or []):
-        plot["pair_names"] = [m["name"] for m in next(s for s in defn["rows"] if s.get("pair"))["pair"]]
+        plot["pair_names"] = pair_members(defn)
     stop = default_stop(defn)
     now = [r for r in rows if not r.get("when") or r["when"] == stop]
     keys = list(dict.fromkeys(r["key"] for r in rows))
@@ -2108,7 +2190,7 @@ def plate_block(defn, claims, models=None):
     answer = tidy(fill(plate, "answer", templates["answer"], state_context(fields_of(head), env_words, by_key, keys_now))) if "answer" in templates else None
     frac = head.get("frac")
     spot = f' style="--at:{frac}"' if frac is not None else ""
-    needs_needle = kind in ("ladder", "meter") and frac is not None or kind in LINE_KINDS and plot.get("select") != "point"
+    needs_needle = kind in ("ladder", "meter") and frac is not None and not plot.get("pair") or kind in LINE_KINDS and plot.get("select") != "point"
     # The Sources page holds each receipt in full; the plate's scripts build the evidence line and a receipt's short card from these, so every limit and the link travel with it.
     light_receipts = {claim_id: compact({"short": r["short"], "title": r["title"], "status": r["status"], "limit": r.get("limit"), "url": r["url"], "published": r.get("published"), "year": r.get("year")})
                       for claim_id, r in receipts.items()}
@@ -2118,17 +2200,19 @@ def plate_block(defn, claims, models=None):
     switch = plot.get("switch") and controls_html(defn, only=plot["switch"])
     views = (f'<div class="plate-bar" data-js>{f"""<div class="plate-switch">{switch}</div>""" if switch else ""}<div class="plate-views" role="group" aria-label="View">'
              '<button type="button" data-view="chart" aria-pressed="true">Chart</button><button type="button" data-view="table" aria-pressed="false">Table</button></div></div>')
+    seat = lambda name: f'<div class="plate-switch" data-js>{controls_html(defn, only=plot[name])}</div>' if plot.get(name) else ""  # a switch that heads or foots the plot
+    foot_line = f'<div class="plate-scale">{seat("foot_switch")}<ul class="legend plate-legend">{SPREAD_KEY}</ul></div>' if plot.get("foot_switch") else ""
     fit_note = log_note if plot.get("fit") == "data" else ""  # plate.js hides it in Count view and keeps it under the axis
     typed = any(c.get("type") in ("range", "number") for c in defn.get("controls") or [])
     link_note = '<p class="caption plate-link-note" data-js>Figures you type stay on this screen: the link in Copy reading leaves them out.</p>' if typed else ""
     variant_attr = f' data-variant="{variant}"' if variant else ""
     block = "\n".join([
-        f'<figure class="plate{" plate-fit" if defn.get("fit") else ""}{" has-switch" if switch else ""} has-under" id="{plate}" data-plate="{plate}" data-kind="{kind}"{variant_attr} aria-labelledby="{plate}-title">',
+        f'<figure class="plate{" plate-fit" if defn.get("fit") else ""}{" is-compact" if defn.get("compact") else ""}{" has-switch" if switch else ""} has-under" id="{plate}" data-plate="{plate}" data-kind="{kind}"{variant_attr} aria-labelledby="{plate}-title">',
         f'<div class="plate-claim">{eyebrow}<h3 class="plate-title" id="{plate}-title">{escape(title)}</h3>'
-        f'{subtitle}{"" if fit_note else log_note}{paragraphs}{controls_html(defn, skip=plot.get("switch") if switch else None)}{foot}</div>',
+        f'{subtitle}{"" if fit_note else log_note}{paragraphs}{controls_html(defn, skip=[plot.get(name) for name in ("switch", "head_switch", "foot_switch")])}{foot}</div>',
         views,
         f'<div class="plate-plot{"" if needs_needle else " no-needle"}"{spot}>{plot_html}</div>',
-        f'<div class="plate-under">{fit_note}{legend_html({**data, "plot": plot})}</div>',
+        f'<div class="plate-under">{fit_note}{legend_html({**data, "plot": plot})}{seat("head_switch")}</div>{foot_line}',
         '<div class="plate-detail">',
         f'{readout_html({**head, "text": checked["diff"], "unit": checked["diff_unit"]} if "diff" in checked else countdown_head(head, plot) if kind == "countdown" else head)}<p class="reading">{escape(reading)}</p>'
         f'<div class="plate-facts">{facts_html(focus, data, default)}</div>'

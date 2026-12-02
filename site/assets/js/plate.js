@@ -314,12 +314,23 @@ function fitRuler(p) {
   const high = Math.max(low + 1, Math.ceil(Math.log10(Math.max(...nums))));
   cfg.domain = [10 ** low, 10 ** high];
   for (const r of [...p.data.rows, ...(cfg.marks || [])]) place(p, r);
-  const ticks = Array.from({ length: high - low + 1 }, (_, i) => 10 ** (low + i));
-  const placed = (t) => `--x:${fracOn(cfg, t)}`;
+  ruleAxis(p, Array.from({ length: high - low + 1 }, (_, i) => 10 ** (low + i)));
+}
+function ruleAxis(p, ticks) {
+  const placed = (t) => `--x:${fracOn(p.data.plot, t)}`;
   const grid = p.plot.querySelector('.ladder-grid');
   all(grid, 'i:not(.ladder-needle):not(.ladder-tick)').forEach((node) => node.remove());
-  grid.prepend(...ticks.map((t) => h('i', { style: placed(t) })));
+  grid.prepend(...ticks.map((t) => h('i', { ...(t === 0 ? { class: 'is-zero' } : {}), style: placed(t) })));
   p.plot.querySelector('.ladder-axis').replaceChildren(...ticks.map((t) => h('span', { style: placed(t), text: draw.fmt(t, ticks.at(-1)) })));
+}
+// plot.scales: a meter's fixed scales, one at a time for every row, by a control (build_plates.py finish_scales).
+function chooseScale(p) {
+  const cfg = p.data.plot;
+  const next = cfg.scales?.stops[p.state[cfg.scales.control]];
+  if (!next || next.domain.join() === cfg.domain.join()) return;
+  Object.assign(cfg, next);
+  for (const r of p.data.rows) place(p, r);
+  ruleAxis(p, next.ticks);
 }
 // Fills a sentence's live names: {text}, {other[text]}, a setting, a field, an input, a branch {now[chat][total]:.0f}. figures: a row named by its id prints its
 // figure as the plate rounds it, as a title or an answer must (build_plates.py state_context is the twin).
@@ -345,6 +356,7 @@ function live(p, r, template, figures = false, blanks = null) {
 }
 function compute(p) {
   const { data, state, env } = p;
+  chooseScale(p);
   const stands = data.stands || {};
   for (const name of p.params.keys()) if (!stands[name]) env[name] = state[name];
   for (const name of p.params.keys()) if (stands[name]) env[name] = env[stands[name][state[name]]] ?? null;
@@ -504,7 +516,7 @@ function setView(p, name) {
   p.root.dataset.view = name;
   const table = name === 'table';
   conceal(p.tableView, !table);
-  for (const part of [p.plot, p.detail, p.root.querySelector(':scope > .plate-under')]) if (part) conceal(part, table);
+  for (const part of [p.plot, p.detail, ...all(p.root, ':scope > :is(.plate-under, .plate-scale)')]) conceal(part, table);
   for (const button of all(p.root, '.plate-views button')) button.setAttribute('aria-pressed', String(button.dataset.view === name));
 }
 const STATUS_WORDS = { verified: 'verified', partly: 'partly verified' };
@@ -555,6 +567,7 @@ function factNodes(p, rows, key) {
   // One mark for every figure list: grey, hollow when modeled. Orange picks the selected series out of several; a list of one series' figures has nothing to pick out.
   const several = unique(rows.map((r) => r.series)).length > 1;
   if (rows.length > 1) out.push(list(rows.map((r) => h('li', {}, h('span', { class: `plate-square${r.hollow ? ' is-hollow' : ''}${several && hl && r.series === hl ? ' is-on' : ''}` }), h('strong', { text: r.display }), h('span', { text: r.name || r.series || '' })))));
+  if (p.data.plot.pair && rows.length) out.push(pairStrip(p, key, rows[0].year));
   const parted = rows.find((r) => r.segments);
   // Only what this stop counts. On a meter each part wears the ink the plot gives its place, and measured or modeled is said in words (ai critic 6).
   const parts = parted?.segments.map((s, i) => ({ ...s, ink: p.data.plot.type === 'meter' ? ` is-part is-p${Math.min(i, 2) + 1}` : s.hollow ? ' is-hollow' : '' }))
@@ -582,6 +595,45 @@ function factNodes(p, rows, key) {
     out.push(more);
   }
   return out;
+}
+// A pair drawn as two bars (plot.pair "bars"). Each twin of build_plates.py: the two by name, a figure that names which it is, and the chosen row's own years.
+const NAME_INSIDE = 0.42;
+const NO_FIGURE = 'no figure';
+const SIDES = ['is-a', 'is-b'];
+const pairOf = (p, key) => p.data.plot.pair_names.map((name) => rowsAt(p, key).find((r) => r.series === name));
+function drawPair(p, key, node) {
+  const cfg = p.data.plot;
+  const pair = pairOf(p, key);
+  const [a, b] = pair;
+  const ends = pair.map((r) => r?.frac).filter(has);
+  const both = ends.length === 2;
+  markRow(p, key, { frac: a?.frac, x2: b?.frac, lo: both ? Math.min(...ends) : undefined, hi: both ? Math.max(...ends) : undefined, off: !!ends.length });
+  node.classList.toggle('is-past', both && a.value > b.value);
+  pair.forEach((r, i) => {
+    const name = node.querySelector(`.pair-name.${SIDES[i]}`);
+    name.hidden = !has(r?.frac);
+    name.classList.toggle('is-in', r?.frac >= NAME_INSIDE);
+  });
+  if (cfg.row_tag) node.querySelector('.ladder-label > .ladder-tag').textContent = cfg.row_tag.replace('{end}', (a || b)?.end ?? '');
+  node.querySelector('.ladder-value').replaceChildren(...pair.flatMap((r, i) => [...(i ? [' '] : []),
+    h('span', { class: `pair-fig ${SIDES[i]}` }, h('i', { class: 'pair-ink', 'aria-hidden': 'true' }), ` ${cfg.pair_short[i]} `, span('ladder-num', r?.text || NO_FIGURE))]));
+}
+function pairStrip(p, key, shown) {
+  const own = p.data.rows.filter((r) => r.key === key && !blank(r.value));
+  const top = Math.max(0, ...own.map((r) => r.value)) || 1;
+  const bar = (year, name, i) => h('i', { class: SIDES[i], style: `--h:${((own.find((r) => r.year === year && r.series === name)?.value || 0) / top).toFixed(4)}` });
+  const years = unique(own.map((r) => r.year)).sort((a, b) => a - b);
+  return h('div', { class: 'pair-strip' }, h('p', { class: 'caption', text: `${own[0]?.label ?? ''} by fiscal year, on its own scale` }),
+    h('ol', { 'aria-hidden': 'true' }, ...years.map((y) => h('li', { 'data-year': y, ...(y === shown ? { class: 'is-now' } : {}) }, h('span', { class: 'pair-cols' }, ...p.data.plot.pair_names.map((n, i) => bar(y, n, i))), span('', y)))));
+}
+// Rows go to their new places, so a reader can follow one (the owner's order controls, R4; the one re-sort that moves). At once under reduced motion.
+function travel(nodes, go) {
+  const from = nodes.map((n) => n.offsetTop);
+  go();
+  if (!nodes[0]?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  nodes.forEach((n, i) => {
+    if (from[i] !== n.offsetTop) n.animate([{ transform: `translateY(${from[i] - n.offsetTop}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+  });
 }
 const readoutOf = (r) => {
   const i = r.text.indexOf(' (');
@@ -636,7 +688,8 @@ function drawShared(p, key) {
   // Its name turns back past 0.6, as the needle's does, and wherever it would not fit between the band and the plot's end. From the numbers: a rect here would be mid-slide.
   p.shared.classList.toggle('is-flip', hi > 0.6 || (1 - hi) * grid.clientWidth < label.offsetWidth + 8);
 }
-const changed = (p) => [...p.params].some(([name, c]) => name !== p.data.plot.count?.control && p.state[name] !== c.def);
+const looks = ({ count, scales, pair, sort }) => [count?.control, scales?.control, pair && sort]; // the same figures, seen another way: no setting has moved
+const changed = (p) => [...p.params].some(([name, c]) => !looks(p.data.plot).includes(name) && p.state[name] !== c.def);
 // The needle's name at its top: the selected row, or for a drawn plot the year; "your setting" once any setting has moved. An instrument's needle stands at a row, and that row's label is its name.
 function nameNeedle(p, key, spot, at) {
   const row = p.data.rows.find((r) => r.key === key);
@@ -652,7 +705,8 @@ function nameNeedle(p, key, spot, at) {
   all(p.plot, '.m-needle-label').forEach((label, i) => { // the plot's far end, in the same coordinates as the needle's px
     const flip = parseFloat(at) > label.getAttribute('data-end') * 0.6;
     const text = label.figures ? [i ? '' : words, label.figures.get(key)].filter(Boolean).join(': ') : words; // small multiples: the year once, then each cell's figure
-    set(label, { text, 'text-anchor': flip ? 'end' : 'start', dx: flip ? -8 : 8 });
+    const clear = label.figures ? 14 : 8; // a cell's figure stands clear of the mark under it, which no needle's name does
+    set(label, { text, 'text-anchor': flip ? 'end' : 'start', dx: flip ? -clear : clear });
   });
 }
 // The Reading for one key: a page script's own sentence, or the plate's. A partly number keeps its limit either way.
@@ -709,7 +763,7 @@ function paint(p) {
   }
   const spot = nodes.find((node) => node.dataset.row === key);
   const fixed = cfg.type === 'instrument' && cfg.needle ? p.rowNodes.get(cfg.needle)?.style.getPropertyValue('--x') : null; // an instrument's needle stands at one row's place, whichever row is selected
-  const needle = fixed || (spot?.closest('.ladder')?.dataset.form === 'bar' || cfg.type === 'instrument' || cfg.select === 'point' ? null : spot?.dataset.nx ? `${spot.dataset.nx}px` : spot?.style.getPropertyValue('--x'));
+  const needle = fixed || (/^(bar|pair)$/.test(spot?.closest('.ladder')?.dataset.form) || cfg.type === 'instrument' || cfg.select === 'point' ? null : spot?.dataset.nx ? `${spot.dataset.nx}px` : spot?.style.getPropertyValue('--x'));
   p.plot.classList.toggle('no-needle', !needle);
   p.plot.style.setProperty('--at', needle || '');
   // Within 32px of a ruler's end the needle and its name stand where that end's tick would, so the tick gives way (data-centers-09).
@@ -847,16 +901,26 @@ function drawRulers(p) {
     if (has(p.sortedBy) && p.sortedBy !== by) p.sortSaid = `Order: ${p.data.setting?.find((s) => s.name === cfg.sort)?.options?.[by] ?? by}.`;
     p.sortedBy = by;
     const rows = [...current(p)];
-    const tags = unique(rows.map((r) => r.tag || ''));
-    const size = (r) => (blank(r.value) ? -Infinity : r.value);
-    rows.sort((a, b) => (by === 'tag' ? tags.indexOf(a.tag || '') - tags.indexOf(b.tag || '') : 0) || size(b) - size(a));
-    p.keys = unique(rows.map((r) => r.key));
-    p.keys.forEach((k, i) => p.rowNodes.get(k)?.style.setProperty('order', i));
+    if (cfg.pair) {
+      const label = (k) => rows.find((r) => r.key === k)?.label ?? '';
+      const size = (k) => pairOf(p, k)[by === 'second' ? 1 : 0]?.value ?? -Infinity;
+      p.keys.sort((a, b) => (by === 'name' ? (label(a) < label(b) ? -1 : 1) : size(b) - size(a) || 0));
+    } else {
+      const tags = unique(rows.map((r) => r.tag || ''));
+      const size = (r) => (blank(r.value) ? -Infinity : r.value);
+      rows.sort((a, b) => (by === 'tag' ? tags.indexOf(a.tag || '') - tags.indexOf(b.tag || '') : 0) || size(b) - size(a));
+      p.keys = unique(rows.map((r) => r.key));
+    }
+    const place = () => p.keys.forEach((k, i) => { p.rowNodes.get(k)?.style.setProperty('order', i); if (cfg.pair) p.rowNodes.get(k)?.classList.toggle('is-first', !i); });
+    if (cfg.pair) travel(p.keys.map((k) => p.rowNodes.get(k)).filter(Boolean), place);
+    else place();
   }
   for (const key of p.keys) {
     const [a, b] = rowsAt(p, key);
     if (cfg.type === 'instrument' && !a?.f) continue;
-    if (a && b && cfg.pair_names) {
+    if (cfg.pair) {
+      if (p.rowNodes.has(key)) drawPair(p, key, p.rowNodes.get(key));
+    } else if (a && b && cfg.pair_names) {
       const pair = [a.frac, b.frac].filter(has);
       markRow(p, key, { frac: a.frac, x2: b.frac, lo: Math.min(...pair), hi: Math.max(...pair), text: `${a.text} and ${b.text} ${a.unit || ''}`.trim() });
     } else if (a && cfg.fit === 'data' && cfg.off_ruler?.includes(key)) markRow(p, key, { off: true, text: `${a.text} (off this ruler) ${a.unit || ''}`.trim() });
@@ -868,7 +932,7 @@ function drawRulers(p) {
     node?.classList.toggle('is-ghost', !a); // this stop does not count the row: it keeps its place, with no mark and the words
     node?.classList.toggle('is-yard', !!cfg.yard?.includes(key));
     if (cfg.type === 'meter') meterParts(p, node, a);
-    startMark(p, node, a && !b && !cfg.off_ruler?.includes(key) ? a : null);
+    startMark(p, node, a && !b && !cfg.pair && !cfg.off_ruler?.includes(key) ? a : null);
   }
   p.plot.classList.toggle('has-yard', !!cfg.yard?.length);
   for (const m of cfg.marks || []) {
@@ -883,11 +947,15 @@ function drawRulers(p) {
   }
 }
 // A meter row's parts on its one fixed scale (build_plates.py meter_parts is the twin): stacked from zero in their order, and a part this stop does not count
-// left as a dashed ghost, so the needle, at the counted total, moves while the axis holds (DIRECTION-R2 3.7, item 4). A row past the scale keeps its hatched bar.
+// left as a dashed ghost, so the needle, at the counted total, moves while the axis holds (DIRECTION-R2 3.7, item 4). A row past the scale keeps its hatched bar,
+// or, with parts, draws them to the end of the scale chosen; a spread that runs on past it loses its end cap.
 function meterParts(p, node, r) {
   const box = node?.querySelector('.meter-parts');
-  if (!box || !r || r.off_scale) return;
+  if (!box || !r) return;
   const [lo, hi] = axisOf(p, r).domain; // the row's group keeps its own scale, as meter_parts draws it
+  node.classList.toggle('is-off', !!r.off_scale && (!p.data.plot.scales || r.value > hi));
+  node.classList.toggle('is-over', !blank(r.low) && !blank(r.high) && r.high > hi);
+  if (r.off_scale && !r.segments) return;
   const stop = p.state[p.data.by];
   let at = 0;
   [...box.children].forEach((part, i) => {
@@ -897,6 +965,7 @@ function meterParts(p, node, r) {
     part.style.setProperty('--a', a.toFixed(4));
     part.style.setProperty('--w', Math.max(0, Math.min(1 - a, (s.value || 0) / (hi - lo))).toFixed(4));
     part.classList.toggle('is-ghost', !!s.at && !s.at.includes(stop));
+    part.hidden = a >= 1;
     at += s.value || 0;
   });
 }
@@ -1249,12 +1318,14 @@ function wirePlot(p) {
     document.getElementById(plot.getAttribute('aria-activedescendant'))?.scrollIntoView?.({ block: 'nearest' }); // focus stays on the plot, so nothing else brings the row into view
   });
   // A pointer's hover outlines a row and changes nothing else (site.css; CD 1, explorer-03), so the readout and the actions never move under it. A sideways touch
-  // drag previews the rows it crosses, through elementFromPoint, and commits where it lifts.
+  // drag previews the rows it crosses, through elementFromPoint, and commits where it lifts. A plate with plot.preview does the same under a pointer (R4): its
+  // window is short, and the selection comes back as the pointer leaves.
   let last = null;
   on(plot, 'pointermove', (e) => {
-    if (e.pointerType !== 'touch') return;
+    if (e.pointerType !== 'touch' && !p.data.plot.preview) return;
     if (!last) {
       requestAnimationFrame(() => {
+        if (!last) return; // the pointer has left
         const row = document.elementFromPoint(last.clientX, last.clientY)?.closest('[data-row]:not(.is-ghost)');
         last = null;
         if (row && plot.contains(row) && row.dataset.row !== p.shown) preview(p, row.dataset.row);
@@ -1263,6 +1334,7 @@ function wirePlot(p) {
     last = e;
   });
   on(plot, 'pointerleave', (e) => {
+    last = null;
     if (p.shown !== p.selected) (e.pointerType === 'touch' ? select(p, p.shown) : preview(p, p.selected));
   });
   new ResizeObserver(() => {

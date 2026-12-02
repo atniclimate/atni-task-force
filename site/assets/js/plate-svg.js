@@ -31,8 +31,8 @@ function frame(plot, minH = 0) {
   if (H > plot.clientHeight) plot.style.minHeight = `${H}px`; // a drawing that needs more than the plate gives grows the plot, in the page's scroll
   return { g: svg, W, H };
 }
-// inside: in a small multiple the 0 at the foot of the y axis would meet the first year's label, so it stands inside the plot, on its baseline (ai-06).
-function axes(f, x, y, yTicks, xs, inside = false) {
+// small: in a small multiple the 0 at the foot of the y axis stands on its baseline, beside the axis, clear of the first year's label under it (ai-06, C1).
+function axes(f, x, y, yTicks, xs, small = false) {
   const g = add(f.g, 'g', { 'aria-hidden': 'true' });
   const top = Math.max(...yTicks.map(Math.abs));
   const foot = Math.min(...yTicks);
@@ -45,8 +45,8 @@ function axes(f, x, y, yTicks, xs, inside = false) {
     const close = kept.length && Math.abs(y(t) - y(kept.at(-1)[0])) < gap;
     if (close && (t !== order.at(-1) || kept.length === 1)) continue;
     if (close) kept.pop()[1].remove(); // the top label stands; the one under it gives way
-    const zero = inside && t === 0 && t === foot;
-    const label = add(g, 'text', { class: 'm-tick', x: zero ? f.x0 + 4 : f.x0 - 8, y: y(t), dy: zero ? '-.4em' : '.32em', 'text-anchor': zero ? 'start' : 'end', text: fmt(t, top) });
+    const zero = small && t === 0 && t === foot;
+    const label = add(g, 'text', { class: 'm-tick', x: f.x0 - 8, y: y(t), dy: zero ? '.1em' : '.32em', 'text-anchor': 'end', text: fmt(t, top) });
     kept.push([t, label]);
     gap = gap || 1.6 * (parseFloat(getComputedStyle(label).fontSize) || 16);
   }
@@ -102,7 +102,7 @@ function chart(f, rows, cfg, withLabels) {
   const column = cfg.endLabels || !cfg.panels ? [...wanted].sort((a, b) => y(last(a).value) - y(last(b).value)) : [];
   const tag = (n, more, attrs) => add(f.g, 'text', { class: `m-label${n === lead ? ' is-lead' : ''}${more}`, 'aria-hidden': 'true', text: n, ...attrs }); // the Reading says the same
   const heights = spread(column.map((n) => y(last(n).value)), cfg.panels ? 16 : 18, f.y1, f.y0);
-  const size = markSize();
+  const size = cfg.panels ? 12 : markSize(); // a small multiple's mark must not cover the lines it marks
   column.forEach((n, i) => tag(n, cfg.panels && n !== lead ? ' m-end' : '', { x: cfg.panels ? f.x1 + 8 : x(last(n).x) + size / 2 + 4, y: heights[i], dy: '.32em' }));
   const placed = [];
   for (const n of wanted.filter((m) => !column.includes(m)).sort((a, b) => (b === lead) - (a === lead))) {
@@ -122,9 +122,9 @@ function chart(f, rows, cfg, withLabels) {
     const band = add(f.g, 'g', { 'data-row': key, 'data-nx': px[i].toFixed(1) }); // plate.js gives it its role and names it with the Reading
     if (point) add(band, 'rect', { class: 'm-hit', x: px[i] - 22, y: y(at[0].value ?? at[0].high) - 22, width: 44, height: 44 });
     else add(band, 'rect', { class: 'm-hit', x: left, y: f.y1, width: right - left, height: f.y0 - f.y1 });
-    for (const r of at.filter((a) => !blank(a.value))) {
+    for (const r of at.filter((a) => !blank(a.value)).sort((a, b) => (a.series === lead) - (b.series === lead))) { // the chosen mark last, over the others
       const solo = cfg.dots || points(r.series).length === 1 ? ' is-solo' : '';
-      const s = !lead || r.series === lead || solo ? size : 8; // with a series selected the others stay at the unit, or seven squares stack and hide the lines they mark
+      const s = !lead || r.series === lead || (solo && !cfg.panels) ? size : 8; // with a series selected the others stay at the unit, or seven squares stack and hide the lines they mark
       add(band, 'rect', { class: `m-dot${solo}${r.hollow ? ' is-hollow' : ''}${r.series === lead ? ' is-lead' : ''}`, x: px[i] - s / 2, y: y(r.value) - s / 2, width: s, height: s });
     }
   });
@@ -143,7 +143,9 @@ function multiples(plot, rows, cfg) {
   const gap = 24;
   let cols = 1;
   let best = 0;
+  const longest = Math.max(...panels.map((p) => (p.title || p.label || '').length)) * 7.5; // a title is never cut (C2): a narrow plot stacks its panels
   for (let c = 1; c <= panels.length; c++) { // the grid with the most room per panel
+    if (c > 1 && (plot.clientWidth + gap) / c - gap < longest) break;
     const room = Math.min((plot.clientWidth + gap) / c - gap, ((plot.clientHeight + gap) / Math.ceil(panels.length / c) - gap) * 1.6);
     if (room > best) [cols, best] = [c, room];
   }
