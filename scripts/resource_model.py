@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 HOURS = 8760.0
+WEEK_HOURS = 168.0
 B2_PERIODS = HOURS / 720  # B2 lists dollars per TB per 30 days, and the model's year is 8,760 hours: 365/30 of those periods, not 12
 TYPED_MOST = 1e9  # the largest count or figure a page field or a scenario file takes, so no figure can overflow
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,13 +129,50 @@ def chat_wh(p):
     return p["e_prompt"] if p["chat_kind"] == "short_text" else p["chat_kind_wh"]
 
 
+def company_hour_wh(p):
+    """All of one company's electricity per daily person, spread over the minutes a person spends in one app. Every product the company runs is inside it, so it is a
+    reading on another boundary: it stands beside the short-video row, and is the row's own figure only when the reader chooses that boundary."""
+    return p["company_wh_person_day"] / (p["short_minutes_day"] / 60)
+
+
+def short_bytes_wh(p):
+    """An hour of short video in the data center, counted by the bytes served: the same-hour comparison's own formula."""
+    return min(p["short_gb"] * p["i_dc"], p["short_ceiling"])
+
+
+def short_dc_wh(p):
+    return company_hour_wh(p) if p["short_dc"] == "company_wide" else short_bytes_wh(p)
+
+
+def image_wh(p):
+    """One image in the data center: the open 2B model's figure, with its spread, or another measured model's GPU energy with the same stated overhead."""
+    return p["image_wh"] if p["image_class"] == "open_2b" else p["image_class_gpu_wh"] * p["image_overhead"]
+
+
+def stor_profile(p):
+    """PUE and on-site water of the building that holds stored data: the model's hyperscale profile, or one operator's own report. The grid stays the reader's choice."""
+    return (p["pue_hyper"], p["wue_site"]) if p["stor_building"] == "typical" else (p["stor_pue"], p["stor_wue"])
+
+
+def stor_wh_gb_week(p):
+    """One gigabyte held for a week: drives only, at the redundancy chosen, in the building chosen."""
+    return p["stor_wh_tb_h"] / 1000 * WEEK_HOURS * p["stor_copies"] * stor_profile(p)[0]
+
+
+def plan_usd_month(p, gb):
+    """What one person pays a month to hold gb gigabytes: the list price of the smallest listed plan that holds them, the free tier among them. None when no listed plan does."""
+    for size, usd in p["plan_tiers"]:
+        if gb <= size:
+            return usd
+    return None
+
+
 def same_hour(p):
     """The same-hour comparison: one hour on one device, by layer, in the comparison model's shape."""
     device = p["device"]
     i_net, kb = net_intensity(p), p["kb_prompt"]
     gb = {"chat": p["prompts_per_hour"] * kb / 1e6, "video": p["gb_" + device], "short": p["short_gb"]}
-    dc = {"chat": p["prompts_per_hour"] * chat_wh(p), "video": gb["video"] * p["i_dc"],
-          "short": min(p["short_gb"] * p["i_dc"], p["short_ceiling"])}
+    dc = {"chat": p["prompts_per_hour"] * chat_wh(p), "video": gb["video"] * p["i_dc"], "short": short_dc_wh(p)}
     out = {}
     for row in ("chat", "video", "short"):
         network, router = gb[row] * i_net, router_wh(p, gb[row])
@@ -173,7 +211,7 @@ def catalog(p, sh, dc, net, home):
         "coding_session": four([dc(p["coding_turns"] * turn_wh)], p["coding_turns"] * turn_usd),
         "coding_hour": four([dc(p["turns_per_hour"] * mean_turn_wh), net(code_gb * i_net), home(code_router),
                              home(device)], p["turns_per_hour"] * mean_turn_usd),
-        "image": four([dc(p["image_wh"])], p["p_image"]),
+        "image": four([dc(image_wh(p))], p["p_image"]),
         "clip": four([dc(p["clip_wh"])], p["clip_seconds"] * p["p_clip_s"]),
         "search_ai": four([dc(p["search_base_wh"] + p["e_prompt"])], p["p_search"] + prompt_usd),
         "short_hour": hour_row("short", p["rev_meta"]),
@@ -194,6 +232,9 @@ def catalog(p, sh, dc, net, home):
     rows["video_hour"]["youtube_ads_usd"] = p["rev_youtube"]
     rows["video_hour"]["paid_plan_usd"] = p["paid_video_month"] / p["video_hours_month"]
     rows["search_ai"]["search_revenue_usd"] = p["rev_search"]
+    # readings beside the image row, each on another boundary or another set of models; none is the row's figure
+    rows["image"]["readings"] = {"gpu_only_wh": p["image_gpu_wh"], "models_2023_mean_wh": p["image_2023_mean_wh"], "models_2023_worst_wh": p["image_2023_worst_wh"],
+                                 "model_20b_gpu_high_wh": p["image_20b_gpu_high_wh"]}
     rows["chat_prompt"]["per_m_output"] = {"wh": chat_wh(p) / p["tok_out_short"] * 1e6,
                                            "usd": prompt_usd / p["tok_out_short"] * 1e6}
     rows["coding_session"]["per_m_output"] = {"wh": turn_wh / p["coding_out"] * 1e6, "usd": turn_usd / p["coding_out"] * 1e6}
@@ -211,8 +252,9 @@ def hour_baseline(p, cat, dc, net, home, c):
         return out
 
     search_gb = p["searches_per_hour"] * p["kb_prompt"] / 1e6
+    made = p["images_per_hour"] * p["image_attempts"]  # the reader's rate counts images kept; each one kept takes this many made
     return {
-        "image": row(p["images_per_hour"] * cat["image"]["wh"], p["images_per_hour"] * cat["image"]["usd"]),
+        "image": row(made * cat["image"]["wh"], made * cat["image"]["usd"]),
         "clip": row(p["clips_per_hour"] * cat["clip"]["wh"], p["clips_per_hour"] * cat["clip"]["usd"]),
         "search": row(p["searches_per_hour"] * cat["search_ai"]["wh"], p["searches_per_hour"] * cat["search_ai"]["usd"], search_gb),
         "office": row(cat["seat_month"]["wh"] / p["seat_hours_month"], p["seat_usd"] / p["seat_hours_month"]),
@@ -635,11 +677,78 @@ def top_down(p, cat, sh):
         out[key] = {"revenue_reading_wh": revenue_wh, "over_model": revenue_wh / model_wh,
                     "spend_reading_g": spend_g, "spend_over_model": spend_g / model_g}
     chat_kilotokens = (p["tok_in_short"] + p["tok_out_short"]) / 1000
-    per_hour = p["meta_wh_person_day"] / (p["short_minutes_day"] / 60)
+    per_hour = company_hour_wh(p)  # the one company-wide reading, at the newest year the record holds; the page draws it beside the short-video row
     out["google_ceiling"] = {"wh": chat_kilotokens * p["google_wh_per_1k"],
                              "over_prompt": chat_kilotokens * p["google_wh_per_1k"] / p["e_prompt"]}
     out["meta_ceiling"] = {"wh_per_hour": per_hour, "over_short_data_center": per_hour / sh["short"]["data_center"]}
     return out
+
+
+def other_boundary(p, sh):
+    """Readings on another boundary, each beside the data center term of the row it belongs to: what one company's whole electricity comes to for the same unit.
+    Every product that company runs is inside the reading, so the page draws it as a hollow bracket and nothing here adds it to a row or takes it from one."""
+    return {
+        "short_hour": {"row_wh": sh["short"]["data_center"], "bytes_wh": short_bytes_wh(p), "company_wh": company_hour_wh(p)},
+        "video_hour": {"row_wh": sh["video"]["data_center"], "company_wh": p["netflix_dc_wh_hour"]},
+        "stored_gb_week": {"row_wh": stor_wh_gb_week(p), "company_wh": p["stor_company_wh_tb_h"] / 1000 * WEEK_HOURS, "study_wh": p["stor_study_wh_tb_h"] / 1000 * WEEK_HOURS},
+    }
+
+
+def scale_total(e_unit, f_user=None, n_active=None, volume=None):
+    """E_total = E_unit x F_user x N_active: the energy of one unit, times the units one user makes in a year, times the users. Where a company reports a total volume,
+    the volume stands in for the last two. None when the record holds no count, so a row with no published count prints none."""
+    units = volume if volume is not None else None if f_user is None or n_active is None else f_user * n_active
+    return None if units is None else e_unit * units
+
+
+def at_scale(p, cat, sh):
+    """Each kind of work at three sizes: one unit, one user of the named service for a year at its published average, and everyone who uses that service for a year.
+    Energy only: the users sit on many grids and basins, so no carbon and no water is computed here. A count-scaled row uses the mean-class unit, never a median.
+    Each row keeps the energy beyond the wall apart from the reader's side (screen and router, on rows counted by the hour), and a company's reported electricity,
+    where one exists, is a reading on another boundary."""
+    i_net, kb, year = net_intensity(p), p["kb_prompt"] / 1e6, HOURS / WEEK_HOURS
+    prompt = p["e_prompt_mean"] if p["chat_kind"] == "short_text" else p["chat_kind_wh"]
+    hour = lambda row: (sh[row]["activity_added"], sh[row]["data_center"], sh[row]["router"] + sh[row]["device"])  # noqa: E731
+    # Everyone's streaming hours run on every kind of device, so the bytes are the published average hour across devices, not the one device of the settings.
+    # The reader's side has no published mix, so it stays at the device chosen and the row says so.
+    stream = (p["gb_mix"] * (p["i_dc"] + i_net), p["gb_mix"] * p["i_dc"], sh["video"]["router"] + sh["video"]["device"])
+    stored = stor_wh_gb_week(p) * year
+    spec = {  # unit beyond the wall, its data center part, the reader's side per unit, units per user-year, users, volume in a year, a company's electricity in Wh
+        "chat": (prompt + kb * i_net, prompt, None, p["scale_chat_user_day"] * 365, p["scale_chat_users"], p["scale_chat_volume_day"] * 365, None),
+        "coding": (cat["coding_session"]["mean_session_wh"], cat["coding_session"]["mean_session_wh"], None, p["scale_coding_sessions_week"] * year, None, None, None),
+        "images": (cat["image"]["wh"], cat["image"]["wh"], None, None, None, p["scale_images_week"] * year, None),
+        "clips": (cat["clip"]["wh"], cat["clip"]["wh"], None, None, None, None, None),
+        "search_ai": (cat["search_ai"]["wh"] + kb * i_net, cat["search_ai"]["wh"], None, None, None, None, None),
+        "social": (*hour("short"), p["short_minutes_day"] / 60 * 365, p["scale_social_users"], None, p["scale_social_reported_mwh"] * 1e6),
+        "streaming": (*stream, None, p["scale_stream_members"], p["scale_stream_hours_year"], p["scale_stream_reported_mwh"] * 1e6),
+        "stored": (stored, stored, None, None, p["scale_stored_accounts"], p["scale_stored_pb"] * 1e6, p["scale_stored_reported_mwh"] * 1e6),
+    }
+    out = {}
+    for name, (unit, unit_dc, side, per_user, users, volume, reported) in spec.items():
+        if per_user is None and users and volume is not None:  # a company's volume over its own count: this page's division, never the company's figure
+            per_user = volume / users
+        times = lambda e, a, b, v: None if e is None else scale_total(e, a, b, v)  # noqa: E731
+        out[name] = {"unit_wh": unit, "unit_dc_wh": unit_dc, "unit_side_wh": side, "per_user_year": per_user, "users": users, "volume_year": volume,
+                     "person_wh": times(unit, per_user, 1, None), "person_side_wh": times(side, per_user, 1, None),
+                     "world_wh": times(unit, per_user, users, volume), "world_dc_wh": times(unit_dc, per_user, users, volume), "world_side_wh": times(side, per_user, users, volume),
+                     "reported_wh": reported}
+    out["refs"] = {"world_dc_wh": p["scale_world_dc_twh"] * 1e12, "world_ai_wh": p["scale_world_ai_twh"] * 1e12}
+    return out
+
+
+def scale_people(scale, people):
+    """The same rows for a count of people the reader types: each service's published average per user, times that count. A row with no published average has none."""
+    return {name: {k: None if row[k + "_wh"] is None else row[k + "_wh"] * people for k in ("person", "person_side")} for name, row in scale.items() if name != "refs"}
+
+
+def use_preset(doc, base, name):
+    """A Your Use starting point built from the record: each field is an input times a factor, or one input over another, at two significant figures; a field with no
+    published average starts at zero and says why."""
+    spec = doc["use_presets"][name]
+    fields = {}
+    for field, f in spec["fields"].items():
+        fields[field] = sig(base[f["input"]] / base[f["over"]] if "over" in f else base[f["input"]] * f["times"], 2)
+    return fields
 
 
 def compute(p):
@@ -669,6 +778,8 @@ def compute(p):
         "topdown": top_down(p, cat, sh),
         "upkeep": upkeep(p),
         "field": field_lines(p, cat, arch),
+        "boundary": other_boundary(p, sh),
+        "scale": at_scale(p, cat, sh),
     }
 
 
@@ -683,10 +794,15 @@ def resolve(doc, cm):
             node = node[part]
         value = node[spec.get("field", "value")]
         spread = "field" not in spec  # a mean read from the comparison model carries no spread of its own
-        inputs[key] = {"central": value, "low": value if not spread or node.get("low") is None else node["low"],
-                       "high": value if not spread or node.get("high") is None else node["high"], "unit": node["unit"],
-                       "kind": spec["kind"], "status": "same-hour input", "claims": node["claims"],
-                       "note": node.get("basis", ""), "segment": node.get("segment", spec.get("segment", ""))}
+        low = value if not spread or node.get("low") is None else node["low"]
+        high = value if not spread or node.get("high") is None else node["high"]
+        # Spread hygiene (RESOURCE-MODEL.md section 12): an end that is another boundary, an allocation convention, or a retired figure leaves this model's spread.
+        # The central figure is still the comparison model's, and its own ends stay here so the same-hour rows can be checked against it.
+        own = spec.get("spread", {})
+        inputs[key] = {"central": value, "low": own.get("low", low), "high": own.get("high", high), "unit": node["unit"],
+                       "kind": spec["kind"], "status": "same-hour input", "claims": own.get("claims", node["claims"]),
+                       "note": own.get("note", node.get("basis", "")), "segment": node.get("segment", spec.get("segment", "")),
+                       "comparison_low": low, "comparison_high": high, **({"left": own["left"]} if own.get("left") else {})}
     inputs.update(doc["params"])
     base = {k: v["central"] for k, v in inputs.items()}
     base.update(doc["scenario"])
@@ -1122,6 +1238,8 @@ def backtest_model(fig, p, tree):
         return token_run(p, fig["tokens"] / fig["prompts"], fig["cached_share"], fig["output_share"])[0]
     if kind == "coding_hour_usd":
         return tree["catalog"]["coding_hour"]["usd"]
+    if kind == "scale_row":  # a scale aggregate beside a company's own total, on another boundary: printed, and it sets no coefficient
+        return tree["scale"][fig["row"]][fig["field"]] * fig["scale"]
     raise ValueError(kind)
 
 
@@ -1132,11 +1250,14 @@ def backtest(figures, p, tree):
         ratio = model / f["published"]
         rows.append({"id": f["id"], "label": f["label"], "unit": f["unit"], "published": f["published"], "model": model,
                      "ratio": ratio, "factor": max(ratio, 1 / ratio), "within_2x": 0.5 <= ratio <= 2.0,
-                     "independent": f["independent"], "known_miss": f.get("known_miss", ""), "note": f["note"]})
+                     "independent": f["independent"], "known_miss": f.get("known_miss", ""), "note": f["note"],
+                     **({"other_boundary": True} if f.get("other_boundary") else {})})
     return rows
 
 
 def backtest_summary(rows):
+    rows = [r for r in rows if not r.get("other_boundary")]  # a reading on another boundary prints beside the table and is counted in no summary
+
     def stats(sub):
         factors = [r["factor"] for r in sub]
         return {"n": len(sub), "median_factor": statistics.median(factors), "within_2x": sum(r["within_2x"] for r in sub),
@@ -1248,23 +1369,29 @@ def build(doc, cm):
     cat_keys = [k for k in rows if k.startswith("catalog.")]
     cat_names = [k.split(".")[1] for k in cat_keys]
 
-    # the same-hour rows must reproduce the comparison model at default, low, and high
+    # The same-hour rows must reproduce the comparison model at its default and at every variant, and at its own low and high ends. This model's low and high are
+    # those ends less the ones spread hygiene took out (an end on another boundary), so they are computed apart and are what the file prints as low and high.
     sh_keys = list(doc["same_hour_refs"])
-    all_low = {**base, **{k: inputs[k]["low"] for k in sh_keys}}
-    all_high = {**base, **{k: inputs[k]["high"] for k in sh_keys}}
+    at_ends = lambda end: same_hour({**base, **{k: inputs[k][end] for k in sh_keys}})  # noqa: E731
     variants = dict(doc["same_hour_variants"])
-    sh_out = {"default": same_hour(base), "low": same_hour(all_low), "high": same_hour(all_high)}
+    reproduced = {"default": same_hour(base), "low": at_ends("comparison_low"), "high": at_ends("comparison_high")}
     for name, change in variants.items():
         overrides = {}
         for selector, option in change.items():
             overrides.update(selectors[selector]["options"][option])
-        sh_out[name] = same_hour({**base, **overrides})
+        reproduced[name] = same_hour({**base, **overrides})
     target = cm["computed_defaults"]["same_hour"]
     for name in target:
         for row in target[name]:
             for field, value in target[name][row].items():
-                if abs(sh_out[name][row][field] - value) > 1e-6:
-                    raise AssertionError("same-hour drift at %s %s %s: %r against %r" % (name, row, field, sh_out[name][row][field], value))
+                if abs(reproduced[name][row][field] - value) > 1e-6:
+                    raise AssertionError("same-hour drift at %s %s %s: %r against %r" % (name, row, field, reproduced[name][row][field], value))
+    sh_out = {**reproduced, "low": at_ends("low"), "high": at_ends("high")}
+    for end, inside in (("low", lambda mine, theirs: mine >= theirs - 1e-9), ("high", lambda mine, theirs: mine <= theirs + 1e-9)):
+        for row in sh_out[end]:
+            for field, value in sh_out[end][row].items():
+                if not inside(value, reproduced[end][row][field]):
+                    raise AssertionError("this model's %s end at %s %s lies outside the comparison model's: %r against %r" % (end, row, field, value, reproduced[end][row][field]))
 
     paybacks = ["arch.%s.payback.%s" % (letter, k) for letter, a in tree["arch"].items() for k in a.get("payback", {})]
     reads = trace(inputs, selectors, base, central, runs, [k for k in central if k.startswith("arch.") and ".readings." in k] + paybacks)
@@ -1329,6 +1456,20 @@ def build(doc, cm):
     stable = stability(doc["comparisons"], inputs, selectors, base, central, oat, runs)
     cross_spread = crossover_spread(tree, oat, runs)
 
+    def numbers(path, node):
+        """A node of the tree as value, low, and high per figure. A figure the record cannot give stays None, so the page prints none."""
+        return {k: None if v is None else measure_block(path, k, central, ranges) for k, v in node.items()}
+
+    scale_rows = {}
+    for name, meta in doc["scale"]["rows"].items():
+        scale_rows[name] = dict(meta, key="scale." + name, factor_claims={k: inputs[v]["claims"] for k, v in meta["factor_inputs"].items()}, **numbers("scale." + name, tree["scale"][name]))
+    scale_out = dict(doc["scale"], rows=scale_rows,
+                     references={name: dict(ref, claims=inputs[ref["input"]]["claims"], **measure_block("scale.refs", name + "_wh", central, ranges)) for name, ref in doc["scale"]["references"].items()})
+    other = doc["other_boundary_labels"]
+    boundary_out = {"head": other["head"], "words": other["words"],
+                    "rows": {name: dict(numbers("boundary." + name, node), labels=other["rows"][name]) for name, node in tree["boundary"].items()}}
+    presets = {name: dict(spec, values=use_preset(doc, base, name)) for name, spec in doc["use_presets"].items()}
+
     arch_paths = ["arch.%s.%s" % (l, n) for l, s in doc["architectures"].items() for n in s["options"]]
     # comparison E mixes one-time rows with year rows, so it sits out of the ranking across all rows
     ranked_paths = ["arch.%s.%s" % (l, n) for l, s in doc["architectures"].items() if s.get("in_driver_ranking", True) for n in s["options"]]
@@ -1361,6 +1502,9 @@ def build(doc, cm):
         "upkeep": tree["upkeep"], "field_lines": tree["field"], "scenario_labels": doc["scenario_labels"],
         "typed_limits": {"most": TYPED_MOST, "exit_tb": exit_tb_limit(base)},
         "custody": custody_block(doc, tree), "measured": doc["measured"],
+        "scale": scale_out, "other_boundary": boundary_out, "use_presets": presets, "storage_presets": doc["storage_presets"],
+        "spread_hygiene": dict(doc["spread_hygiene"], left={k: v["left"] for k, v in inputs.items() if v.get("left")}),
+        "catalog_reading_labels": {k: doc["reading_labels"][k] for k in tree["catalog"]["image"]["readings"]},
         "computed_defaults": {
             "settings": {name: sel["default"] for name, sel in selectors.items()},
             "same_hour": sh_out,
@@ -1380,11 +1524,12 @@ def build(doc, cm):
 
 def _inputs_out(inputs):
     return {k: {"value": v["central"], "low": v["low"], "high": v["high"], "unit": v["unit"], "basis": v["kind"], "status": v["status"],
-                "claims": v["claims"], "segment": v.get("segment", ""), "note": v.get("note", "")} for k, v in inputs.items()}
+                "claims": v["claims"], "segment": v.get("segment", ""), "note": v.get("note", ""), **({"left": v["left"]} if v.get("left") else {})} for k, v in inputs.items()}
 
 
 def _selectors_out(selectors):
-    return {k: {"default": s["default"], "options": s["options"], "label": s["label"], "why": s.get("why", ""), **({"claims": s["claims"]} if s.get("claims") else {})} for k, s in selectors.items()}
+    return {k: {"default": s["default"], "options": s["options"], "label": s["label"], "why": s.get("why", ""), **({"claims": s["claims"]} if s.get("claims") else {}),
+                **({"option_claims": s["option_claims"]} if s.get("option_claims") else {})} for k, s in selectors.items()}
 
 
 # ---------------------------------------------------------------- the custody setting
@@ -1678,7 +1823,6 @@ def self_test():
 
 PUBLIC = ROOT / "site" / "data"
 ORACLE = ROOT / "work" / "site-refresh" / "tmp" / "explorer-oracle.json"
-WEEK_HOURS = 168.0
 CLAIM_ID = r"\b[a-z]{2,3}-\d{3}\b"  # validate_public.CLAIM_ID's pattern, held equal by tests/test_gates.py; this file stays standard library only
 # Words addressed to the builders of the page, and the facility the owner has not yet worded, stay out of the public file.
 PUBLIC_WORDS = (
@@ -1779,7 +1923,8 @@ def your_use(p, f):
     """Your Use, written apart from the page's code so it can check it: each row holds only the terms it owns, so time is counted once."""
     seats = f["seats"] if f["mode"] == "office" else 1
     i_net = net_intensity(p)
-    gens = {"dc": (p["grid_dc"], p["wue_site"], gen_water(p, p["gen_dc"])), "net": (p["grid_dc"], 0.0, gen_water(p, p["gen_dc"])), "home": (p["grid_home"], 0.0, gen_water(p, p["gen_home"]))}
+    gens = {"dc": (p["grid_dc"], p["wue_site"], gen_water(p, p["gen_dc"])), "net": (p["grid_dc"], 0.0, gen_water(p, p["gen_dc"])), "home": (p["grid_home"], 0.0, gen_water(p, p["gen_home"])),
+            "store": (p["grid_dc"], stor_profile(p)[1], gen_water(p, p["gen_dc"]))}  # stored data sits in the building chosen, on the reader's own choice of grid
 
     def part(wh, where):
         grid, site, gen = gens[where]
@@ -1794,21 +1939,35 @@ def your_use(p, f):
     mean_usd = tokens_usd(p["coding_fresh_mean"], p["coding_out_mean"], p["coding_cached_mean"], p["p_in"], p["p_out"], p["p_cache"])
     kb, week = p["kb_prompt"] / 1e6, WEEK_HOURS * 12 / HOURS
     gb_video = p["gb_" + p["device"]]
+    made = f["images"] * p["image_attempts"]  # the field counts images kept
+    # A person pays a plan's list price for the smallest plan that holds the data, so the price is not a rate per gigabyte; an office pays an object store's list per gigabyte.
+    plan = plan_usd_month(p, f["gb"])
+    gb_usd = seats * f["gb"] * p["p_s3"] * week if f["mode"] == "office" else None if plan is None else plan * week
     rows = {
         "screen": {"dev": part(f["screen"] * p["dev_" + p["device"]], "home"),
                    "rou": part(f["screen"] * router_wh(p, 0.0) if p["router_allocation"] == "by_time" else 0.0, "home")},
+        # Hours on a television or a laptop are their own hours, beside the screen hours above, so time is still counted once. A television hour is an hour of
+        # streaming at a television's data rate; a laptop hour is the screen and the router alone.
+        "tv": {"dev": part(f["tv"] * p["dev_tv"], "home"), "rou": part(f["tv"] * router_wh(p, p["gb_tv"]), "home"), "net": part(f["tv"] * p["gb_tv"] * i_net, "net"),
+               "dc": part(f["tv"] * p["gb_tv"] * p["i_dc"], "dc"), "usd": seats * f["tv"] * p["rev_netflix"]},
+        "laptop": {"dev": part(f["laptop"] * p["dev_laptop"], "home"), "rou": part(f["laptop"] * router_wh(p, 0.0), "home")},
         "chat": row(f["chat"] * chat_wh(p), f["chat"] * kb, f["chat"] * prompt_usd),
         "coding": row(f["coding"] * p["turns_per_hour"] * mean_wh, f["coding"] * p["coding_gb_per_hour"], f["coding"] * p["turns_per_hour"] * mean_usd),
-        "images": row(f["images"] * p["image_wh"], 0.0, f["images"] * p["p_image"]),
+        "images": row(made * image_wh(p), 0.0, made * p["p_image"]),
         "clips": row(f["clips"] * p["clip_wh"], 0.0, f["clips"] * p["clip_seconds"] * p["p_clip_s"]),
         "searches": row(f["searches"] * (p["search_base_wh"] + p["e_prompt"]), f["searches"] * kb, f["searches"] * (p["p_search"] + prompt_usd)),
-        "social": row(f["social"] * min(p["short_gb"] * p["i_dc"], p["short_ceiling"]), f["social"] * p["short_gb"], f["social"] * p["rev_meta"]),
+        "social": row(f["social"] * short_dc_wh(p), f["social"] * p["short_gb"], f["social"] * p["rev_meta"]),
         "streaming": row(f["streaming"] * gb_video * p["i_dc"], f["streaming"] * gb_video, f["streaming"] * p["rev_netflix"]),
-        "gb": {"dc": part(f["gb"] / 1000 * p["stor_wh_tb_h"] * WEEK_HOURS * p["replicas"] * p["pue_hyper"], "dc"), "usd": seats * f["gb"] * p["p_s3"] * week},
+        "gb": {"dc": part(f["gb"] * stor_wh_gb_week(p), "store"), "usd": gb_usd},
     }
     if f["mode"] == "office":
         rows["seat"] = {"dc": part(p["seat_kwh_yr"] * 1000 / 12 * week, "dc"), "usd": seats * p["seat_usd"] * week}
     return rows
+
+
+# The settings and Your Use fields added on 12/02/2026. The oracle draws them from a stream of their own, so every older case keeps the settings and fields it had.
+SCALE_SELECTORS = ("image_model", "image_attempts", "short_dc", "storage_building", "storage_redundancy", "storage_plan")
+SCALE_FIELDS = {"tv": (0, 2, 10), "laptop": (0, 5, 30)}
 
 
 def write_oracle(doc, cm, path=ORACLE, cases=300, seed=20261104):
@@ -1818,7 +1977,8 @@ def write_oracle(doc, cm, path=ORACLE, cases=300, seed=20261104):
     inputs, selectors, base = resolve(doc, cm)
     rng = random.Random(seed)
     rule_rng = random.Random(seed + 1)  # its own stream, so every older case keeps the settings and fields it had
-    kept = re.compile(r"^(catalog|hour|where|arch|lever)\.[^ ]*\.(wh|usd|g|ml|ml_by_place\.\w+)$")
+    scale_rng = random.Random(seed + 2)  # and one for the settings and fields of 12/02/2026 (SCALE_SELECTORS, SCALE_FIELDS), for the same reason
+    kept = re.compile(r"^((catalog|hour|where|arch|lever)\.[^ ]*\.(wh|usd|g|ml|ml_by_place\.\w+)|(scale|boundary)\.[^ ]*_wh)$")
     near = lambda v: None if v is None else float("%.12g" % v)
 
     def near_all(node):
@@ -1832,13 +1992,17 @@ def write_oracle(doc, cm, path=ORACLE, cases=300, seed=20261104):
                "social": (0, 1, 12), "streaming": (0, 1, 20), "gb": (0, 15, 100, 2000)}
     out = []
     for i in range(cases):
-        settings = {n: s["default"] if i == 0 else rng.choice(sorted(s["options"])) for n, s in selectors.items()}
+        settings = {n: s["default"] if i == 0 else rng.choice(sorted(s["options"])) for n, s in selectors.items() if n not in SCALE_SELECTORS}
+        settings.update({n: selectors[n]["default"] if i == 0 else scale_rng.choice(sorted(selectors[n]["options"])) for n in SCALE_SELECTORS})
         fields = {k: 1 if i == 0 and k in ("coding", "social", "streaming") else v[0] for k, v in choices.items()}
         if i == 0:
             fields.update(screen=7, chat=10, images=10, clips=2, searches=10, gb=0, mode="person", seats=1)
         else:
             fields = {k: rng.choice(v) for k, v in choices.items()}
             fields.update(mode=rng.choice(("person", "office")), seats=rng.choice((1, 5, 50, 300)))
+        fields.update({k: 0 if i == 0 else scale_rng.choice(v) for k, v in SCALE_FIELDS.items()})
+        if i and scale_rng.random() < 0.5:  # half the cases hold a size some listed plan may not hold, or a preset's own size
+            fields["gb"] = scale_rng.choice((3, 15, 60, 200, 2000, 9000))
         p = dict(base)
         for n, o in settings.items():
             p.update(selectors[n]["options"][o])
@@ -1875,6 +2039,12 @@ def write_oracle(doc, cm, path=ORACLE, cases=300, seed=20261104):
                             "ranges": {k: [near(a), near(b)] for k, (a, b) in input_extremes(ins, q, central, one_at_a_time(ins, q)).items()}, "field": near_all(after_tree["field"])})
     refused = ({"node_w": -1}, {"node_w": "many"}, {"node_w": True}, {"u_room": 0}, {"pue_room": 0.5}, {"a_idle": 1.5}, {"p_in": 3}, {"node_w": "1_0"})
     extra = {"measured_cases": typed_cases, "measured_refused": list(refused), "typed_limits": {"most": TYPED_MOST, "exit_tb": exit_tb_limit(base)}}
+    # A count of people the reader types, and the plan a size falls in, at the default settings; and each Your Use starting point built from the record.
+    default_tree = compute(base)
+    extra["scale_people"] = [{"people": n, "rows": near_all(scale_people(default_tree["scale"], n))} for n in (1, 250, 12000, 1e9)]
+    extra["plan_cases"] = [{"plan": name, "gb": gb, "usd_month": plan_usd_month({**base, **setting}, gb)} for name, setting in selectors["storage_plan"]["options"].items()
+                           for gb in (0, 2, 2.5, 15, 15.5, 100, 2000, 2000.5, 12000, 12001)]
+    extra["use_presets"] = {name: use_preset(doc, base, name) for name in doc["use_presets"]}
     if "carbon_damage" in doc:  # part of the removable damage layer
         extra["damage_cases"] = [{"g": g, "family": name, "column": damage_column(doc, g, name)["column"], "head": damage_column(doc, g, name)["head"], **carbon_damage(g, family)}
                                  for name, family in doc["carbon_damage"]["families"].items() for g in (73.0, 306600e6)]

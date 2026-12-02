@@ -103,18 +103,27 @@ def test_extremes_take_an_inverse_input_at_the_right_end(monkeypatch):
 
 @need_files
 def test_same_hour_rows_equal_the_comparison_model(world):  # (1)
+    """At the default and at every variant the rows are the comparison model's. At its low and high ends they are the comparison model's too, once the ends that spread
+    hygiene took out of this model are put back; this model's own ends lie inside those, and they are what its rows print."""
     target = world["cm"]["computed_defaults"]["same_hour"]
     got = world["out"]["computed_defaults"]["same_hour"]
     assert set(target) <= set(got)
+    inputs, base, keys = world["inputs"], world["base"], list(world["doc"]["same_hour_refs"])
+    theirs = {end: rm.same_hour({**base, **{k: inputs[k]["comparison_" + end] for k in keys}}) for end in ("low", "high")}
     for name in target:
         for row in ("chat", "video", "short"):
             for field, value in target[name][row].items():
-                assert got[name][row][field] == pytest.approx(value, abs=1e-9), (name, row, field)
+                mine = theirs[name][row][field] if name in theirs else got[name][row][field]
+                assert mine == pytest.approx(value, abs=1e-9), (name, row, field)
+    for row in ("chat", "video", "short"):
+        for field in target["default"][row]:
+            low, central, high = (got[end][row][field] for end in ("low", "default", "high"))
+            assert target["low"][row][field] - 1e-9 <= low <= central + 1e-9 and central - 1e-9 <= high <= target["high"][row][field] + 1e-9, (row, field)
+    assert got["high"]["video"]["data_center"] < target["high"]["video"]["data_center"] / 10, "the top-down intensity no longer sets the streaming row's high end"
     cat = {r["key"]: r for r in world["out"]["catalog"]}
     for row, key in (("chat", "catalog.chat_hour"), ("video", "catalog.video_hour"), ("short", "catalog.short_hour")):
-        assert cat[key]["energy_wh"]["value"] == pytest.approx(target["default"][row]["total"], rel=1e-4)
-        assert cat[key]["energy_wh"]["low"] == pytest.approx(target["low"][row]["total"], rel=1e-4)
-        assert cat[key]["energy_wh"]["high"] == pytest.approx(target["high"][row]["total"], rel=1e-4)
+        for field, end in (("value", "default"), ("low", "low"), ("high", "high")):
+            assert cat[key]["energy_wh"][field] == pytest.approx(got[end][row]["total"], rel=1e-4), (key, field)
 
 
 def test_the_hour_at_each_stop_is_same_hour_counted_to_it():  # the hour meter's one source (DIRECTION-R2 section 5); the shipped file, so CI runs it too
@@ -169,7 +178,8 @@ def test_every_cited_claim_exists_and_is_usable(world):  # (4)
     for _, node in walk(world["out"]):
         if isinstance(node.get("claims"), list):
             cited.update(node["claims"])
-    text = json.dumps({k: world["out"][k] for k in ("catalog", "architectures", "levers", "qualitative", "places", "custody", "carbon_damage")}, ensure_ascii=False)
+    text = json.dumps({k: world["out"][k] for k in ("catalog", "architectures", "levers", "qualitative", "places", "custody", "carbon_damage", "scale", "other_boundary", "use_presets",
+                                                    "storage_presets", "spread_hygiene", "assumptions")}, ensure_ascii=False)
     cited.update(re.findall(rm.CLAIM_ID, text))
     assert len(cited) > 100
     for c in sorted(cited):
@@ -379,7 +389,8 @@ def test_sensitivity_names_a_driver_for_every_row(world):
         assert measures["wh"], key
     cat = {r["key"]: r for r in out["catalog"]}
     assert cat["catalog.chat_hour"]["moves_most"]["wh"] == "chat_kind"
-    assert cat["catalog.video_delivery"]["moves_most"]["wh"] == "i_dc"
+    # The top-down intensity left the input's spread (12/02/2026) and stands as the setting's third option, so the setting is now what moves the row most.
+    assert cat["catalog.video_delivery"]["moves_most"]["wh"] == "video_dc_intensity"
     assert cat["catalog.seat_month"]["moves_most"]["usd"] == "seat_usd"
 
 
@@ -944,3 +955,201 @@ def test_field_protocol_says_what_it_must():
     assert chr(0x2014) not in text and " -- " not in text
     assert not re.search(r"[A-Za-z]:[/\\][A-Za-z]", text)
     assert not re.search(r"\b(?:tribal|tribes?|indigenous|intertribal)\b", text), "capitalized"
+
+
+# ---------------------------------------------------------------- the scale and boundary revision of 12/02/2026 (docs/RESOURCE-MODEL.md section 15)
+
+def at(world, **settings):
+    """The model's tree with some settings moved, each named by its option."""
+    p = dict(world["base"])
+    for name, option in settings.items():
+        p.update(world["selectors"][name]["options"][option])
+    return p, rm.compute(p)
+
+
+BLANK_USE = dict(screen=0, chat=0, coding=0, images=0, clips=0, searches=0, social=0, streaming=0, gb=0, tv=0, laptop=0, mode="person", seats=1)
+
+
+@need_files
+def test_an_end_on_another_boundary_leaves_the_spread_and_the_central_stays(world):
+    """Spread hygiene (section 12): a top-down allocation, a figure no claim holds, an allowance with no source, a GPU-only figure and another set of models were ends
+    of four spreads. Each is out, named with where it went, and no central figure moved."""
+    inputs, cm = world["inputs"], world["cm"]["inputs"]
+    want = {"i_dc": (0.45, 0.171, 1.15, 55), "net_mobile_avg": (25, 25, 100, 183), "short_gb": (0.39, 0.25, 1.8, 2.0)}
+    for key, (central, low, high, gone) in want.items():
+        spec = inputs[key]
+        assert (spec["central"], spec["low"], spec["high"]) == (central, low, high), key
+        assert [x["value"] for x in spec["left"]] == [gone] and spec["comparison_high"] == gone, key
+        assert all(x["why"] and x["now"] for x in spec["left"]), key
+    assert inputs["i_dc"]["central"] == cm["video_dc_wh_per_gb"]["value"] and inputs["net_fixed_avg"]["high"] == 6.5, "the central is still read, and the fixed network's high stays"
+    assert world["selectors"]["video_dc_intensity"]["options"]["top_down"]["i_dc"] == 55, "the top-down figure is still offered, as a setting"
+    image = world["doc"]["params"]["image_wh"]
+    assert (image["central"], image["low"], image["high"]) == (0.63, 0.63, 1.22) and [x["value"] for x in image["left"]] == [0.32, 1.35]
+    assert world["out"]["spread_hygiene"]["left"].keys() == {"i_dc", "net_mobile_avg", "short_gb", "image_wh"}
+    rows = {r["key"]: r["energy_wh"] for r in world["out"]["catalog"]}
+    assert rows["catalog.video_hour"]["value"] == pytest.approx(14.05) and rows["catalog.short_hour"]["value"] == pytest.approx(12.7995) and rows["catalog.image"]["value"] == 0.63
+    assert rows["catalog.video_hour"]["high"] < 50 and rows["catalog.short_hour"]["high"] < 35, "no whisker rests on the top-down scenario"
+    for key in world["doc"]["spread_hygiene"]["kept_after_review"]:
+        assert key in inputs, key
+
+
+@need_files
+def test_the_image_row_names_its_model_and_other_models_are_a_setting(world):
+    base, tree = at(world)
+    assert tree["catalog"]["image"]["wh"] == 0.63 and "open 2B model" in world["doc"]["rows"]["catalog.image"]["label"]
+    assert rm.compute({**base, "image_wh": 1.0})["catalog"]["image"]["wh"] == 1.0, "the default class is the input, so it keeps its spread"
+    for option, gpu in (("open_8b", 0.6444), ("open_12b", 1.3111)):
+        p, t = at(world, image_model=option)
+        assert t["catalog"]["image"]["wh"] == pytest.approx(2 * gpu), option
+        assert rm.compute({**p, "image_wh": 1.0})["catalog"]["image"]["wh"] == pytest.approx(2 * gpu), "another class does not read the 2B figure"
+    assert tree["catalog"]["image"]["readings"] == {"gpu_only_wh": 0.317, "models_2023_mean_wh": 2.907, "models_2023_worst_wh": 11.49, "model_20b_gpu_high_wh": 3.58}
+    assert tree["catalog"]["image"]["readings"]["gpu_only_wh"] * base["image_overhead"] == pytest.approx(tree["catalog"]["image"]["wh"], abs=0.005), "the row is the GPU figure doubled"
+    # images made for each one kept is the reader's rate: it multiplies the hour and Your Use, never the one-image row
+    p4, t4 = at(world, image_attempts="4")
+    assert t4["catalog"]["image"]["wh"] == tree["catalog"]["image"]["wh"]
+    assert t4["hour"]["image"]["added"] == pytest.approx(4 * tree["hour"]["image"]["added"]) and t4["hour"]["image"]["usd"] == pytest.approx(4 * tree["hour"]["image"]["usd"])
+    fields = {**BLANK_USE, "images": 10}
+    assert rm.your_use(p4, fields)["images"]["dc"]["wh"] == pytest.approx(4 * rm.your_use(base, fields)["images"]["dc"]["wh"]) == pytest.approx(4 * 6.3)
+    assert world["selectors"]["image_attempts"]["default"] == "1" and world["selectors"]["image_model"]["default"] == "open_2b", "no central moves"
+
+
+@need_files
+def test_the_social_row_counts_bytes_and_the_company_wide_reading_stands_beside_it(world):
+    base, tree = at(world)
+    short = tree["same_hour"]["short"]["data_center"]
+    assert short == pytest.approx(0.39 * 0.45) and world["selectors"]["short_dc"]["default"] == "bytes"
+    reading = base["company_wh_person_day"] / (base["short_minutes_day"] / 60)
+    assert tree["boundary"]["short_hour"] == {"row_wh": short, "bytes_wh": short, "company_wh": pytest.approx(reading)} and reading == pytest.approx(11.34)
+    _, wide = at(world, short_dc="company_wide")
+    assert wide["same_hour"]["short"]["data_center"] == pytest.approx(reading) and wide["catalog"]["short_hour"]["wh"] == pytest.approx(tree["catalog"]["short_hour"]["wh"] - short + reading)
+    assert wide["boundary"]["short_hour"]["bytes_wh"] == short and wide["boundary"]["short_hour"]["row_wh"] == pytest.approx(reading), "the floor and the reading print side by side at either setting"
+    assert rm.compute({**base, "i_dc": 1.15})["boundary"]["short_hour"]["company_wh"] == pytest.approx(reading), "bytes do not move a company's electricity"
+    assert tree["boundary"]["video_hour"] == {"row_wh": pytest.approx(0.45), "company_wh": 3.6}
+    labels = world["out"]["other_boundary"]
+    assert "never added" in labels["words"] and set(labels["rows"]) == {"short_hour", "video_hour", "stored_gb_week"}
+    for name, row in labels["rows"].items():
+        assert all(row["labels"][k]["claims"] for k in row["labels"]) and set(row["labels"]) <= set(row), name
+
+
+@need_files
+def test_television_and_laptop_hours_are_their_own_rows_and_the_catalog_keeps_one_device(world):
+    base, tree = at(world)
+    use = rm.your_use(base, {**BLANK_USE, "tv": 2, "laptop": 3})
+    assert use["tv"]["dev"]["wh"] == pytest.approx(2 * base["dev_tv"]) and use["tv"]["rou"]["wh"] == pytest.approx(2 * base["router_w"])
+    assert use["tv"]["dc"]["wh"] == pytest.approx(2 * base["gb_tv"] * base["i_dc"]) and use["tv"]["net"]["wh"] == pytest.approx(2 * base["gb_tv"] * base["net_fixed_avg"])
+    assert use["laptop"]["dev"]["wh"] == pytest.approx(3 * base["dev_laptop"]) and use["laptop"]["rou"]["wh"] == pytest.approx(3 * base["router_w"]) and "dc" not in use["laptop"]
+    assert all(v["wh"] == 0 for k in ("screen", "streaming") for v in use[k].values() if isinstance(v, dict)), "their hours are their own, so time is counted once"
+    by_data = rm.your_use({**base, "router_allocation": "by_data"}, {**BLANK_USE, "tv": 2, "laptop": 3})
+    assert by_data["tv"]["rou"]["wh"] == pytest.approx(2 * base["gb_tv"] * base["router_wh_per_gb"]) and by_data["laptop"]["rou"]["wh"] == 0
+    devices = {tree["catalog"][row]["layers"]["device"] for row in ("chat_hour", "coding_hour", "short_hour", "video_hour")} | {tree["hour"][row]["device"] for row in tree["hour"]}
+    assert devices == {base["dev_phone"]}, "one device on every hour row of the catalog"
+
+
+@need_files
+def test_stored_data_has_a_building_a_redundancy_and_a_plan(world):
+    base, tree = at(world)
+    blank = {**BLANK_USE, "gb": 100}
+    week = 168 * 12 / 8760
+    assert rm.stor_wh_gb_week(base) == pytest.approx(0.65 / 1000 * 168 * 3 * 1.10) and rm.your_use(base, blank)["gb"]["dc"]["wh"] == pytest.approx(36.036)
+    assert rm.your_use(base, BLANK_USE)["gb"] == {"dc": {"wh": 0, "g": 0, "ml": 0}, "usd": 0}, "the default stays at nothing held"
+    for building, pue, wue in (("google", 1.09, 0.939), ("microsoft", 1.17, 0.231), ("aws", 1.14, 0.105)):
+        p, _ = at(world, storage_building=building)
+        row = rm.your_use(p, blank)["gb"]["dc"]
+        assert row["wh"] == pytest.approx(36.036 * pue / 1.10), building
+        assert row["g"] == pytest.approx(row["wh"] * base["grid_dc"] / 1000), "the grid stays the reader's location-based choice"
+        assert row["ml"] == pytest.approx(row["wh"] * (wue + base["w_gen_dc"])), building
+    for option, copies in (("three_copies", 3), ("erasure_coded", 1.33), ("coded_two_sites", 2.1), ("six_copies", 6)):
+        p, t = at(world, storage_redundancy=option)
+        assert rm.your_use(p, blank)["gb"]["dc"]["wh"] == pytest.approx(36.036 * copies / 3), option
+        assert t["arch"]["C"]["central_s3"]["wh"] == tree["arch"]["C"]["central_s3"]["wh"], "a comparison's copies are its own input"
+    # a person pays the list price of the smallest listed plan that holds the data; an office pays an object store's list per gigabyte
+    cases = {"google_one": ((0, 0), (15, 0), (15.5, 1.99), (100, 1.99), (101, 9.99), (5000, 19.99), (5001, None)),
+             "icloud": ((5, 0), (6, 0.99), (200, 2.99), (2000, 9.99), (12000, 59.99), (12001, None)), "dropbox": ((2, 0), (3, 11.99), (2001, 19.99), (3001, None))}
+    for plan, pairs in cases.items():
+        p, _ = at(world, storage_plan=plan)
+        for gb, usd in pairs:
+            assert rm.plan_usd_month(p, gb) == usd, (plan, gb)
+            got = rm.your_use(p, {**blank, "gb": gb})["gb"]["usd"]
+            assert got is None if usd is None else got == pytest.approx(usd * week), (plan, gb)
+    assert rm.your_use(base, {**blank, "mode": "office", "seats": 5})["gb"]["usd"] == pytest.approx(5 * 100 * base["p_s3"] * week)
+    reading = tree["boundary"]["stored_gb_week"]
+    assert reading["row_wh"] == pytest.approx(0.36036) and reading["company_wh"] == pytest.approx(3.69 * 0.168) and reading["study_wh"] == pytest.approx(39 * 0.168)
+    assert [s["gb"] for s in world["out"]["storage_presets"]["sizes"]] == [15, 50, 100, 200, 2000] and all(s["claims"] for s in world["out"]["storage_presets"]["sizes"])
+
+
+def test_scale_is_one_multiplication_and_no_count_means_no_total():
+    assert rm.scale_total(2.0, 3.0, 5.0) == 30.0 and rm.scale_total(2.0, volume=7.0) == 14.0
+    assert rm.scale_total(2.0, 3.0, 5.0, volume=7.0) == 14.0, "a reported volume stands in for the average times the users"
+    assert rm.scale_total(2.0, 3.0) is None and rm.scale_total(2.0) is None and rm.scale_total(2.0, None, 5.0) is None
+
+
+@need_files
+def test_scale_rows_use_the_mean_class_unit_and_keep_the_two_sides_apart(world):
+    base, tree = at(world)
+    scale = tree["scale"]
+    kb = base["kb_prompt"] / 1e6 * base["net_fixed_avg"]
+    assert scale["chat"]["unit_dc_wh"] == base["e_prompt_mean"] > base["e_prompt"], "a count is never multiplied by the median prompt"
+    assert scale["chat"]["world_wh"] == pytest.approx((0.34 + kb) * 2.5e9 * 365) and scale["chat"]["world_wh"] / 1e12 == pytest.approx(0.31, abs=0.005)
+    assert scale["chat"]["person_wh"] == pytest.approx((0.34 + kb) * 3.67 * 365) and scale["chat"]["unit_side_wh"] is None
+    assert scale["coding"]["unit_wh"] == tree["catalog"]["coding_session"]["mean_session_wh"] > tree["catalog"]["coding_session"]["wh"]
+    for row in ("coding", "clips", "search_ai"):
+        assert scale[row]["world_wh"] is None and scale[row]["users"] is None and scale[row]["volume_year"] is None, row
+    assert scale["clips"]["person_wh"] is None and scale["search_ai"]["person_wh"] is None and scale["coding"]["person_wh"] == pytest.approx(scale["coding"]["unit_wh"] * 4.2 * 8760 / 168)
+    assert scale["images"]["world_wh"] == pytest.approx(0.63 * 4e9 * 8760 / 168)
+    social, hour = scale["social"], tree["same_hour"]["short"]
+    assert social["world_wh"] == pytest.approx(hour["activity_added"] * 100 / 60 * 365 * 3.35e9) and social["world_side_wh"] == pytest.approx((hour["router"] + hour["device"]) * 100 / 60 * 365 * 3.35e9)
+    assert social["reported_wh"] == pytest.approx(24849122e6)
+    stream = scale["streaming"]
+    assert stream["unit_dc_wh"] == pytest.approx(2.88 * 0.45) and stream["world_dc_wh"] == pytest.approx(2.88 * 0.45 * 191e9) and stream["per_user_year"] == pytest.approx(191e9 / 325e6)
+    assert rm.compute({**base, "device": "tv"})["scale"]["streaming"]["unit_wh"] == stream["unit_wh"], "everyone's hours are counted at the published average data rate, whatever the reader's device"
+    assert scale["stored"]["world_wh"] == pytest.approx(rm.stor_wh_gb_week(base) * 8760 / 168 * 5.1e9) and scale["stored"]["per_user_year"] == pytest.approx(5.1e9 / 700e6)
+    assert scale["refs"] == {"world_dc_wh": 485e12, "world_ai_wh": 155e12}
+    flat = rm.flatten({"scale": scale})
+    assert all(k.endswith(("_wh", "per_user_year", "users", "volume_year")) for k in flat), "energy only: no carbon and no water at this scale"
+    assert "many grids" in world["out"]["scale"]["why_energy_only"]
+    people = rm.scale_people(scale, 250)
+    assert people["chat"]["person"] == pytest.approx(250 * scale["chat"]["person_wh"]) and people["clips"] == {"person": None, "person_side": None} and "refs" not in people
+
+
+@need_files
+def test_each_scale_factor_reads_the_input_the_file_names_and_carries_its_claims(world):
+    base, tree = at(world)
+    fields = {"per_user": "per_user_year", "users": "users", "volume": "volume_year", "reported": "reported_wh"}
+    for name, meta in world["doc"]["scale"]["rows"].items():
+        row = world["out"]["scale"]["rows"][name]
+        for factor, key in meta["factor_inputs"].items():
+            moved = rm.compute({**base, key: base[key] * 2})["scale"][name]
+            assert moved[fields[factor]] == pytest.approx(2 * tree["scale"][name][fields[factor]]), (name, factor)
+            assert row["factor_claims"][factor] == world["inputs"][key]["claims"] != [], (name, factor)
+        for factor, field in fields.items():
+            derived = factor == "per_user" and "users" in meta["factor_inputs"] and "volume" in meta["factor_inputs"]  # a volume over a company's own count, this page's division
+            if factor not in meta["factor_inputs"] and not derived:
+                assert tree["scale"][name][field] is None and row[field] is None, (name, factor)
+        assert row["note"] and row["label"] and row["unit_wh"]["low"] <= row["unit_wh"]["value"] <= row["unit_wh"]["high"], name
+    assert set(world["doc"]["scale"]["rows"]) == set(tree["scale"]) - {"refs"}
+    for ref in world["out"]["scale"]["references"].values():
+        assert ref["claims"] and ref["value"] > 1e14
+
+
+@need_files
+def test_the_typical_week_is_built_from_the_record_and_says_what_it_leaves_at_zero(world):
+    preset = world["out"]["use_presets"]["typical_week"]
+    base = world["base"]
+    assert preset["values"] == {"screen": 32.0, "chat": 26.0, "images": 3.3, "social": 12.0, "streaming": 10.0}
+    assert preset["values"]["chat"] == rm.sig(base["scale_chat_user_day"] * 7, 2) and preset["values"]["social"] == rm.sig(base["short_minutes_day"] / 60 * 7, 2)
+    assert preset["values"]["screen"] >= preset["values"]["social"] + preset["values"]["streaming"], "the screen hours hold the hours the activities name"
+    assert all(f["claims"] and f["words"] for f in preset["fields"].values()) and set(preset["zero"]) == {"coding", "clips", "searches", "gb"}
+    assert "no one person matches" in preset["note"]
+    assert not re.search(r"\b(?:Nation|Tribe|Tribal)\b", json.dumps([world["out"]["use_presets"], world["out"]["scale"]])), "no default population names a Nation or a Tribe"
+
+
+@need_files
+def test_a_reading_on_another_boundary_is_printed_and_scored_nowhere(world):
+    bt = world["out"]["backtest"]
+    beside = [r for r in bt["rows"] if r.get("other_boundary")]
+    assert {r["id"] for r in beside} == {"fp-165", "fp-180", "fp-194"} and not any(r["independent"] for r in beside)
+    scored = [r for r in bt["rows"] if not r.get("other_boundary")]
+    assert bt["summary"]["all"]["n"] == len(scored) == 16 and bt["summary"]["independent"]["n"] == sum(r["independent"] for r in scored) == 8
+    assert rm.backtest_summary(bt["rows"]) == rm.backtest_summary(scored)
+    assert all(r["model"] < r["published"] for r in beside), "each company total holds more than the model's own boundary counts"
+    assert next(r for r in scored if r["id"] == "sv-048")["independent"], "the measured operator stays held out, as the follow-up study's hour does"

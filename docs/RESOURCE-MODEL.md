@@ -2,7 +2,7 @@
 
 Local working file. Decision document for the Resource Use Explorer (BRIEF.md, "New owner goal"). It picks one model from the four school proposals (`design/school-*.md`,
 Jev scores in `school-rubric.md`), extends the same-hour comparison in `design/COMPARISON-METHOD.md` and `evidence/comparison-model.json` without changing a number in it,
-and tells the next agent what to build. Every figure below is the output of `scripts/resource_model.py` on `evidence/resource-model-params.json` (177 inputs, 20 of them read
+and tells the next agent what to build. Every figure below is the output of `scripts/resource_model.py` on `evidence/resource-model-params.json` (216 inputs since 12/02/2026, 20 of them read
 from the same-hour model), which reads the same-hour inputs by key and asserts that the chat, video, and short-video hours reproduce `computed_defaults`. Results in full:
 `RESOURCE-MODEL-RESULTS.md`. Section 15 records the four independent attacks, the Jev fairness check, the second version of 11/05/2026, and the third pass after a Codex review, and what
 each changed. T0 only.
@@ -17,7 +17,7 @@ four separate stories.
 
 **What it is, said plainly: an open-book model, checked against published figures** (the owner's name for it, ruling 21 of 11/05/2026). Every input is a published figure
 or a labeled assumption, shown with its receipt; every other number is arithmetic on those inputs; nothing is fitted. In technical terms it is a bottom-up engineering model;
-it estimates no coefficient from data, so it is not econometric. It is an accounting identity with 177 read, chosen, or assumed inputs, and its ranges are spreads, not
+it estimates no coefficient from data, so it is not econometric. It is an accounting identity with 216 read, chosen, or assumed inputs, and its ranges are spreads, not
 distributions. It is not the "generalizable econometric model" the brief asked for, and the owner was told so: the identity generalizes, the coefficients do not, and the
 only statistical content is a descriptive company ratio plus diagnostics (section 5), and the optional least-squares fit of a reader's own plug-meter readings
 (`scripts/fit_idle.py`), which runs on the reader's machine and sets no default. The idle term itself is untested: no back-test row touches it (section 15).
@@ -88,6 +88,19 @@ Full equations, per layer L in {data center or node, network, router, device} an
 - **What a reader's rule keeps** (section 10): `kept = rows whose holder the rule allows`. A filter, not a term: no equation reads it, and no row's figures change.
 - **A reader's own reading** (section 10): `p[input] = typed value`, for one run, with no spread and no claim.
 - **Illustrative carbon damage**, off by default (section 5): `tonnes x family's low, central, and high`, a column of its own that no other equation reads.
+- **One image** (12/02/2026): `e_dc = e_image` for the model chosen. The default is one open 2B model at 25 steps, measured GPU energy doubled by a magazine's stated
+  assumption (fp-066, fp-138), with a spread to the same model at 50 steps (fp-182). Two larger open models are a setting, each `GPU energy x the same doubling`
+  (fp-183, fp-184); no company publishes the energy of an image from its own service. The hour and Your Use multiply by `images made for each one kept`, the reader's
+  rate: 1 by default, 4 as one vendor counts it (fp-190).
+- **Short video in the data center** (12/02/2026): `e_dc = min(GB x i_dc, ceiling)`, bytes served, as the same-hour comparison has it. As a named boundary the reader
+  may choose, `e_dc = company Wh per daily person per day / (minutes per day / 60)`: all of one company's electricity (fp-181) over one app's minutes (fp-097).
+- **Stored data in Your Use** (12/02/2026): `E = GB x k_store x raw bytes per byte x PUE x hours`, in the building chosen (the model's hyperscale profile, or one
+  operator's reported PUE and on-site water) and at the redundancy chosen (three copies by default; 1.33, 2.1, or 6 as providers' engineers and documents describe
+  them). A person's price is `the list price of the smallest listed plan that holds the data`, a step and not a rate; an office keeps an object store's list per GB.
+- **At scale** (12/02/2026; `scale_total()`, `at_scale()`): `E_total = E_unit x F_user x N_active`, or `E_unit x a company's reported volume` where one exists. Energy
+  only. A count-scaled row uses the mean-class unit. A row with no published count has no total. The energy beyond the wall and the reader's side stay apart.
+- **Another boundary** (12/02/2026; `other_boundary()`): what one company's whole electricity comes to per unit, for the short-video hour, the streaming hour, and
+  a stored gigabyte. A reading beside the row's own data center term, drawn as a hollow bracket, never added to a row or taken from one.
 
 ## 4. The Catalog (central values; DC and network at US grid 350 g, 0.36 + 4.52 L/kWh; router and device at NWPP 288 g, 3.11 L/kWh)
 
@@ -97,11 +110,11 @@ Full equations, per layer L in {data center or node, network, router, device} an
 | Chat hour, median text prompt, phone, Wi-Fi | 10 prompts | 15.0 (15.4 at the mean prompt; 15 to 172 by kind of chat) | 0.040 | 4.5 | 52 | whole chain; same-hour view 1; phone line is battery energy, 6.2 Wh at the wall |
 | Coding session, median (typical; a floor for totals) | 3 turns x 227.6k prompt (95 percent cached), 1.9k out (au-043) | 36.2 (9.0 to 871; mean session 202) | 0.18 (mean 1.03) | 13 | 177 | DC only; API list, cache reads at $0.10 per M |
 | Coding hour, mean turn | 6 mean turns per hour (5.85 from au-043's mean session) | 211 (54 to 878) | 1.01 | 73 | 1,010 | whole chain, same device as every hour row; top-down $3.25 (px-016) in the back-test |
-| One 1K image | image; images per hour (reader) | 0.63 | 0.034 | 0.22 | 3.1 | DC only; API list (px-027); energy and price are different models, never paired |
+| One 1K image, an open 2B model | image; images per hour and images made for each one kept (reader) | 0.63 (0.63 to 1.22) | 0.034 | 0.22 | 3.1 | DC only; API list (px-027); energy and price are different models, never paired |
 | 8-second generated clip | clip; Veo 3 estimate (fp-070) | 30.8 | 0.80 | 11 | 150 | DC only; API list (px-028); same caveat |
 | Search with an AI answer | 2009 search (fp-071) plus 0.30 Wh stand-in | 0.60 | 0.018 | 0.21 | 2.9 | DC only; grounding call (px-029) plus prompt; never "doubles" |
-| Instagram or TikTok hour, phone | 0.39 GB (fp-053 to fp-055) | 12.8 | 0.155 | 3.7 | 41 | whole chain; Meta revenue, not a cost (px-035) |
-| Netflix or YouTube hour, phone | 1 GB (fp-130) | 14.1 | 0.256 | 4.2 | 47 | whole chain; Netflix revenue, not a cost (px-042, px-043; YouTube 0.122 px-039); paid $8.99 per month (px-044) |
+| Instagram or TikTok hour, phone | 0.39 GB (fp-053 to fp-055) | 12.8 (7.3 to 32) | 0.155 | 3.7 | 41 | whole chain, the data center by bytes served; Meta revenue, not a cost (px-035); beside it, all of Meta's electricity over one app's minutes, 11 Wh an hour (fp-181), another boundary |
+| Netflix or YouTube hour, phone | 1 GB (fp-130) | 14.1 (7.2 to 41) | 0.256 | 4.2 | 47 | whole chain; Netflix revenue, not a cost (px-042, px-043; YouTube 0.122 px-039); paid $8.99 per month (px-044); beside it, all of Netflix's data center electricity over its hours, 3.6 Wh (fp-165), another boundary |
 | Cloud office seat-month, illustrative | 2.2 kWh per user-year, a 2011 whole-service email figure (sf-016); storage 157 Wh printed beside, not added | 183 (183 to 550) | 14 | 64 | 895 | DC only; seat list (px-045, px-046); never ranked against another row |
 | Video delivery, one hour-view | 1 GB served | 2.05 | 0.060 | 0.72 | 9.4 | DC + network; retail delivery list (px-053) |
 
@@ -109,6 +122,15 @@ Read: the router and screen are 12 Wh of every phone hour (the phone's 2 Wh is b
 session, in this model, has data-center energy from 30 to 2,900 median text prompts (9 to 871 Wh, mv-004), a modeled spread and not a measured range of sessions, and the coding hour (54 to 878 Wh) is the one row where the server passes the device. The chat and
 video hours reorder with the router rule and the kind of chat, so no ratio between hours prints. The seat-month is illustrative and is the first row to replace with a
 field measurement.
+
+**Stored data and scale (12/02/2026).** A stored gigabyte has no hour: in Your Use it is 0.36 Wh a week, drives only, three copies, PUE 1.10 (0.31 to 0.67), so 100 GB
+is 36 Wh a week. Beside it, on other boundaries: one company's data center electricity over all the data it holds, 0.62 Wh per GB-week (fp-194, every workload of
+that company inside it), and four data centers in one agency's study, 4.9 to 8.2 with manufacturing energy inside (fp-195). Everyone's use for a year, energy only,
+beyond the wall: ChatGPT's consumer messages 0.31 TWh at the mean-class prompt; one company's 4 billion images a week 0.13 TWh (0.13 to 0.25) at the open 2B model;
+Netflix's 191 billion hours 1.1 TWh (0.97 to 4.2) at a published average data rate, against 0.69 TWh the company puts on its own data centers; short video at
+Instagram's minutes over Meta's daily people 1.6 TWh (0.90 to 32), an upper illustration, against 24.8 TWh for all of Meta; Dropbox's 5,100 PB 0.096 TWh drives only,
+against 0.165 TWh for its data centers. Coding agents, clips and searches with AI answers have no published count and so no total. For reference, all data centers
+worldwide used 485 TWh in 2025 (dem-040) and AI-focused ones 155 (lf-001). No ratio between these rows prints.
 
 ## 5. The Four Measures
 
@@ -320,9 +342,18 @@ computing.
 
 Three kinds of spread, never mixed on one figure: (a) **input extremes**, every low and high run through the same equations with the settings fixed, printed "x to y" and
 labeled "spread, not a confidence interval"; (b) **conventions** (hydro water 0, 6.8, or 38; network average or marginal, a 10 to 50 times gap; router by time, by data,
-or excluded; grid average or marginal, nine times; the node already on or not), printed as a named selector on the figure, never as a range; (c) **bounds**, a bottom-up
-floor beside a top-down ceiling on another boundary (Google's 3.6 Wh per 1,000 tokens is 9.6 times the chat prompt at its 800-token shape, au-048; Meta's 15.1 Wh per
-person-day is 52 times the short row's data center segment, fp-059), printed as "floor; ceiling (different boundary)". Crossovers print as ranges (central, and the low
+or excluded; grid average or marginal, nine times; the node already on or not; the short-video data center boundary, bytes served or one company's whole electricity;
+how stored data is kept safe, 1.33 to 6 raw bytes per byte), printed as a named selector on the figure, never as a range; (c) **bounds**, a bottom-up
+floor beside a reading on another boundary (Google's 3.6 Wh per 1,000 tokens is 9.6 times the chat prompt at its 800-token shape, au-048; Meta's 18.9 Wh per
+person-day in 2025 is 11 Wh an hour at one app's minutes, 65 times the short row's bytes figure, fp-181), printed as a floor beside a reading on another boundary.
+**Spread hygiene (12/02/2026).** An end of an input's spread that is another boundary, an allocation convention, or a figure its authors retired leaves the spread and
+becomes a named setting or a reading printed beside; the central figure does not move. Four spreads changed: streaming data center energy per GB, 0.45 (0.171 to 55)
+is now (0.171 to 1.15), since the top-down 55 spreads all data center energy over all internet bytes and stands as the setting's third option (ec-024), and the high is
+one measured operator (sv-048); mobile network energy per GB, 25 (25 to 183) is now (25 to 100), since no claim holds the 183 as its own figure; data per short-video
+hour, 0.39 (0.25 to 2.0) is now (0.25 to 1.8), a carrier's estimate (fp-167) in place of an allowance with no source; energy per image, 0.63 (0.32 to 1.35) is now
+(0.63 to 1.22), since 0.32 is GPU energy alone and 1.35 an unlabeled figure for another set of models, and both print beside the row. Kept after review, each with
+its reason in the parameters (`spread_hygiene`): the fixed network's 6.5, the data per prompt's 500 KB allowance, the idle fraction's 0.36, site water, and the
+storage coefficient's solid-state end. The streaming hour's high end went from 203 to 41 Wh and the short hour's from 45 to 32; no central figure moved. Crossovers print as ranges (central, and the low
 and high from one change, "or never"), never as one count. The central value is one defensible setting, not a mean. Two significant figures. Every segment carries the
 same-hour basis label (measured, reported, modeled) and its claim ids; a number enters only with status verified, or partly with the limit printed. Each row names the one
 input that moves it most: chat, kind of chat and prompts per hour; coding, turns per hour and the cache-read share c; video, the 45 times intensity dispute; local rows,
@@ -357,14 +388,18 @@ in the shape of `comparison-model.json`: `inputs`, `assumptions` (the selectors)
 | coding turn shape, median | 3 turns; 227.6k prompt; 217.2k cached; 1.9k out; fresh 10.4k derived (quantiles do not subtract) | tokens | au-043 au-038 au-045 | verified; fresh modeled |
 | coding turn shape, mean | 6.1 turns; 582.5k prompt; 545.3k cached; 4.0k out; fresh 37.2k | tokens | au-043 | verified; used for anything scaled by a count |
 | tokens per prompt | 500 in, 300 out (au-015, the energy median's shape; 100 in is the price example) | tokens | au-015 px-024 | verified |
-| image; clip; search | 0.63 (0.32 to 1.35); 30.8 (19.8 to 43.4); 0.3 + e_prompt | Wh | fp-138 fp-066 fp-065; fp-070; fp-071 sv-056 | verified; partly; stale |
+| image; clip; search | 0.63 (0.63 to 1.22), an open 2B model; 30.8 (19.8 to 43.4); 0.3 + e_prompt | Wh | fp-138 fp-066 fp-182; fp-070; fp-071 sv-056 | verified; partly; stale |
+| image, other models and readings (12/02/2026) | GPU only 0.317; 8B 0.644 and 12B 1.311 GPU only at 30 steps, each doubled as the row is; overhead 2; beside the row: 2023 models' mean 2.907 and worst 11.49, a 20B model's heaviest setting 3.58 GPU only; images made for each one kept 1 (reader; 4 as one vendor counts) | Wh; ratio | fp-066; fp-183 fp-184; fp-138; fp-185 fp-186 fp-187; fp-190 fp-188 fp-189 | verified and partly; the doubling is an assumption |
 | PUE hyper; colo; room | 1.10 (1.09 to 1.10); 1.45 (1.36 to 1.58); 1.10 (1.0 to 1.5) | ratio | gf-053 au-011; tr-065 sf-022; assumption | verified; verified; assumption |
 | U hyper; colo; room | 0.50; 0.30 (0.21 to 0.35); 0.10 (0.05 to 0.15), one definition | share | sf-020; lf-024 sv-038 ec-028 | verified; untested |
 | idle fraction a | 0.11; 0.11 to 0.36 (accelerator; server anchors 0.25 and 0.36 set no row) | share of P_max | ec-020; sf-008 sv-039 lf-024 | partly; untested |
 | grid factors | US 350; NWPP 288; BPA-assigned 49.3 (gf-062, a different accounting method); WA 113 (CO2); NW short-run 728; long-run 79; hydro 21; wind 13; solar 43; diesel 730; the same feeds on every place | g per kWh | gf-007 gf-001 gf-009 gf-019 gf-023 gf-035 gf-034 gf-033 gf-047 gf-049 | verified; life-cycle partly |
 | site WUE | 0.36; 0.27 to 1.15; local 0 | L per kWh | tr-009 tr-028 fp-006; gf-044 | verified |
 | generation water | US 4.52 (1.40 ERCOT); hydro convention 6.8 (0; 38); gas 0.776; hydro share NWPP 0.387, BPA 0.775 | L per kWh; share | tr-005 gf-041; gf-040 gf-046 gf-039; gf-037; gf-008 gf-018 | verified |
-| storage; replicas | 0.65 (0.57 to 1.2), one coefficient on every row; 3 (2 to 3) | Wh per TB-hour; copies | ec-021 lf-027 gf-052; ec-030 | verified; assumption |
+| storage; replicas | 0.65 (0.57 to 1.2), one coefficient on every row; 3 (2 to 3) in comparisons C and E | Wh per TB-hour; copies | ec-021 lf-027 gf-052; ec-030 | verified; assumption |
+| stored data in Your Use (12/02/2026) | raw bytes per byte, a setting: 3, 1.33, 2.1, 6; building, a setting: hyperscale profile, or PUE and on-site water per facility kWh of Google 1.09 and 0.939, Microsoft 1.17 and 0.231, AWS 1.14 and 0.105; plan lists, a setting: Google One free 15 GB, 100 GB 1.99, 2 TB 9.99, 5 TB 19.99; iCloud+ free 5 GB, 50 GB 0.99, 200 GB 2.99, 2 TB 9.99, 6 TB 29.99, 12 TB 59.99; Dropbox free 2 GB, 2 TB 11.99, 3 TB 19.99; readings beside: one company 3.69 (to 3.84), one agency's study 29 to 49 | ratio; PUE; L per kWh; $ per month; Wh per TB-hour | sv-067 sv-068 sv-069 sv-070 sv-071; gf-053 gf-067 gf-068 tr-028 gf-069 rs-052; px-071 px-072 px-073 px-074; fp-194 fp-195 | verified and partly; the water figures sit on three bases, said on each |
+| another boundary (12/02/2026) | one company's electricity per daily person 18.9 Wh a day; one company's data center electricity per viewing hour 3.6 Wh | Wh | fp-181 fp-180; fp-165 | verified; partly; readings only, unless the reader chooses the first as the short-video boundary |
+| scale (12/02/2026) | chat 3.67 prompts a user a day, 700 million weekly users, 2.5 billion messages a day; coding agent 4.2 sessions a user a week (median 2); images 4 billion a week; Meta 3.35 billion daily people, 24,849,122 MWh; Netflix 191 billion hours, 325 million memberships, 687,310 MWh; Dropbox 5,100 PB, 700 million accounts, 164,648 MWh; world 485 TWh, AI-focused 155; typical week: 88 and 100 minutes a day, 270 minutes online | counts; MWh; TWh | fp-034 fp-092; fp-176 fp-177; fp-171; fp-060 fp-180; fp-163 fp-164 fp-178 fp-165; fp-191 fp-192 fp-194; dem-040 lf-001; fp-098 fp-097 fp-196 | verified and partly; each a company's own count on its own basis |
 | NAS; mini PC; stream; desk node idle | 46 (15 to 46); 8 (7 to 9); 1 (0 to 2); 40 (30 to 250) | W | lf-032 sf-043; sf-042 lf-033; lf-033; gf-054 sv-039 | partly |
 | local J per token: node (GPU only); laptop; phone per query | 1.5 (1.11 to 4.0); 0.25 (0.09 to 0.25); 262 (122 to 3,590) | J | au-027 au-028 sf-038; sf-037 lf-009; lf-018 sf-039 lf-008 | partly |
 | local quality; efficiency penalty; charger | 0.496 to 0.887 coverage, central 0.714, applied to node, laptop, and phone rows; 1.4 to 1.5; overhead 2.1 (1.4 to 3.6) | share; ratio; ratio | sf-035; sf-036 lf-012; lf-022 | partly |
@@ -412,8 +447,8 @@ chose the ratio). Held out: median factor 1.9, 4 of 7 within two times, worst 8.
 times on a large reasoning model (au-017), and the coding hour at 6 mean turns sits 3.2 times under the published $3.25 (43 mean turns give $7.26). Then run Jev on the
 derived rows (`rm_jev.py`) and the fairness cases (`fc_rerun9.py`), and record the output before the pour.
 
-**Tests (`tests/test_resource_model.py`, 83 with their parameter cases, skipping when the JSON is absent so CI stays green before the pour; those added for the second version cover comparison E, the custody view, the typed value and its label, the damage layer and its removal, the field lines, the derived lines, the trace, and the idle fit; those added for the third pass cover the size tie and limit, copies counted as copies, B2's 30-day period, the receipts of derived figures, an equal-valued and a zero reading, the typed-text grammar, the halfway receipt, the avoidance head, and the public name):** (1) the chat, video, and short hours equal
-`comparison-model.json` `computed_defaults.same_hour` at default, low, and high; (2) `idle_mult(0.5) == 1` and it decreases with U; (3) the coding session reproduces
+**Tests (`tests/test_resource_model.py`, 96 with their parameter cases, skipping when the JSON is absent so CI stays green before the pour; the ten added on 12/02/2026 cover the ends that left four spreads and the centrals that stayed, the image row's model classes and the images made for each one kept, the short-video boundary and the readings beside three rows, the television and laptop rows, stored data's building, redundancy and plan steps, the scale multiplication and its rows, each scale factor against the input the file names, the typical week, and the back-test rows on another boundary; those added for the second version cover comparison E, the custody view, the typed value and its label, the damage layer and its removal, the field lines, the derived lines, the trace, and the idle fit; those added for the third pass cover the size tie and limit, copies counted as copies, B2's 30-day period, the receipts of derived figures, an equal-valued and a zero reading, the typed-text grammar, the halfway receipt, the avoidance head, and the public name):** (1) the chat, video, and short hours equal
+`comparison-model.json` `computed_defaults.same_hour` at the default and every variant, and at its low and high once the ends that spread hygiene took out are put back, and this model's own low and high lie inside those; (2) `idle_mult(0.5) == 1` and it decreases with U; (3) the coding session reproduces
 au-045 within 3 percent; (4) every claim id cited exists in an evidence file with status verified or partly; (5) low <= central <= high for every input and every printed
 range; (6) every water figure carries a convention label and every carbon figure a grid label that is not market-based; (7) every price carries a `basis` and a date;
 (8) the `qualitative` fields are strings; (9) the crossovers printed equal the recomputed ones, the node at 100,000 prompts uses more energy than the hyperscaler while the
@@ -535,7 +570,38 @@ per answer while a dedicated node uses more at the counts shown; C labels federa
 self-hosted price at the default wage, checked down to D's node; the seat note marks what a seat includes as an assumption with no source and points to the tie, not to 14; the payback
 figures print in E's wins; the size tie's label says a range end above the size limit lies outside the model.
 
-**Decisions left to the owner.** (1) Settled 11/05/2026 (ruling 21): the page calls it the Open-book model, and the Method tab keeps the technical line that it is a bottom-up engineering
+**The scale and boundary revision (12/02/2026), after the owner's review of the page found four weaknesses and a check of each against the model and the claims
+record.** Evidence first (127 rows from four researchers, every one given a verdict by an independent verifier, 49 entered the record), then Python, then
+`resource-model.js` to match, then the page. No central figure moved; every change is a spread, a setting, a reading beside a row, or a new view. Each item names its
+fix as above.
+- Images read low for three reasons, none a unit error (R, A, C): the spread's low was GPU energy alone and its high an unlabeled figure for another set of models, so
+  both left the spread and print beside the row, and the spread is now the row's own model from 25 to 50 steps; larger open models are a setting, since no company
+  publishes its own service's figure; and images made for each one kept is a reader's rate with one vendor's count behind its second option. The default stays one
+  image kept for one made, which the one measured count (four) says is low.
+- The social row's data center term counted bytes only while the model held a company-wide reading 65 times larger as a cap (S, C): the row keeps bytes, the reading
+  stands beside it as another boundary and is a setting the reader may choose, and it now reads the company's 2025 figure. The streaming row gets the same treatment
+  from one company's own electricity and hours, 3.6 Wh an hour against 0.45 to 1.3.
+- Spreads mixed kinds (R): spread hygiene, section 12. The streaming hour printed 2.1 Wh (0.3 to 185) beyond the wall; it prints 2.1 (0.3 to 23).
+- Your Use took one device for every screen hour (S): television hours and laptop hours are rows of their own, with their own hours, so time is still counted once.
+  A television hour is an hour of streaming at a television's data rate. The catalog keeps one device on every hour row.
+- Stored data was priced at an enterprise object store, had no building, and took three copies as given (S, A, C): a person's price is a plan's list price by steps,
+  an office keeps the object store; the building is a setting; the redundancy is a named convention with four options that providers' own engineers and documents
+  describe. The default stays at nothing held, because no provider publishes what an account holds; one company's total over its accounts comes to at most 7.3 GB.
+  The "25 to 40 times under a whole-service reading" rested on one study that includes manufacturing; one company's own electricity over its data is under twice the
+  drives-only figure, and both now print beside the row.
+- The page had the unit and one person, and no view of everyone who uses a service (S): `scale_total()` and `at_scale()`, section 3. Energy only, the two sides
+  apart, a company's electricity beside as another boundary, no total where no count is published, and no named population: a reader types a count.
+- The opening week was one hour of each activity (A): a third starting point, a typical week built from published averages (26 prompts, 12 hours of short video, 10
+  of streaming, 3.3 images, 32 screen hours), each field with its claim; coding agents, clips, searches with AI answers and stored data start at zero there, with the
+  reason. One hour of each stays the default until the owner rules.
+- The back-test gains three rows on another boundary, the scale rows beside the companies' own totals (S): printed, counted in no summary, setting no coefficient.
+  The measured operator (sv-048) stays held out though it is now a spread's high end, as the follow-up study's hour (fp-141) is while its per-GB figure is the low end.
+- Corrections that were not reopened: carbon stays location-based; training is not amortized into a row; no second overhead beside the idle term; no Tribe-level
+  figure and no named population; no carbon or water at world scale; no ratio between rows; price is never a bar and never summed across bases.
+
+**Decisions left to the owner.** (7) Whether the opening week is one hour of each activity or the typical week from published averages. (8) Whether images made for
+each one kept defaults to 1 or to the one measured count, 4. (9) Whether the short-video row's central stays at a study of video bytes (0.39 GB an hour) now that a
+carrier's estimates put the default setting at 0.6 to 0.84. (1) Settled 11/05/2026 (ruling 21): the page calls it the Open-book model, and the Method tab keeps the technical line that it is a bottom-up engineering
 model and not econometric. (2) Whether 2
 assumed cloud administration hours a month (0 to 14) is the right default; the office prices tie at about 3.1 hours a month at $60, so by 14, the top of its range, the order has reversed. (3) Whether the hydro scenario rows belong on the
 page at all, or only the one-grid rows with clean power as a lever. (4) The wording about the Tribally owned facility's self-reported PUE. (5) Whether the carbon damage layer ships at all; it is off by default and lifts out clean. (6) Whether 40 hours is a fair central figure for running a move, a number with no source.
