@@ -732,7 +732,17 @@ function selectRow(name, key) {
     n.classList.toggle('is-on', hit);
     n.setAttribute('role', isGrid(plate) ? 'row' : 'option');
     n.setAttribute('aria-selected', hit);
-    if (hit) $('.plate-plot', plate).setAttribute('aria-activedescendant', n.id);
+    // In the grid the focus stop points at the row's value cell, selected and named by the row's header and its own figure, so a screen reader hears the
+    // selection (a row is not announced as one; a11y_check.js plot-selection-heard).
+    const cell = isGrid(plate) && $('.ladder-value', n);
+    const head = cell && $('.ladder-label', n);
+    if (cell && head) {
+      head.id ||= `${n.id}-head`;
+      cell.id ||= `${n.id}-value`;
+      cell.setAttribute('aria-selected', hit);
+      cell.setAttribute('aria-labelledby', `${head.id} ${cell.id}`);
+    }
+    if (hit) $('.plate-plot', plate).setAttribute('aria-activedescendant', cell && head ? cell.id : n.id);
   });
   nameNeedle(key);
   detail(name, key);

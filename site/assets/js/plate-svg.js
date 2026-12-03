@@ -264,7 +264,8 @@ function lines(plot, rows, cfg) {
     const main = at.find((r) => r.series === lead && !blank(r.value));
     if (!few && main && i < keys.length - 1) { // the figure of a year whose mark no label stands beside, on hover and while it is chosen
       const room = px[i] - area.x0 > 96;
-      add(band, 'text', { class: 'm-value is-lead m-peek-text', x: px[i] + (room ? -8 : 14), y: y(main.value) + (room ? -16 : 24), 'text-anchor': room ? 'end' : 'start', 'aria-hidden': 'true', text: `${key}: ${figureOf(main)}` });
+      // Beside the option, not in it: an option's visible words must sit in its name (axe label-content-name-mismatch), and this figure is the Reading's.
+      add(add(f.g, 'g', { class: 'm-peek-for', 'aria-hidden': 'true' }), 'text', { class: 'm-value is-lead m-peek-text', x: px[i] + (room ? -8 : 14), y: y(main.value) + (room ? -16 : 24), 'text-anchor': room ? 'end' : 'start', 'aria-hidden': 'true', text: `${key}: ${figureOf(main)}` });
     }
   });
 }

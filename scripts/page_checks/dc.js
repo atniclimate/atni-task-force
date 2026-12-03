@@ -226,7 +226,7 @@ async function growth() {
   eq(eia.plot.querySelectorAll('.m-line.is-on').length >= 1, true, 'a lead line');
   ok(eia.plot.querySelectorAll('.m-band').length === 1, 'a band');
   ok(leads(eia.reading.textContent, ['Counterfactual Baseline', '178.1 TWh', '2030', '176.8', '190.7']), 'default Reading');
-  const eiaLabels = () => [...eia.plot.querySelectorAll('.m-label, [data-row].is-on > .m-peek-text')].map((n) => n.textContent);
+  const eiaLabels = () => [...eia.plot.querySelectorAll('.m-label, [data-row].is-on + .m-peek-for > .m-peek-text')].map((n) => n.textContent);
   ok(eiaLabels().includes('2030: 178.1') && eiaLabels().some((t) => t.startsWith('Counterfactual Baseline') && t.endsWith('445.6')), `the selected case reads at the chosen year and at its end: ${eiaLabels()}`);
   const ends = [...eia.plot.querySelectorAll('text.m-label')].map((n) => +n.getAttribute('y')).sort((a, b) => a - b);
   ok(ends.length === 4 && ends.every((y, i) => !i || y - ends[i - 1] >= 18), 'the four names at the ends stand apart');

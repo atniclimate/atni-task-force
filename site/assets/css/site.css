@@ -1843,8 +1843,9 @@ td.is-on .matrix-figure.is-hollow .matrix-bar { background: none; border-color: 
 .plate-svg .m-value { font-family: var(--display); font-weight: 600; font-variant-numeric: tabular-nums; fill: var(--atni-text-heading); pointer-events: none; }
 .plate-svg text.m-value { paint-order: stroke; stroke: var(--plot-ground); stroke-width: 4px; stroke-linejoin: round; }
 .plate-svg .m-peek-text { display: none; }
-.plate-svg .is-on > .m-peek-text, .plate-svg [data-row]:hover > .m-peek-text { display: block; }
-.plate-svg:has([data-row]:not(.is-on):hover) .is-on > .m-peek-text { display: none; } /* a preview beside the chosen year would touch its figure */
+.plate-svg .is-on + .m-peek-for > .m-peek-text, .plate-svg [data-row]:hover + .m-peek-for > .m-peek-text { display: block; }
+.plate-svg .m-peek-for { pointer-events: none; }
+.plate-svg:has([data-row]:not(.is-on):hover) .is-on + .m-peek-for > .m-peek-text { display: none; } /* a preview beside the chosen year would touch its figure */
 .m-year { fill: var(--plot-ground); stroke: var(--control-edge); cursor: pointer; }
 .m-year-join { fill: none; stroke: var(--control-edge); }
 .plate-svg .m-year-text { cursor: pointer; }

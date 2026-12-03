@@ -608,7 +608,9 @@ async function behavior() {
   eq(plot.getAttribute('role'), 'grid', 'the week is a grid, since a list box\'s option may hold no field');
   ok([...plot.querySelectorAll('[data-row]')].every((n) => n.getAttribute('role') === 'row' && n.querySelector('[role="rowheader"]') && n.querySelector('.ladder-value[role="gridcell"]')) && plot.querySelector('.wall-rows').getAttribute('role') === 'rowgroup', 'its rows are rows, each with its header and its cells');
   eq(document.querySelector('[data-plate-x="where"] .plate-plot').getAttribute('role'), 'listbox', 'and a Wall with no fields is a list box');
-  eq(plot.getAttribute('aria-activedescendant'), row(document, 'use.screen').id, 'the selected row is announced');
+  const cellOf = (key) => row(document, key).querySelector('.ladder-value');
+  eq(plot.getAttribute('aria-activedescendant'), cellOf('use.screen').id, 'the selected row is announced, by its value cell');
+  ok(cellOf('use.screen').getAttribute('aria-selected') === 'true' && cellOf('use.screen').getAttribute('aria-labelledby').split(' ').length === 2, 'the cell is selected and named by its row header and its figure');
   key(window, plot, 'ArrowDown');
   ok(row(document, 'use.chat').classList.contains('is-on'), 'arrow selects');
   eq(window.scrolled, row(document, 'use.chat').id, 'and the row it reaches comes into view');
