@@ -979,8 +979,10 @@ def test_an_end_on_another_boundary_leaves_the_spread_and_the_central_stays(worl
     for key, (central, low, high, gone) in want.items():
         spec = inputs[key]
         assert (spec["central"], spec["low"], spec["high"]) == (central, low, high), key
-        assert [x["value"] for x in spec["left"]] == [gone] and spec["comparison_high"] == gone, key
+        shown = None if key == "net_mobile_avg" else gone  # no claim holds 183 as its own figure, so the list that prints carries no value for it
+        assert [x["value"] for x in spec["left"]] == [shown] and spec["comparison_high"] == gone, key
         assert all(x["why"] and x["now"] for x in spec["left"]), key
+        assert all(x["claims"] or x["value"] is None or "no source" in x["why"] for x in spec["left"]), f"{key}: a figure that left prints with its claim, or says it had none"
     assert inputs["i_dc"]["central"] == cm["video_dc_wh_per_gb"]["value"] and inputs["net_fixed_avg"]["high"] == 6.5, "the central is still read, and the fixed network's high stays"
     assert world["selectors"]["video_dc_intensity"]["options"]["top_down"]["i_dc"] == 55, "the top-down figure is still offered, as a setting"
     image = world["doc"]["params"]["image_wh"]

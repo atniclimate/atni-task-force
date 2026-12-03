@@ -1466,7 +1466,7 @@ def build(doc, cm):
     scale_out = dict(doc["scale"], rows=scale_rows,
                      references={name: dict(ref, claims=inputs[ref["input"]]["claims"], **measure_block("scale.refs", name + "_wh", central, ranges)) for name, ref in doc["scale"]["references"].items()})
     other = doc["other_boundary_labels"]
-    boundary_out = {"head": other["head"], "words": other["words"],
+    boundary_out = {"head": other["head"], "words": other["words"], "words_chosen": other["words_chosen"],
                     "rows": {name: dict(numbers("boundary." + name, node), labels=other["rows"][name]) for name, node in tree["boundary"].items()}}
     presets = {name: dict(spec, values=use_preset(doc, base, name)) for name, spec in doc["use_presets"].items()}
 

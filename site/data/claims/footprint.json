@@ -3337,7 +3337,7 @@
    "high": null,
    "unit": "images/week",
    "year": 2026,
-   "boundary": "Company-reported on 2026-11-04. Counts ChatGPT, Codex and API image generations together, with no split between consumer and developer use. It counts images, not prompts.",
+   "boundary": "Company-reported on 11/04/2026. Counts ChatGPT, Codex and API image generations together, with no split between consumer and developer use. It counts images, not prompts.",
    "source": {
     "title": "Introducing Images 2.6",
     "publisher": "OpenAI",
@@ -3359,7 +3359,7 @@
    "high": null,
    "unit": "searches/year",
    "year": 2025,
-   "boundary": "All Google searches, not only those with an AI answer. Source line in the post is 'Google Internal Data, Jan 2025'. Stated by Google's VP and GM of Ads & Commerce in a 2025-03-03 blog post. Floor ('more than').",
+   "boundary": "All Google searches, not only those with an AI answer. The post's source line is 'Google Internal Data, Jan 2025'. Stated by Google's VP and GM of Ads & Commerce in a 03/03/2025 blog post. A floor ('more than').",
    "source": {
     "title": "AI, personalization and the future of shopping",
     "publisher": "Google (The Keyword)",
@@ -3381,7 +3381,7 @@
    "high": null,
    "unit": "monthly active users",
    "year": 2026,
-   "boundary": "Stated in Google's developer conference keynote on 2026-05-19. Counts people who use the AI Overviews feature inside Google Search, not people who chose an assistant. A floor ('over'). No queries-per-user figure is given.",
+   "boundary": "Stated in Google's developer conference keynote on 05/19/2026. Counts people who use the AI Overviews feature inside Google Search, not people who chose an assistant. A floor ('over'). No queries-per-user figure is given.",
    "source": {
     "title": "Google I/O 2026: Sundar Pichai’s opening keynote",
     "publisher": "Google",
@@ -3404,7 +3404,7 @@
    "high": null,
    "unit": "users (period not stated)",
    "year": 2026,
-   "boundary": "Spoken by Microsoft's chief executive on the 2026-07-29 earnings call. Microsoft does not define 'users' or give a period, so the 50 million may be a cumulative count and not people active now. It covers every kind of Copilot use, not the coding agent alone.",
+   "boundary": "Spoken by Microsoft's chief executive on the 07/29/2026 earnings call. Microsoft does not define 'users' or give a period, so the 50 million may be a cumulative count and not people active now. It covers every kind of Copilot use, not the coding agent alone.",
    "source": {
     "title": "Microsoft Fiscal Year 2026 Fourth Quarter Earnings Conference Call",
     "publisher": "Microsoft Investor Relations",
@@ -3426,7 +3426,7 @@
    "high": null,
    "unit": "weekly active users",
    "year": 2026,
-   "boundary": "Weekly active Codex users as OpenAI states it on 2026-06-02. The post gives no definition of active and no list of surfaces. A floor ('more than'). It says knowledge workers are about 20 percent of users.",
+   "boundary": "Weekly active Codex users as OpenAI states it on 06/02/2026. The post gives no definition of active and no list of surfaces. A floor ('more than'). It says knowledge workers are about 20 percent of users.",
    "source": {
     "title": "Codex is becoming a productivity tool for everyone",
     "publisher": "OpenAI",
@@ -3555,7 +3555,7 @@
    "high": null,
    "unit": "MWh/person/year",
    "year": 2025,
-   "boundary": "Meta's own intensity row for 2025, from the same table as fp-180: total electricity over daily active people, the indicator Meta uses in the table, which the report does not define. A company-wide average across every product, not a figure for Instagram or for video.",
+   "boundary": "Meta's own intensity row for 2025, from the same table as fp-180: total electricity over daily active people. Meta uses that indicator in the table, and the report does not define it. A company-wide average across every product, not a figure for Instagram or for video.",
    "source": {
     "title": "Meta 2026 Sustainability Report",
     "publisher": "Meta Platforms",
@@ -3645,7 +3645,7 @@
    "high": null,
    "unit": "kWh per 1,000 inferences (mean across models); standard deviation 3.31",
    "year": 2023,
-   "boundary": "Mean over the image generation models the authors tested, as the paper reports it, each run for 1,000 inferences on one NVIDIA A100 in a cloud node, energy by CodeCarbon, a total the paper breaks down by GPU, CPU and memory. No cooling or facility overhead. The paper states no image size, step count or precision for these runs.",
+   "boundary": "Mean over the image generation models the authors tested, as the paper reports it. Each model was run for 1,000 inferences on one NVIDIA A100 in a cloud node, with energy from CodeCarbon: a total the paper breaks down by GPU, CPU and memory. No cooling or facility overhead. The paper states no image size, step count or precision for these runs.",
    "source": {
     "title": "Power Hungry Processing: Watts Driving the Cost of AI Deployment?",
     "publisher": "ACM FAccT '24 (Luccioni, Jernite, Strubell); arXiv v3",
@@ -3822,7 +3822,7 @@
    "high": null,
    "unit": "GB per registered account (a ceiling)",
    "year": 2025,
-   "boundary": "Our arithmetic: the 2025 bar of Dropbox's total customer storage (5,100 PB, fp-191, basis not stated) over 'over 700 million' registered users as of 12/31/2025 (fp-192), across free and paid accounts. Because the count is at least 700 million, 7.29 GB is a ceiling for the average registered account. Registered accounts outnumber people, so the figure per person is higher.",
+   "boundary": "Our arithmetic: the 2025 bar of Dropbox's total customer storage (5,100 PB, fp-191, basis not stated) divided by 'over 700 million' registered users as of 12/31/2025 (fp-192), across free and paid accounts. Because the count is at least 700 million, 7.29 GB is a ceiling for the average registered account. Registered accounts outnumber people, so the figure per person is higher.",
    "source": {
     "title": "Dropbox, Inc. Form 10-K for the fiscal year ended December 31, 2025",
     "publisher": "Dropbox, Inc. (SEC filing, copy on investors.dropbox.com)",
@@ -3867,7 +3867,7 @@
    "high": 49,
    "unit": "W per TB (year-round)",
    "year": 2021,
-   "boundary": "The report converts its cumulative energy demand for 1 TB of online storage for a year (about 2,703 to 4,565 MJ across four data centers) back to electrical power, using the primary energy factor of the German electricity mix (10.7 MJ per kWh) and year-round use. The report says this is a simplification, because the energy demand also holds the manufacturing of the IT components. The terabyte is used online storage space.",
+   "boundary": "The report converts its cumulative energy demand for 1 TB of online storage for a year (about 2,703 to 4,565 MJ across four data centers) back to electrical power, using the primary energy factor of the German electricity mix (10.7 MJ per kWh) and year-round use. The report says this is a simplification, because the energy demand also holds the manufacturing of the IT components. The terabyte is online storage space in use.",
    "source": {
     "title": "Green Cloud Computing: Lebenszyklusbasierte Datenerhebung zu Umweltwirkungen des Cloud Computing (Texte 94/2021)",
     "publisher": "Umweltbundesamt (German Environment Agency)",

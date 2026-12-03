@@ -55,7 +55,7 @@ in both themes; the key keeps the grey steps, by side, and is never repainted. S
 
 | Tab, panel | Question | Plates, in order (element id; `data-plate-x`) |
 |---|---|---|
-| Your use `#use` | What does your use cost? | `#your-use` (use), the Wall of your week; `#catalog` (catalog), by the hour and by the unit; `#not-the-building` (building), the waffles and the place strip |
+| Your use `#use` | What does your use cost? | `#your-use` (use), the Wall of your week; `#catalog` (catalog), by the hour and by the unit; `#at-scale` (scale), each kind of work at three sizes on one log ruler, energy only (12/02/2026, section 5); `#not-the-building` (building), the waffles and the place strip |
 | Where it runs `#where` | Where should computing run? | `#where-it-runs` (where), one workload by place; `#architectures` (arch), five comparisons, the custody setting in its bar, what the rule leaves out and what wins, loses, and reverses it open under it, D's rows under three heads; `#crossovers` (cross), a count a year on one log ruler per row, its breakeven a square, the count also said a day |
 | Savings `#savings` | What actually saves energy? | `#levers` (lever), every lever on one scale, 0 to 125 percent of before: a bar from the before line at 100 to after, outlined past the line where after is more; "N percent of before (a to b)" |
 | A proposal `#proposal` | What would a proposed data center draw? | `#project-scale` (project), opening on the Data Centers example, said to be an illustration; "Clear the fields" takes it blank |
@@ -74,7 +74,8 @@ Grids, Money, Node Already On, Files (outputs.csv, the scenario file); Your Own 
 update behind it; Escape or Done closes it and focus goes back to Fine-tune. A link to `#settings` opens it.
 
 **The address.** Every choice but a typed figure rides in the fragment, after the anchor (`#where&m=ml&preset=office&device=laptop&comparison=D&architectures=arch.D.laptop&levers-view=table`):
-`m`, `preset=office`, the selectors (never wage or tariff), each plate's switch (`workload`, `comparison`, `crossover`, `scale`, `sort`, `waffle`),
+`m`, `preset=office`, the selectors (never wage or tariff), each plate's switch (`workload`, `comparison`, `crossover`, `scale`, `sort`, `waffle`, and since 12/02/2026 the two
+ruler switches `use-fit` and `catalog-fit` and the at-scale plate's `step`; its typed count of people never),
 `custody`, `damage`, a row the reader chose (`{id}={row}`), and a Table view (`{id}-view=table`). Typed counts, seats, hours, sizes, a project's fields, and
 readings never ride in it (owner ruling 29). A link is untrusted: a name or option the page does not hold is dropped. A tab change pushes a history entry (the
 kit's); every other change replaces it. Back re-reads the address; an address naming none of the page's choices came from a link within the page, so the
@@ -109,6 +110,22 @@ Yourself, downloads, version, how to cite, regression, carbon damage); every rec
   carrying "revenue, not a cost". Water segments keep the 2px gap and the detail prints `ml_by_place` by basin ("data center basin, not stated: 47 mL; home
   basin, Columbia convention: 5 mL"); no water total prints anywhere. CO2e segments print their grid on hover and in the detail.
 - Hover, focus, tap, arrow on a row updates the detail; no floating tooltip. Bars change length 160ms ease-out on a field or setting change; reduced motion 0.
+- **The ruler switch** (12/02/2026), on Your use (in the counts' line) and on the Catalog's hour view (among its controls): "Fit the ruler to" every row, the default, or
+  all but the largest ("All but the largest"), by its four parts together in the measure shown. That row then draws no bar; its track says it "runs off this ruler" on the side its figure
+  lies, its value prints the figure and spread, and one caption under the axis says so once. Still one scale on both sides of the wall: never a broken axis or a second
+  scale in one plot. `V.layout(keys, m, plain, at, fit)` returns the row as `off`; the choice rides in the address as `use-fit` and `catalog-fit`.
+- **Whiskers end at the ruler.** A spread past the ruler ends at its edge with the open end (`is-off`, `is-off-left`), and the value column carries the whole spread in
+  figures. Nothing a board draws (segments, spread, needle, starting point, bracket) runs outside its track, on any board, measure, or fit; the page check holds it.
+- **A reading on another boundary** (12/02/2026; `V.bracket`, `V.braces`, `V.braceLine`): on the short-video, streaming, television, and stored data rows, in energy, a
+  hollow bracket under the data center part, from where that part starts, as long as one company's whole figure (and for stored data one agency study's), its legs up
+  toward the bar, in heading ink, never orange. A row with a bracket grows by the bracket's own lane under its spread (`--lane`, 20px), which no other label uses: the
+  starting point's name stands over the bar (never under it on such a row), the row's words in their own column, the needle's figure over the plot. Bracket and figure
+  stay inside the track; the figure stands at the right leg, or reads back inside once that end passes 0.6 of the track (`flip` in `V.layout`). It is never the row's
+  bar and never added to the row's figure. Past the ruler it ends at the edge with no right leg and an arrowhead, and prints its figure there; two past it print one
+  label. The page check reads the lane's numbers from the stylesheet. When the reader chooses the company-wide boundary for short
+  video, the bar is that reading and the bracket marks the bytes served, and its words say so. The key names it ("Another boundary"), while one is drawn; the window
+  prints each reading in `D.boundary`'s words with its figure, spread, and claims, then `D.boundary.words`; the Table gives each a line of its own under its row, with
+  its claims, which the CSV and paper carry.
 
 ## 4. How the four measures read at a glance (detail zone, top, identical on every tab)
 
@@ -147,6 +164,41 @@ center and network terms from the catalog formulas, never a device or router ter
 CO2e: the sum across layers at the chosen grids, grids named. Water: by basin. The claim-sentence title refills live ("In a week with N screen hours: screen
 and router X Wh, activities Y Wh, most of it the coding hour"), under the eyebrow "Your week, modeled 11/2026". On load the page recomputes the model's hour rows from the
 inline inputs and compares them with the inline oracle; the detail prints "Matches the model: N rows within 0.5 percent" or a visible warning naming the row.
+
+**A third starting point** (12/02/2026). Beside the two in the scenario bar, a step apart because it sets the counts and not who is counted: "A typical week, from
+published averages" (`D.presets.typical_week`), a pressed button. It sets the fields in `values`, sets those in `zero` to zero, and leaves the television and laptop as
+the reader has them; pressed again, it takes those counts back to one hour of each, which stays the default. While it holds, the line over the rows prints its label
+and note (no one person matches the set), the selected row's window prints where its count came from ("From published averages", the figure, the field's words and
+claim, or for a zero its reason), and the settings list, on paper too, names it. Like every count it stays off the address. Until 1800px the bar's controls take its
+first line and the settings line its second, whole.
+
+**Stored data's sizes and settings.** The row's "Plan sizes" button, where its words go, selects it and takes the reader to its window, which holds the sizes from
+published plans (`D.storage_presets`) as pressed buttons, each with its claim, the note that a size is a plan's limit, the building, redundancy, and plan list the row is
+counted at with the day the list was read, and "Change these in Fine-tune", which opens Stored Data. The television and laptop rows stay at the foot with stored data:
+they start at none, and the screen and activity rows read first.
+
+**At scale** (`#at-scale`, 12/02/2026; `V.scale`, `V.scaleAxis`, `V.scaleMarks`, `V.scaleTerms`, `V.scaleReading`). Each kind of work at one of three steps on one log
+ruler, whole decades around every figure any step shows at these settings, so a change of step moves the marks and never the ruler; a tick each decade, every third
+named. The switch, "Counted for": one unit; one person, a year; everyone who uses it, a year, the default (`step`, in the address). A row carries two marks where it is
+counted by the hour: the energy beyond the wall, the kit's square and spread, and the screens and routers on the users' side of the wall, kept apart (never added, and never
+a total with the first: a summed mark would sit beside a company's reported electricity and read as agreement between two boundaries), a smaller diamond in
+the Wall's darker grey on a lane under it. At the world step a company's reported electricity (`reported`) is the same hollow bracket, closing at its figure. Two
+reference lines, all data centers and the AI-focused ones worldwide (`V.scaleRefs`, `D.scale.references`), carry their names over the rows as another boundary, for
+scale. A row with no published count at a step draws no mark and says what it lacks in its own terms (`gap`, by step); its Reading is its note. The Reading spells the
+multiplication: unit x units each user makes in a year x users, or unit x a company's reported volume, and the window lists each term with its claims (the unit with
+the row's own, the others with `factor_claims`). A volume the company counts for a day or a week is named as that, since the year is this page's multiplication. A typed count of people
+(`D.scale.people_label`, `people_note`) has no default, names no community, stays off the address, and while it holds the rows show `V.scale('people', n)` and no
+step is pressed; choosing a step clears it. It is one line, its name beside a box at the switch's height with the switch's edge, and its note reads under the controls
+and describes the box. Energy only at every step, `why_energy_only` printed under the plot with the formula, the note, and the two references with
+their claims. No ratio between rows anywhere. Chart and Table (every row at the step shown, then the two references, each with its claims; columns sized by what they
+hold), one focus stop and arrows, reduced motion, forced colors, the default step without scripts, and print. Layout (round 2): the name column runs to
+`clamp(12rem, 38%, 24rem)` so a row keeps to two lines, every row keeps one pitch (3.125rem, 4px above and below its words); the ruler names no tick within a
+twentieth of an end, centers each name on its tick, and names every other one where the ruler is under 21rem; on a phone each row's words, figure, and track stand on
+lines of their own, and the two reference names read as a list over the ruler, each led by its line's stroke.
+
+**Readings beside a row** (12/02/2026). The image row's window lists its readings on other boundaries and other models (`D.reading_labels`, figures from
+`V.t.catalog.image.readings`) under "Beside the row, on other boundaries", as the model's notes print figures beside a row; never the row's figure. The Sources page's
+How the Model Works lists, under "Ends That Left a Spread", each end that left an input's spread (`D.left`), with why it left and where it went, under the model's rule.
 
 ## 6. AI Is Not the Building (tab 2) and the named alternatives (tab 4)
 

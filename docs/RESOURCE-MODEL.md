@@ -349,7 +349,7 @@ person-day in 2025 is 11 Wh an hour at one app's minutes, 65 times the short row
 **Spread hygiene (12/02/2026).** An end of an input's spread that is another boundary, an allocation convention, or a figure its authors retired leaves the spread and
 becomes a named setting or a reading printed beside; the central figure does not move. Four spreads changed: streaming data center energy per GB, 0.45 (0.171 to 55)
 is now (0.171 to 1.15), since the top-down 55 spreads all data center energy over all internet bytes and stands as the setting's third option (ec-024), and the high is
-one measured operator (sv-048); mobile network energy per GB, 25 (25 to 183) is now (25 to 100), since no claim holds the 183 as its own figure; data per short-video
+one measured operator (sv-048); mobile network energy per GB, 25 (25 to 183) is now (25 to 100), since no claim holds the 183 as its own figure (so the page's list of ends that left a spread carries no value for it); data per short-video
 hour, 0.39 (0.25 to 2.0) is now (0.25 to 1.8), a carrier's estimate (fp-167) in place of an allowance with no source; energy per image, 0.63 (0.32 to 1.35) is now
 (0.63 to 1.22), since 0.32 is GPU energy alone and 1.35 an unlabeled figure for another set of models, and both print beside the row. Kept after review, each with
 its reason in the parameters (`spread_hygiene`): the fixed network's 6.5, the data per prompt's 500 KB allowance, the idle fraction's 0.36, site water, and the
@@ -596,12 +596,17 @@ fix as above.
   reason. One hour of each stays the default until the owner rules.
 - The back-test gains three rows on another boundary, the scale rows beside the companies' own totals (S): printed, counted in no summary, setting no coefficient.
   The measured operator (sv-048) stays held out though it is now a spread's high end, as the follow-up study's hour (fp-141) is while its per-GB figure is the low end.
+- Words held to the record after the voice edit's questions (R): a carrier's 0.84 GB an hour is one short-video app's standard setting (fp-167) and its 0.6 is
+  another app's mix of stories and reels (fp-168), not one default; the mobile network's old high end prints no figure where the page lists the ends that left; one
+  plan list was read in a provider's investor presentation because its plans page shows promotional prices (px-073, px-074); a scale row with no figure says what it
+  lacks in its own terms (`gap`: for clips, a count that could be checked at its source; for searches, a count of the searches that got an AI answer); a volume the
+  company counts for a day or a week is named as that; and the bracket's words change when the reader has chosen the company-wide boundary (`words_chosen`).
 - Corrections that were not reopened: carbon stays location-based; training is not amortized into a row; no second overhead beside the idle term; no Tribe-level
   figure and no named population; no carbon or water at world scale; no ratio between rows; price is never a bar and never summed across bases.
 
 **Decisions left to the owner.** (7) Whether the opening week is one hour of each activity or the typical week from published averages. (8) Whether images made for
 each one kept defaults to 1 or to the one measured count, 4. (9) Whether the short-video row's central stays at a study of video bytes (0.39 GB an hour) now that a
-carrier's estimates put the default setting at 0.6 to 0.84. (1) Settled 11/05/2026 (ruling 21): the page calls it the Open-book model, and the Method tab keeps the technical line that it is a bottom-up engineering
+carrier's estimates put one short-video app's standard setting at 0.84 GB an hour (fp-167) and another app's mix of stories and reels at 0.6 (fp-168). (1) Settled 11/05/2026 (ruling 21): the page calls it the Open-book model, and the Method tab keeps the technical line that it is a bottom-up engineering
 model and not econometric. (2) Whether 2
 assumed cloud administration hours a month (0 to 14) is the right default; the office prices tie at about 3.1 hours a month at $60, so by 14, the top of its range, the order has reversed. (3) Whether the hydro scenario rows belong on the
 page at all, or only the one-grid rows with clean power as a lever. (4) The wording about the Tribally owned facility's self-reported PUE. (5) Whether the carbon damage layer ships at all; it is off by default and lifts out clean. (6) Whether 40 hours is a fair central figure for running a move, a number with no source.

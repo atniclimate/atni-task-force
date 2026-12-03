@@ -46,6 +46,16 @@ html:not(.js) .x-bar { grid-template-columns: minmax(0, 1fr); }
   .x-summary-line { font-size: 0.875rem; }
 }
 @media (max-width: 1099px) { .x-bar { grid-template-columns: minmax(0, 1fr); } .x-presets { flex-wrap: wrap; } }
+/* The third starting point (12/02/2026) sets the counts, not who is counted, so it stands a step apart from the other two. Until 1800px the three, the measure and
+   Fine-tune take the first line, and the settings line takes the second, whole, so it never runs to five lines beside them. */
+@media (min-width: 1100px) { .x-presets .x-week-button { margin-left: 12px; } }
+@media screen and (min-width: 1100px) and (max-width: 1799px) {
+  .x-bar { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .x-presets { flex-wrap: wrap; row-gap: 6px; }
+  .x-bar > .x-measure { grid-area: 1 / 2; }
+  .x-bar > .x-fine-open { grid-area: 1 / 3; }
+  .x-bar > .x-summary { grid-area: 2 / 1 / 3 / -1; min-height: 0; }
+}
 .x-check-top { max-width: none; margin: 0; }
 
 /* Each tab opens with its question and its answer at the settings shown, on one line; where the strip already shows the question, the answer stands alone. */
@@ -249,7 +259,8 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 .wall-words { flex: none; max-width: none; margin: 0 0 4px; font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-secondary); }
 @media screen and (min-width: 720px) { .wall-words { position: absolute; top: 2px; left: 0; width: var(--l); margin: 0; } } /* in the head's empty label cell, so it costs no line */
 .wall-key { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.3; color: var(--atni-text-secondary); }
-.wall-key li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; }
+.wall-key li { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px 6px; margin: 0; } /* nowrap: a swatch keeps to its words, which wrap inside their own run */
+.wall-key li > .plate-square { flex: none; }
 .wall-key li.wall-key-spread { flex-basis: 100%; }
 .wall-key li.wall-key-spread { flex-wrap: nowrap; align-items: baseline; }
 .wall-key-spread > .wall-key-range { flex: none; }
@@ -281,6 +292,115 @@ html:not(.js) .x-plot > [data-group="scale:unit"] { margin-top: 24px; } /* one v
 .x-ruler .ladder-row.is-or-never .ladder-range { -webkit-mask-image: linear-gradient(to right, #000 60%, transparent); mask-image: linear-gradient(to right, #000 60%, transparent); }
 .x-or-never { position: absolute; z-index: 2; left: min(calc(var(--hi, var(--x)) * 100% + 6px), calc(100% - 3.5rem)); top: 50%; transform: translateY(-50%); font-style: normal; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: var(--atni-text-body); }
 @container (max-width: 44rem) { .x-or-never { display: none; } } /* the value column says "or never" in words */
+
+/* A reading on another boundary (12/02/2026): a hollow bracket under the data center part, from where that part starts, as long as the reading, its legs up toward the
+   bar. Heading ink, 2px, open at its top: never the row's bar, never orange, never added. A row with a bracket grows by the bracket's own lane (--lane), under its
+   spread, which no other label uses: the starting point's name stands over the bar, the row's words in their own column, the needle's figure over the plot. Bracket and
+   figure stay inside the track. The figure stands at the right leg, or reads back inside once that end passes 0.6 of the track (V.layout's flip). One past the ruler
+   has no right leg and an arrowhead at the edge, and prints its figure there. The page check reads these numbers. */
+.wall-row.has-brace { --lane: 20px; }
+.wall-row.has-brace > .wall-track { min-height: calc(var(--row) - 4px + var(--lane)); }
+.x-brace { position: absolute; z-index: 4; bottom: 4px; height: 7px; min-width: 4px; box-sizing: border-box; border: 2px solid var(--atni-text-heading); border-top: 0; pointer-events: none; transition: left 120ms var(--ease), width 120ms var(--ease); }
+.x-brace > span { position: absolute; left: calc(100% + 4px); bottom: -4px; padding-inline: 3px; font-family: var(--body); font-style: normal; font-weight: 500; font-size: 0.875rem; line-height: 14px; white-space: nowrap; color: var(--atni-text-heading); background: var(--plot-ground); }
+.x-brace.is-flip > span { left: auto; right: 6px; }
+.x-brace:has(> span) { z-index: 5; } /* two readings past the ruler share one open end and one figure: the bracket that carries the figure draws over the other's line, so the line never strikes the figure out */
+.x-brace.is-off { border-right: 0; }
+.x-brace.is-off::after { content: ""; position: absolute; right: 0; bottom: -3px; border-block: 4px solid transparent; border-left: 7px solid var(--atni-text-heading); }
+.x-key-brace { display: inline-block; flex: none; width: 16px; height: 8px; box-sizing: border-box; border: 2px solid var(--atni-text-heading); border-top: 0; }
+.wall-key li.wall-key-brace { align-items: baseline; }
+/* Fit to the rows under the largest: that row draws no bar, and its track says it runs off this ruler, on the side where its figure lies. One scale, never two. */
+.x-off-words { position: absolute; top: calc(50% - (var(--bar) + 10px) / 2); left: calc(var(--wall) * 100% + 8px); display: flex; align-items: center; height: var(--bar); font-family: var(--body); font-style: normal; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: var(--atni-text-secondary); }
+.x-off-words::after { content: "\00a0\2192"; }
+.x-off-words.is-left { left: auto; right: calc((1 - var(--wall)) * 100% + 8px); }
+.x-off-words.is-left::after { content: none; }
+.x-off-words.is-left::before { content: "\2190\00a0"; }
+.x-off-words[hidden] { display: none; }
+.wall-fit { flex: none; max-width: none; margin: 4px 0 0; font-size: 0.875rem; }
+/* The ruler switch: at the right of the counts' row on Your use, named beside its stops so the row keeps its height; among the Catalog's controls on its hour view. */
+@media screen and (min-width: 720px) {
+  .x-counts { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
+  .x-counts > :not(fieldset) { grid-column: 1; }
+  .x-counts > fieldset.segmented { grid-area: 1 / 2 / span 3; align-self: center; }
+}
+.x-counts > fieldset.segmented { flex-wrap: nowrap; align-items: center; gap: 0; }
+.x-counts > fieldset.segmented label + label { margin-left: -1px; }
+/* Its name is a plain label, as "Start from" is in the bar: the kit draws every span in a segmented control as a stop, so this one is told otherwise. */
+.segmented > .x-fit-name { display: inline-flex; align-items: center; margin: 0 10px 0 0; padding: 0; font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 1.2; white-space: nowrap; color: var(--atni-text-secondary); background: none; border: 0; }
+.x-brace.is-off.is-flip > span { right: 10px; } /* clear of the arrowhead at the edge */
+.x-counts > fieldset.segmented label, .x-fit label { min-height: 36px; }
+.x-fit[hidden] { display: none; }
+/* Stored data's row: its plan sizes stand in its window; this text button, where the row's words go, takes the reader there. */
+.x-tag-button { display: block; min-height: 24px; margin: 0; padding: 2px 0; font-family: var(--body); font-weight: 400; font-size: 0.875rem; line-height: 1.25; text-align: left; color: var(--atni-text-secondary); text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; cursor: pointer; }
+.x-tag-button:hover { color: var(--atni-text-heading); }
+
+/* At scale (12/02/2026): one log ruler for every step, so a step moves the marks and never the ruler. The work beyond the wall is the kit's square and spread; the
+   readers' own screens and routers, kept apart, a smaller diamond in the Wall's darker grey on a lane under it, hollow on the selected row as the Wall's lighter parts
+   are; a company's reported electricity, a hollow bracket closing at its figure. Two reference lines, all data centers and the AI-focused ones, carry their names over
+   the rows: another boundary, for scale. A row the record gives no figure for draws nothing and says so. */
+/* Its name column takes the room its longest words need, so a row keeps to two lines, and every row keeps one pitch with room above and below its words. */
+.x-scale { --mark: 12px; --l: clamp(12rem, 38%, 24rem); }
+.x-scale .ladder-row { box-sizing: border-box; min-height: 3.125rem; padding-block: 4px; }
+.x-scale .ladder-track { min-height: calc(var(--row) - 4px); }
+.x-scale .has-side .ladder-mark { top: calc(50% - 6px); }
+.x-scale .has-side .ladder-range { top: calc(50% - 10px); }
+.x-scale .has-side .x-brace-r { top: calc(50% - 6px); }
+.x-side-mark { position: absolute; left: calc(var(--sx) * 100%); top: calc(50% + 8px); width: 9px; height: 9px; box-sizing: border-box; background: var(--w-dev); outline: 2px solid var(--plot-ground); transform: translate(-50%, -50%) rotate(45deg); transition: left 120ms var(--ease); }
+.x-side-range { position: absolute; left: calc(var(--slo) * 100%); width: calc((var(--shi) - var(--slo)) * 100%); top: calc(50% + 7px); height: 2px; background: var(--w-dev); transition: left 120ms var(--ease), width 120ms var(--ease); }
+.ladder-row.is-on .x-side-mark { background: var(--plot-ground); box-shadow: inset 0 0 0 2px var(--w-on); }
+.ladder-row.is-on .x-side-range { background: var(--atni-text-secondary); }
+.x-brace-r { position: absolute; z-index: 2; left: calc(var(--rx) * 100%); top: 50%; width: 7px; height: 18px; box-sizing: border-box; border: 2px solid var(--atni-text-heading); border-left: 0; transform: translate(-100%, -50%); pointer-events: none; transition: left 120ms var(--ease); }
+.x-scale .ladder-grid .x-ref { width: 2px; margin-left: -1px; background: var(--baseline); }
+.x-refs { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: none; margin: 0 0 6px calc(var(--l) + 12px); width: min(var(--track), calc(100% - var(--l) - var(--v) - 24px)); }
+.x-ref-label { position: relative; z-index: 2; left: calc(var(--x) * 100%); width: max-content; max-width: calc(var(--x) * 100% + var(--l) + 12px); padding: 0 6px 0 4px; font-size: 0.875rem; line-height: 1.25; text-align: right; color: var(--atni-text-secondary); background: var(--plot-ground); border-right: 2px solid var(--baseline); transform: translateX(-100%); }
+.x-key-side { transform: rotate(45deg) scale(0.75); background: var(--w-dev); }
+.x-key-ref { flex: none; width: 2px; height: 14px; background: var(--baseline); }
+/* Its names stand centered on their ticks (the view names none near an end), and a narrow ruler names every other one, so no two run together. */
+.x-ruler.x-scale > .ladder-axis { container-type: inline-size; }
+.x-ruler.x-scale .ladder-axis > span:nth-child(n) { white-space: nowrap; transform: translateX(-50%); }
+@container (max-width: 21rem) { .x-ruler.x-scale .ladder-axis > span:nth-child(even) { display: none; } }
+.x-scale-words { display: grid; gap: 6px; }
+.x-scale-words > p { max-width: 64rem; margin: 0; }
+.x-scale-why { font-size: 0.9375rem; line-height: 1.45; color: var(--atni-text-heading); }
+/* The count of people: one line, its name beside a box at the switch's height, with the edge the switch's stops have; its note reads under the controls. */
+.x-people { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; flex: none; }
+.x-people > label { align-self: center; white-space: nowrap; }
+.x-people > input { box-sizing: border-box; width: 8rem; height: 44px; min-height: 0; padding: 4px 8px; text-align: right; background: transparent; border: 1px solid var(--control-edge); }
+@media (pointer: fine) { .x-people > input { height: 32px; } }
+.x-people-note { flex-basis: 100%; max-width: 64rem; margin: 0; }
+.x-people-why { flex-basis: 100%; margin: 0; color: var(--atni-text-heading); }
+.x-people-why:empty { display: none; }
+.x-terms { display: grid; gap: 4px; margin: 0; padding: 8px 0 0; list-style: none; font-size: 0.9375rem; line-height: 1.35; border-top: 1px solid var(--rule); }
+.x-terms li { margin: 0; }
+.x-terms li > span { color: var(--atni-text-secondary); }
+.x-terms li > strong { font-family: var(--display); font-weight: 600; color: var(--atni-text-heading); font-variant-numeric: tabular-nums; }
+.x-scale-table th .ladder-tag { font-weight: 400; }
+/* Its columns by what they hold: the figures a head of two lines at most, the arithmetic and the claims the most room, so no column runs to a strip. */
+.x-scale-table { width: 100%; }
+.x-scale-table thead th:nth-child(1) { width: 16%; }
+.x-scale-table thead th:is(:nth-child(2), :nth-child(3), :nth-child(4)) { width: 12%; }
+.x-scale-table thead th:is(:nth-child(5), :nth-child(6)) { width: 24%; }
+@media screen {
+  .js :is(#use, #where, #savings, #proposal) #at-scale > .plate-claim > .x-scale-words { grid-area: under; margin: 12px 0 0; }
+  .js :is(#use, #where, #savings, #proposal) #at-scale > .plate-claim > .plate-controls { align-items: flex-end; }
+}
+
+/* The window's lines for a selected row (12/02/2026): its readings on another boundary, where a starting count came from, stored data's plan sizes with the settings
+   it is counted at, and the image row's readings beside it. */
+.x-braces, .x-sizes, .x-beside { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.x-braces[hidden], .x-sizes[hidden], .x-beside[hidden], .x-from[hidden] { display: none; }
+.x-braces p, .x-sizes p, .x-beside p { max-width: none; margin: 0; }
+.x-brace-line { font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-body); }
+.x-brace-line > .x-key-brace { margin-right: 6px; }
+.x-brace-line > strong { font-weight: 600; color: var(--atni-text-heading); }
+.x-from { margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-body); }
+.x-sizes .label, .x-beside .label { color: var(--atni-text-heading); }
+.x-size-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.3; }
+.x-size-list li { margin: 0; }
+.x-size { min-height: 32px; padding: 4px 8px; font-family: var(--body); font-size: 0.9375rem; line-height: 1.2; text-align: left; color: var(--atni-text-heading); background: transparent; border: 1px solid var(--control-edge); border-radius: 0; cursor: pointer; }
+.x-size:hover { border-color: var(--atni-text-heading); }
+.x-size[aria-pressed="true"] { background: var(--control-on); border: 2px solid var(--atni-text-heading); }
+.x-sizes .button { justify-self: start; min-height: 36px; padding: 6px 12px; }
+.x-held { color: var(--atni-text-body); }
 
 /* A reader's own reading: the model's label on every row it moved, in heading ink so it is read with the figure, and its one sentence at the window's foot. */
 .x-measured-tag { display: block; margin-top: 2px; font-family: var(--body); font-weight: 500; font-size: 0.875rem; line-height: 1.25; color: var(--atni-text-heading); }
@@ -511,7 +631,9 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
 .x-backtest { margin: 16px 0; }
 .x-backtest figcaption { margin-bottom: 8px; font-family: var(--display); font-weight: 600; font-size: 1.125rem; color: var(--atni-text-heading); }
 
-@media (forced-colors: active) { .w, .wall-range, .wall-needle, .plate-square, .x-chip, .wall-track::before, .wall-sides::before, .wall-axis::before, .wall-key-range, .x-ruler .ladder-range, .x-ruler .ladder-mark, .x-ruler .ladder-track::after { forced-color-adjust: none; } .x-plot [data-row].is-on { outline: 2px solid Highlight; outline-offset: -2px; } }
+@media (forced-colors: active) { .w, .wall-range, .wall-needle, .plate-square, .x-chip, .wall-track::before, .wall-sides::before, .wall-axis::before, .wall-key-range, .x-ruler .ladder-range, .x-ruler .ladder-mark, .x-ruler .ladder-track::after { forced-color-adjust: none; } .x-plot [data-row].is-on { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* the brackets, the readers' side and the reference lines keep their shapes in the system's ink: hollow against filled still reads, and the words say the rest */
+  :is(.x-brace, .x-brace-r, .x-key-brace) { border-color: CanvasText; } .x-brace.is-off::after { border-left-color: CanvasText; } :is(.x-side-mark, .x-key-side, .x-side-range, .x-scale .ladder-grid .x-ref, .x-key-ref) { forced-color-adjust: none; background: CanvasText; } .ladder-row.is-on .x-side-mark { background: Canvas; box-shadow: inset 0 0 0 2px Highlight; } .x-ref-label { border-right-color: CanvasText; } }
 @media (max-width: 719px) {
   .x-plot .ladder-row { grid-template-columns: minmax(0, 1fr) fit-content(55%); } /* an auto column takes the whole row for a long value, and the label breaks letter by letter */
   /* A row in two lines: its icon, its name and its figure; then its count and its bar. A rule between rows, so a bar never reads as the next row's. */
@@ -538,11 +660,23 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
   .wall-head, .wall-axis { display: none; }
   .x-outputs .instrument-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding-block: 8px; }
   .x-measure span { min-width: 0; }
+  /* At scale on a phone: each row's words over its track, the track full width with room for both lanes, the reference names over the whole ruler. */
+  /* the reference names as a short list over the ruler, each led by its line's own stroke, rather than anchored at lines too close to the edge to hold them */
+  .x-refs { margin-left: 0; width: 100%; }
+  .x-ref-label { left: auto; width: auto; max-width: none; padding: 0 0 0 8px; text-align: left; white-space: normal; transform: none; border-right: 0; border-left: 2px solid var(--baseline); }
+  /* each row's words, then its figure, then its track, each on a line of its own and left-aligned, so a long figure never runs to the plate's edge */
+  .x-ruler.x-scale .ladder-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "value" "track"; row-gap: 2px; padding-block: 8px; }
+  .x-ruler.x-scale .ladder-row > .ladder-value { justify-content: flex-start; text-align: left; }
+  .x-scale .ladder-row + .ladder-row { border-top: 1px solid var(--rule); }
+  .x-scale .ladder-track { min-height: 28px; }
+  .x-scale .has-side .ladder-track { min-height: 36px; }
+  .x-counts > fieldset.segmented { flex-wrap: wrap; }
+  .wall-key li { align-items: baseline; } /* a key item's words wrap here, and its swatch stays on their first line */
 }
 
 /* Reduced motion: the bars jump to their new length. site.css holds the same rule for the whole site; this keeps the Wall's own transitions honest if that rule moves. */
 @media (prefers-reduced-motion: reduce) {
-  .w, .wall-range, .wall-needle, .x-plate .ladder-mark { transition: none; }
+  .w, .wall-range, .wall-needle, .x-plate .ladder-mark, .x-brace, .x-side-mark, .x-side-range, .x-brace-r, .x-plate .ladder-range { transition: none; }
 }
 
 /* Print (DIRECTION-R2 3.7, item 10, explorer-01): the brief, the bar's settings, and the open tab, each plate as its plot, Reading, Table and collar, and the
@@ -566,5 +700,8 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
   .x-custody[data-rule="any"] { display: none; } /* nothing left out, so nothing to list */
   .x-measured-line { margin-top: 8pt; }
   .x-measured-tag, .x-measured-line { color: inherit; }
-  .w, .wall-track::before, .wall-range, .x-w-ai, .x-d-ai, .x-d-rest { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .w, .wall-track::before, .wall-range, .x-w-ai, .x-d-ai, .x-d-rest, .x-side-mark, .x-side-range, .x-scale .ladder-grid .x-ref, .x-key-side, .x-key-ref { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .x-scale-controls, .x-people-why, .x-tag-button, .x-sizes, .x-off-words::after, .x-off-words::before { display: none !important; } /* the Table's caption names the step on paper, and the settings list a typed count */
+  .x-brace > span, .x-ref-label { background: none; }
+  .x-brace.is-flip > span { background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; } /* a figure that reads back along its own bracket keeps paper behind it, so the line breaks at the figure on paper too */
 }

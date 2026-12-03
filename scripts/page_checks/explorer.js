@@ -43,7 +43,7 @@ async function load(query = '', source = html) {
 // The four question tabs (DIRECTION-R2, the Explorer) and the plates under them. A plate draws when its tab opens; showAll opens every panel at once, as a reader
 // who has visited each tab has them drawn, so a check can read any plate.
 const PANELS = ['use', 'where', 'savings', 'proposal'];
-const PLATES = { 'your-use': 'use', catalog: 'use', 'not-the-building': 'use', 'where-it-runs': 'where', architectures: 'where', crossovers: 'where', levers: 'savings', 'project-scale': 'proposal' };
+const PLATES = { 'your-use': 'use', catalog: 'use', 'at-scale': 'use', 'not-the-building': 'use', 'where-it-runs': 'where', architectures: 'where', crossovers: 'where', levers: 'savings', 'project-scale': 'proposal' };
 const showAll = async (document) => { for (const p of document.querySelectorAll('[role="tabpanel"]')) p.removeAttribute('hidden'); await wait(); };
 // What a fragment carries, by name: a reader's choices ride in it; a typed figure never does (owner ruling 29).
 const params = (window) => new URLSearchParams(settings(window));
@@ -171,7 +171,7 @@ function noScript() {
   for (const r of document.querySelectorAll('.plate-plot [data-row]')) ok(text(r.querySelector('.ladder-value')).length > 0, `${r.dataset.row} shows a value without scripts`);
   ok(document.querySelectorAll('.wall-row .w:not([hidden])').length > 40, 'the Wall is drawn without scripts');
   ok(document.querySelector('#your-use .wall-track .w-rou:not([hidden])'), 'the router sits left of the wall');
-  eq([...document.querySelectorAll('#your-use .wall-key li')].map(text).join('|'), 'Your side: device, router|Beyond the wall: network, data center or node|Spread, not a confidence interval. To test a limit, such as a budget or a line\'s capacity, read the high end.', 'the key sets each swatch beside its own word, by side (explorer-26, -27)');
+  eq([...document.querySelectorAll('#your-use .wall-key li')].map(text).join('|'), 'Your side: device, router|Beyond the wall: network, data center or node|Another boundary: a reading beside the row, never added to it|Spread, not a confidence interval. To test a limit, such as a budget or a line\'s capacity, read the high end.', 'the key sets each swatch beside its own word, by side (explorer-26, -27), and names the hollow bracket (12/02/2026)');
   eq([...document.querySelectorAll('#your-use .wall-key li .plate-square')].map((c) => c.className.replace('plate-square w-key-', '')).join(), 'dev,rou,net,dc', 'one swatch to a word');
   ok(/^The wall is zero; one scale runs out both ways\.$/.test(text(document.querySelector('#your-use .wall-words'))) && document.querySelector('#your-use .wall-words').nextElementSibling.matches('.wall-rows'), 'and says once how to read the Wall, over its first row (explorer-34)');
   ok(!/wall-key[^{]*\{[^}]*--w-on/.test(read('site/assets/css/explorer.css')), 'the key is never repainted by the selection (explorer-26)');
@@ -631,7 +631,7 @@ async function behavior() {
   for (const [plate, name] of Object.entries(PLATES)) {
     const collar = document.querySelector(`#${plate} > .plate-collar`);
     const out = [...collar.querySelectorAll('.plate-out button')].map(text).join('|');
-    eq(out, ['your-use', 'catalog', 'where-it-runs', 'architectures', 'crossovers', 'levers'].includes(plate) ? 'Print this plate|Download CSV' : 'Print this plate',`${plate}: the collar prints the plate, and a plate with a Table gives its CSV`);
+    eq(out, ['your-use', 'catalog', 'at-scale', 'where-it-runs', 'architectures', 'crossovers', 'levers'].includes(plate) ? 'Print this plate|Download CSV' : 'Print this plate',`${plate}: the collar prints the plate, and a plate with a Table gives its CSV`);
     ok(name, plate);
   }
   ok(text(document.querySelector('[data-plate-x="use"] [data-d="moves"]')).length > 0, 'what moves it most');
@@ -1179,7 +1179,7 @@ async function access() {
   const out = plate.querySelector('.plate-detail > output');
   ok(reading.tagName === 'P' && reading.closest('[aria-live]') === null, 'the visible Reading is plain text, no live region');
   ok(out && out.classList.contains('sr-only') && out.getAttribute('aria-live') === 'polite' && out.getAttribute('aria-atomic') === 'true', 'the kit\'s hidden polite output stands in the page from the start');
-  eq(document.querySelectorAll('.x-plate .plate-detail > output').length, 6, 'one for each plate with a Reading');
+  eq([...document.querySelectorAll('.x-plate .plate-detail > output')].map((n) => n.closest('.x-plate').dataset.plateX).join(), 'use,catalog,scale,where,arch,cross,lever', 'one for each plate with a Reading, the at-scale plate among them (12/02/2026)');
   eq(out.textContent, '', 'silent on load');
   key(window, plot, 'ArrowDown');
   await wait(300);
@@ -1197,7 +1197,7 @@ async function access() {
   await wait(600);
   ok(out.textContent === text(reading) && /^Chat, 20 prompts/.test(out.textContent), `a typed count speaks the new Reading the same way, once it has redrawn: ${out.textContent.slice(0, 40)}`);
   await showAll(document);
-  for (const name of ['use', 'where', 'arch', 'lever', 'cross', 'catalog']) {
+  for (const name of ['use', 'where', 'arch', 'lever', 'cross', 'catalog', 'scale']) {
     const p = document.querySelector(`[data-plate-x="${name}"]`);
     const x = p.querySelector('.x-plot');
     const how = document.getElementById(x.getAttribute('aria-describedby'));
@@ -1801,4 +1801,370 @@ async function secondVersion() {
   ok(ex.readScenario(data, JSON.stringify({ kind: ex.SCENARIO_KIND, schema: 1, damage: 'uba_4' })).problems.length === 1, 'and a file cannot ask for it');
 }
 
-module.exports = { groups: { staticRules, noScript, behavior, access, charts, secondVersion, measuredOracle, everyOption, cases } };
+// The scale revision (12/02/2026): the ruler switch, whiskers that end at the ruler, the hollow bracket, the at-scale plate, and Your use's third starting point -------
+async function scaleRevision() {
+  const { window, document } = await load();
+  await showAll(document);
+  const ex = window.explorer;
+  const V = ex.view;
+  const S = ex.state;
+  const D = ex.data;
+  const still = new JSDOM(html).window.document;
+  const src = new JSDOM(listed).window.document;
+  const plate = document.getElementById('at-scale');
+  const css = read('site/assets/css/explorer.css');
+  const js = read('site/assets/js/explorer.js');
+  const words = (f) => [f.num, f.unit, f.tag].filter(Boolean).join(' ');
+  const close = (a, b, message) => ok(Math.abs(a - b) < 2e-4, `${message}: ${a} against ${b}`); // style values print to four places
+  const pct = (n, prop) => parseFloat(n.style[prop]) / 100;
+
+  // At scale: a plate on Your use between the Catalog and the building, and no fifth tab.
+  eq([...document.querySelectorAll('#use .x-plate')].map((n) => n.id).join(), 'your-use,catalog,at-scale,not-the-building', 'the at-scale plate stands between the Catalog and the building');
+  eq(document.querySelectorAll('.section-strip [role="tab"]').length, 4, 'and no fifth tab');
+  const steps = [...plate.querySelectorAll('input[name="step"]')];
+  eq(steps.map((n) => `${n.value}:${text(n.nextElementSibling)}`).join('|'), `unit:One unit|person:One person, a year|world:${D.scale.label}, a year`, 'a three-step switch, the third in the model\'s words');
+  eq(steps.find((n) => n.checked).value, 'world', 'everyone who uses it, by default');
+  // Static and live agree at the defaults: every row, the window, the Table.
+  for (const n of plate.querySelectorAll('.plate-plot [data-row]')) {
+    for (const part of ['.ladder-value', '.ladder-label']) eq(text(n.querySelector(part)), text(still.querySelector(`#at-scale [data-row="${n.dataset.row}"] ${part}`)), `static and live ${n.dataset.row} ${part}`);
+    const fixed = still.querySelector(`#at-scale [data-row="${n.dataset.row}"]`);
+    for (const v of ['--x', '--lo', '--hi', '--sx', '--slo', '--shi', '--rx']) eq(n.style.getPropertyValue(v), fixed.style.getPropertyValue(v), `static and live ${n.dataset.row} ${v}`);
+  }
+  for (const k of ['value', 'unit', 'qual', 'reading', 'terms']) eq(text(plate.querySelector(`[data-d="${k}"]`)), text(still.querySelector(`#at-scale [data-d="${k}"]`)), `static and live window ${k}`);
+  for (const tr of plate.querySelectorAll('tbody tr')) eq(text(tr), text(still.querySelector(`#at-scale tbody tr:nth-child(${[...tr.parentElement.children].indexOf(tr) + 1})`)), 'static and live Table row');
+  eq(text(plate.querySelector('.ladder-axis')), text(still.querySelector('#at-scale .ladder-axis')), 'static and live ruler');
+  // One log ruler for every step: a step moves the marks and never the ruler. Each mark is the model's, at its place; a row with no published count draws none and says so.
+  const ruler = () => [...plate.querySelectorAll('.ladder-axis span')].map((n) => `${n.style.getPropertyValue('--x')}:${text(n)}`).join();
+  const axis = V.scaleAxis();
+  const held = ruler();
+  ok(axis.ticks.every((t, i) => !i || t.x > axis.ticks[i - 1].x) && axis.ticks.filter((t) => t.t).length >= 4, 'a tick every decade, every third named');
+  for (const step of ['unit', 'person', 'world']) {
+    setRadio(window, steps.find((n) => n.value === step));
+    eq(ruler(), held, `${step}: the ruler does not move`);
+    for (const r of V.scale(step)) {
+      const n = row(document, `scale.${r.name}`);
+      if (!r.beyond) {
+        ok(n.querySelector('.ladder-mark').hidden && n.classList.contains('is-gap'), `${step} ${r.name}: no published count, so no mark`);
+        eq(text(n.querySelector('.ladder-value')), V.scaleCell(r.name, step).num, `${step} ${r.name}: and it says what it lacks, in the row's own words (D.scale.rows.gap)`);
+        ok(/^No /.test(V.scaleCell(r.name, step).num), `${step} ${r.name}: words that say no count stands`);
+        fire(window, n, 'click');
+        ok(text(plate.querySelector('[data-d="reading"]')).includes(D.scale.rows[r.name].note), `${step} ${r.name}: its Reading is its note`);
+        continue;
+      }
+      close(+n.style.getPropertyValue('--x'), axis.x(r.beyond.v), `${step} ${r.name}: the work beyond the wall stands at its figure`);
+      eq(text(n.querySelector('.ladder-value')), words(ex.figure(r.beyond.v, r.beyond.lo, r.beyond.hi, 'wh')), `${step} ${r.name}: its value is the model's, with its spread`);
+      const side = n.querySelector('.x-side-mark');
+      eq(!!side && !side.hidden, !!r.side, `${step} ${r.name}: the readers' own screens and routers, apart, on a row counted by the hour and no other`);
+      if (r.side) close(+n.style.getPropertyValue('--sx'), axis.x(r.side.v), `${step} ${r.name}: at their own figure, never added to the work`);
+      eq(!n.querySelector('.x-brace-r').hidden, step === 'world' && !!r.reported, `${step} ${r.name}: a company's reported electricity at the world step alone`);
+      if (step === 'world' && r.reported) close(+n.style.getPropertyValue('--rx'), axis.x(r.reported.v), `${r.name}: the bracket closes at the company's figure`);
+    }
+    for (const n of plate.querySelectorAll('.x-scale-row')) for (const v of ['--x', '--lo', '--hi', '--sx', '--slo', '--shi', '--rx']) { const x = n.style.getPropertyValue(v); if (x) ok(+x >= 0 && +x <= 1, `${step} ${n.dataset.row} ${v}: on its ruler`); }
+    eq(plate.querySelector('.x-key-brace').parentElement.hidden, step !== 'world', `${step}: the key names the bracket where one stands`);
+    ok(text(plate.querySelector('[data-scale-who]')).toLowerCase() === V.scaleWho(step), `${step}: the Table's caption names the step`);
+  }
+  for (const [k, v] of Object.entries(V.scaleRefs())) {
+    const name = k.replace(/_wh$/, '');
+    close(+plate.querySelector(`.ladder-grid .x-ref[data-ref="${name}"]`).style.getPropertyValue('--x'), axis.x(v), `${name}: the reference line at its figure`);
+    eq(text(plate.querySelector(`.x-ref-label[data-ref="${name}"]`)), `${D.scale.references[name].label}: ${ex.plainFig(v, 'wh')}`, `${name}: named over the rows`);
+    ok(D.scale.references[name].claims.every((id) => plate.querySelector(`.x-scale-refs a[href="sources/#src-${id}"]`) && plate.querySelector(`tr[data-ts-ref="${name}"] a[data-claim="${id}"]`)), `${name}: its claims under the plot and in the Table`);
+  }
+  ok(/another boundary/.test(text(plate.querySelector('.wall-key'))) && /another boundary/i.test(text(plate.querySelector('.x-scale-refs'))), 'the references are named as another boundary');
+  // The Reading spells the multiplication, each term with its claims from factor_claims.
+  setRadio(window, steps.find((n) => n.value === 'world'));
+  fire(window, row(document, 'scale.social'), 'click');
+  eq(text(plate.querySelector('[data-d="reading"]')), V.scaleReading('social', 'world'), 'the Reading is the model\'s words');
+  ok(/: [\d.]+ Wh an hour x [\d,]+ hours a year for each user x [\d.]+ billion users = /.test(text(plate.querySelector('[data-d="reading"]'))), 'unit x units each user makes in a year x users');
+  const terms = [...plate.querySelectorAll('[data-d="terms"] li')];
+  for (const t of V.scaleTerms('social', 'world')) {
+    const li = terms.find((l) => text(l.querySelector('span')) === `${t.label[0].toUpperCase()}${t.label.slice(1)}`);
+    ok(li && text(li.querySelector('strong')) === t.text, `the term ${t.what} with its figure`);
+    eq([...li.querySelectorAll('a.x-c')].map(claimOf).join(), t.claims.join(), `the term ${t.what} with its claims`);
+    for (const id of t.claims) ok(receipt(`src-${id}`), `${id} has its receipt`);
+  }
+  ok(Object.entries(D.scale.rows.social.factor_claims).every(([k, ids]) => ids.every((id) => terms.some((l) => [...l.querySelectorAll('a.x-c')].some((a) => claimOf(a) === id)))), 'every factor\'s claims stand by their term');
+  fire(window, row(document, 'scale.chat'), 'click');
+  const volume = V.scaleTerms('chat', 'world').find((t) => t.what === 'volume');
+  ok(/0\.34 Wh a prompt x [\d.]+ billion prompts a year = /.test(text(plate.querySelector('[data-d="reading"]'))) && volume && text(plate.querySelector('[data-d="terms"]')).includes(`${volume.label} ${volume.text}`), 'or unit x the volume a company reports, named as the company counts it');
+  ok(plate.querySelector('[data-d="chips"] .receipt'), 'the row\'s claims under the Reading, by publisher');
+  // Energy only, at every step, and no ratio between rows in words or marks.
+  ok(text(plate).includes(D.scale.why_energy_only) && text(plate).includes(D.scale.formula), 'why it is energy only, and the formula, under the plot');
+  setRadio(window, measure(document, 'use', 'g'));
+  eq(text(row(document, 'scale.chat').querySelector('.ladder-value')), words(V.scaleCell('chat', 'world')), 'the page-wide measure leaves it energy');
+  ok(!plate.querySelector('[data-to-measure]') && /Energy/.test(text(plate.querySelector('.x-measure-now'))), 'and its window says energy, with no way to another measure');
+  setRadio(window, measure(document, 'use', 'wh'));
+  const shown = [plate.querySelector('.plate-plot'), plate.querySelector('[data-d="value"]').parentElement, plate.querySelector('[data-d="reading"]'), plate.querySelector('[data-d="terms"]'), ...plate.querySelectorAll('tbody td:not([data-c="claims"])')].map(text).join(' ');
+  ok(!/CO2e|\bwater\b|\bmL\b|\$/.test(shown), 'no carbon, water, or price on the plate');
+  ok(!/\b(times as|times more|percent of|ratio|share of|as much as)\b|\d+x\b/i.test(`${shown} ${text(plate.querySelector('.x-scale-words'))}`), 'and no ratio between rows, in words');
+  // A count of people: typed, off the address, with no default, naming no community.
+  const people = plate.querySelector('[data-people]');
+  eq(people.value, '', 'no default count of people');
+  eq(text(plate.querySelector('label[for="s-people"]')), D.scale.people_label, 'the field in the model\'s words');
+  const peopleNote = document.getElementById(people.getAttribute('aria-describedby'));
+  ok(peopleNote && text(peopleNote) === D.scale.people_note && !/\bTribe|\bTribal|\bNation\b|\bNations\b|\bReservation/.test(text(people.closest('.x-field')) + text(peopleNote) + text(plate.querySelector('.x-scale-words'))), 'and its note, which describes the box, naming no Nation or community');
+  // Round 2, fault A: one line, its name beside a box at the switch's height, with the edge the switch's stops have; the note under the controls, not inside the field.
+  ok(!people.closest('.x-field').contains(peopleNote) && peopleNote.previousElementSibling === people.closest('.x-field'), 'the note reads under the field, not inside it');
+  ok(/\.x-people \{ display: flex; flex-wrap: nowrap; align-items: center;/.test(css) && /\.x-people > input \{[^}]*height: 44px;[^}]*border: 1px solid var\(--control-edge\);/.test(css) && /@media \(pointer: fine\) \{ \.x-people > input \{ height: 32px; \} \}/.test(css), 'the box is one line at the switch\'s height, 44px or 32px for a fine pointer as the kit\'s stops, with the stops\' edge');
+  ok(/@media \(pointer: fine\) \{ \.plate \.segmented label \{ min-height: 32px; \} \}/.test(read('site/assets/css/site.css')), 'which is the kit\'s own height for a stop under a fine pointer');
+  setField(window, people, 250);
+  await settle();
+  eq(steps.filter((n) => n.checked).length, 0, 'a count typed holds no step');
+  for (const r of V.scale('people', 250)) if (r.beyond) eq(text(row(document, `scale.${r.name}`).querySelector('.ladder-value')), words(ex.figure(r.beyond.v, r.beyond.lo, r.beyond.hi, 'wh')), `${r.name}: the rows are V.scale('people', n)`);
+  ok(/250 people/.test(text(plate.querySelector('[data-d="reading"]'))), 'and the Reading counts them');
+  await settle();
+  ok(!/people|250/.test(settings(window)), 'the count stays off the address');
+  noTyped(window, 'with every typed figure');
+  setField(window, people, -2);
+  ok(people.getAttribute('aria-invalid') === 'true' && S.people === 250 && /takes a number from 1 to/.test(text(plate.querySelector('[data-people-why]'))), 'a bad count says what it takes and keeps the last good one');
+  setRadio(window, steps.find((n) => n.value === 'person'));
+  ok(people.value === '' && (S.people ?? null) === null && people.getAttribute('aria-invalid') !== 'true', 'a step chosen clears the count');
+  await settle();
+  eq(pick(window, ['step']), 'step=person', 'the step rides in the address');
+  const linked = await load('#at-scale&step=unit');
+  eq(linked.window.explorer.state.opts.step, 'unit', 'and a link opens on it');
+  ok(linked.document.querySelector('#at-scale input[name="step"][value="unit"]').checked, 'its stop pressed');
+  // Keyboard: one stop, arrows; Chart and Table; the CSV; print and motion.
+  const plot = plate.querySelector('.plate-plot');
+  ok(plot.getAttribute('role') === 'listbox' && plot.getAttribute('tabindex') === '0', 'the plot is one stop');
+  key(window, plot, 'Home');
+  eq(S.sel.scale, 'scale.chat', 'Home');
+  key(window, plot, 'ArrowDown');
+  ok(S.sel.scale === 'scale.coding' && plot.getAttribute('aria-activedescendant') === 'row-scale-coding', 'an arrow selects, and the selection is announced');
+  key(window, plot, 'End');
+  eq(S.sel.scale, 'scale.stored', 'End');
+  const [chartButton, tableButton] = plate.querySelectorAll('.plate-views button');
+  fire(window, tableButton, 'click');
+  ok(!plate.querySelector(':scope > .plate-view[data-view="table"]').hidden && plate.querySelector(':scope > .plate-plot').hidden, 'the Table takes the plot\'s place');
+  for (const tr of plate.querySelectorAll('tbody tr[data-ts]')) {
+    const name = tr.dataset.ts.slice(6);
+    eq(text(tr.querySelector('[data-c="wh"]')), [V.scaleCell(name, 'person').num, V.scaleCell(name, 'person').tag, V.scaleCell(name, 'person').unit].filter(Boolean).join(' '), `${name}: the Table at the step shown`);
+    ok([...tr.querySelectorAll('a[data-claim]')].length > 0 || /no claim/.test(text(tr)), `${name}: with its claims`);
+  }
+  fire(window, plate.querySelector('[data-csv]'), 'click');
+  const csvText = (await window.lastBlob.text()).replace(/^﻿/, '');
+  ok(/^Row,Beyond the wall,/.test(csvText) && /fp-092/.test(csvText) && /dem-040/.test(csvText), 'its CSV holds every row and reference with their claims');
+  fire(window, chartButton, 'click');
+  ok(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.x-side-mark/.test(css) && /forced-colors: active\)[^@]*\.x-side-mark/.test(css) && /@media print[^@]*\.x-scale-controls/.test(css), 'reduced motion, forced colors, and print reach its marks');
+  ok(still.querySelector('#at-scale .x-scale-controls[data-js]') && still.querySelectorAll('#at-scale .x-scale-row .ladder-mark:not([hidden])').length >= 4, 'without scripts the default rows print, and the switch waits on a script');
+  ok(src.querySelector('#at-scale.sources-plate a[href="../#at-scale"]') && src.querySelector('#at-scale .x-notes #note-scale-chat'), 'its Sources section, with how each row is counted');
+  // A reading that reaches a scale row labels it, as on every plate.
+  const devPhone = document.querySelector('[data-measured="dev_phone"]');
+  setField(window, devPhone, 3.2);
+  await settle();
+  ok(V.isMoved('scale.social') && !V.isMoved('scale.chat'), 'a device reading reaches the rows with a readers\' side, and no other');
+  ok(/^Includes /.test(text(plate.querySelector('[data-measured-line]'))), 'and the plate\'s foot says its rows include it');
+  setField(window, devPhone, '');
+  await settle();
+
+  // V1: the ruler switch on Your use and on the Catalog's hour board.
+  for (const [id, name] of [['use', 'use-fit'], ['catalog.hour', 'catalog-fit']]) {
+    const board = document.querySelector(`[data-board="${id}"]`);
+    const radios = [...document.querySelectorAll(`input[name="${name}"]`)];
+    eq(radios.map((n) => `${n.value}:${text(n.nextElementSibling)}`).join('|'), 'all:Every row|rest:All but the largest', `${id}: fit the ruler to every row, or to all but the largest`);
+    ok(radios[0].checked && board.querySelector('.wall-fit').hidden, `${id}: every row by default`);
+    setRadio(window, radios[1]);
+    const at = V.boardScale(id, 'wh');
+    const lay = V.layout(V.boardKeys(id, 'wh'), 'wh', false, at, 'rest');
+    const all = V.layout(V.boardKeys(id, 'wh'), 'wh', false, at);
+    const big = row(document, lay.off);
+    ok(lay.off && [...big.querySelectorAll('.w')].every((s) => s.hidden) && big.querySelector('.wall-range').hidden && big.querySelector('.wall-needle').hidden, `${id}: the largest row draws no bar`);
+    eq(text(big.querySelector('.x-off-words')), D.words.off, `${id}: and its track says it ${D.words.off}`);
+    eq(text(big.querySelector('.ladder-value')), words(V.cell(lay.off, 'wh', at)), `${id}: and its value prints the figure and the whole spread`);
+    ok(!board.querySelector('.wall-fit').hidden, `${id}: the line under the axis says so once`);
+    const k = Object.keys(lay.items).find((key) => V.parts(key, 'wh').dc > 0);
+    ok(lay.items[k].dc[1] > all.items[k].dc[1], `${id}: the rows under it draw larger`);
+    const sizeOf = (it, key) => { const p = V.parts(key, 'wh'); return p.dev + p.rou ? (it.dev[1] + it.rou[1]) / (p.dev + p.rou) : (it.net[1] + it.dc[1]) / (p.net + p.dc); };
+    const scales = Object.entries(lay.items).filter(([key]) => V.val(key, 'wh') > 0).map(([key, it]) => sizeOf(it, key));
+    ok(scales.every((s) => Math.abs(s - scales[0]) < 1e-9 * scales[0]), `${id}: on one scale, both sides of the wall: never a second scale`);
+    await settle();
+    eq(pick(window, [name]), `${name}=rest`, `${id}: the choice rides in the address`);
+    setRadio(window, radios[0]);
+    ok(big.querySelector('.x-off-words').hidden && board.querySelector('.wall-fit').hidden && !big.querySelector('.w-dc').hidden, `${id}: every row again`);
+  }
+  const fitted = await load('#use&use-fit=rest&catalog-fit=rest');
+  ok(fitted.window.explorer.state.opts['use-fit'] === 'rest' && fitted.window.explorer.state.opts['catalog-fit'] === 'rest' && fitted.document.querySelector('input[name="use-fit"][value="rest"]').checked, 'a link carries both');
+  const badFit = await load('#use&use-fit=__proto__&step=world2');
+  ok(badFit.window.explorer.state.opts['use-fit'] === 'all' && badFit.window.explorer.state.opts.step === 'world', 'and a fit or step the page does not hold is dropped');
+
+  // V2: nothing a board draws runs outside its track, on any board, measure, or fit; a spread past the ruler ends open, and its row prints the whole spread.
+  const inside = (where) => {
+    for (const part of document.querySelectorAll('.plate-plot .wall-row:not([hidden]) :is(.w, .wall-range, .wall-needle, .x-brace, .start-mark)')) {
+      if (part.hidden || !part.style.left) continue;
+      const [a, w] = [pct(part, 'left'), part.style.width ? pct(part, 'width') : 0];
+      ok(a >= -1e-6 && a + w <= 1 + 1e-6, `${where}: ${part.closest('[data-row]').dataset.row} ${part.className} draws inside its track (${a.toFixed(4)} + ${w.toFixed(4)})`);
+    }
+    for (const r of document.querySelectorAll('.plate-plot .wall-row:not([hidden]) .wall-range:is(.is-off, .is-off-left):not([hidden])')) {
+      const key = r.closest('[data-row]').dataset.row;
+      ok(/\(\S+ to \S+\)/.test(text(r.closest('[data-row]').querySelector('.ladder-value'))), `${where}: ${key} ends open at the ruler and prints its whole spread`);
+    }
+  };
+  setField(window, document.querySelector('input[data-field="gb"]'), 2000);
+  setField(window, document.querySelector('input[data-field="tv"]'), 6);
+  await settle();
+  for (const m of ['wh', 'g', 'ml']) {
+    setRadio(window, measure(document, 'use', m));
+    for (const fit of ['all', 'rest']) {
+      for (const name of ['use-fit', 'catalog-fit']) setRadio(window, document.querySelector(`input[name="${name}"][value="${fit}"]`));
+      for (const w of ['prompt', 'coding_session', 'image', 'clip']) { setRadio(window, document.querySelector(`input[name="workload"][value="${w}"]`)); inside(`${m} ${fit} where.${w}`); }
+      for (const c of 'ABCDE') { setRadio(window, document.querySelector(`input[name="comparison"][value="${c}"]`)); inside(`${m} ${fit} arch.${c}`); }
+    }
+  }
+  for (const name of ['use-fit', 'catalog-fit']) setRadio(window, document.querySelector(`input[name="${name}"][value="all"]`));
+  setRadio(window, document.querySelector('input[name="workload"][value="prompt"]'));
+  setRadio(window, document.querySelector('input[name="comparison"][value="A"]'));
+  setRadio(window, measure(document, 'use', 'wh'));
+  for (const id of ['catalog.unit']) for (const n of document.querySelectorAll(`[data-board="${id}"] .ladder-row`)) for (const v of ['--x', '--lo', '--hi']) { const x = n.style.getPropertyValue(v); if (x) ok(+x >= 0 && +x <= 1, `${n.dataset.row} ${v}: on its ruler`); }
+
+  // V3: a hollow bracket at a reading on another boundary: beside the bar, never the bar, never added; named in the key, the window, and the Table.
+  setField(window, document.querySelector('input[data-field="gb"]'), 0);
+  setField(window, document.querySelector('input[data-field="tv"]'), 0);
+  await settle();
+  for (const [key, board] of [['use.social', 'use'], ['use.streaming', 'use'], ['catalog.short_hour', 'catalog.hour'], ['catalog.video_hour', 'catalog.hour']]) {
+    const n = row(document, key);
+    const lay = V.layout(V.boardKeys(board, 'wh'), 'wh', false, V.boardScale(board, 'wh'));
+    const it = lay.items[key];
+    const marks = [...n.querySelectorAll('.x-brace')];
+    eq(marks.length, V.braces(key).length, `${key}: a bracket for each reading`);
+    ok(marks.length > 0 && marks.every((b) => b.getAttribute('aria-hidden') === 'true'), `${key}: out of the reading order, which the window and the Table carry`);
+    near(it.braces[0].a, it.dc[0], `${key}: the bracket starts where the data center part starts`);
+    near(it.braces[0].w / it.dc[1], V.bracket(key).company.v / V.parts(key, 'wh').dc, `${key}: and is as long as the reading, on the row's own scale`);
+    close(pct(marks[0], 'left'), it.braces[0].a, `${key}: drawn there`);
+    eq(text(marks[0]), it.braces[0].t, `${key}: with its figure`);
+    near(V.val(key, 'wh'), Object.values(V.parts(key, 'wh')).reduce((s, x) => s + x, 0), `${key}: the row's figure is its own parts, never the reading`);
+    eq(text(n.querySelector('.ladder-value')), text(still.querySelector(`[data-row="${key}"] .ladder-value`)), `${key}: its value as without the bracket`);
+    fire(window, n, 'click');
+    const win = n.closest('.x-plate').querySelector('[data-d="braces"]');
+    ok(!win.hidden && text(win).includes(D.boundary.rows[V.bracket(key).name].company_wh.label) && text(win).includes(D.boundary.words), `${key}: the window says it in D.boundary's words`);
+    ok(D.boundary.rows[V.bracket(key).name].company_wh.claims.every((id) => win.querySelector(`a.x-c[href="sources/#src-${id}"]`)), `${key}: with its claims`);
+    const line = n.closest('.x-plate').querySelector(`tr[data-tb="${key}"]`);
+    ok(line && line.previousElementSibling.dataset.tr === key && D.boundary.rows[V.bracket(key).name].company_wh.claims.every((id) => line.querySelector(`a[data-claim="${id}"]`)), `${key}: the Table gives it a line of its own under its row, with its claims`);
+    eq(text(line), text(still.querySelector(`tr[data-tb="${key}"]`)), `${key}: static and live`);
+  }
+  ok(!document.querySelector('[data-board="use"] .wall-key-brace').hidden && !document.querySelector('[data-board="catalog.hour"] .wall-key-brace').hidden, 'the key names it while one is drawn');
+  ok(/\.x-brace \{[^}]*border: 2px solid var\(--atni-text-heading\); border-top: 0;/.test(css) && !/\.x-brace[^{]*\{[^}]*energy/.test(css), 'hollow, in heading ink, open toward the bar, and never the selection\'s orange');
+  setRadio(window, measure(document, 'use', 'g'));
+  ok(!document.querySelector('.plate-plot .x-brace') && document.querySelector('[data-board="use"] .wall-key-brace').hidden, 'energy only: no bracket in CO2e, in the plot or the key');
+  ok(document.querySelector('#your-use tr[data-tb="use.social"]'), 'while the Table, which holds every measure\'s column, keeps its line');
+  setRadio(window, measure(document, 'use', 'wh'));
+  setRadio(window, setting(document, 'short_dc', 'company_wide'));
+  near(V.parts('catalog.short_hour', 'wh').dc, V.bracket('catalog.short_hour').company.v, 'with the company-wide boundary chosen, the bar is that reading');
+  eq(V.braces('catalog.short_hour').map((b) => b.field).join(), 'bytes_wh', 'and the bracket marks the bytes served');
+  fire(window, row(document, 'catalog.short_hour'), 'click');
+  ok(text(document.querySelector('[data-plate-x="catalog"] [data-d="braces"]')).includes(D.sel.short_dc.say.bytes) && /as chosen in the settings/.test(text(document.querySelector('[data-plate-x="catalog"] [data-d="braces"]'))), 'and the words say so');
+  setRadio(window, setting(document, 'short_dc', 'bytes'));
+  setField(window, document.querySelector('input[data-field="gb"]'), 2000);
+  await settle();
+  const gbMarks = [...row(document, 'use.gb').querySelectorAll('.x-brace')];
+  ok(gbMarks.length === 2 && gbMarks.every((b) => b.classList.contains('is-off')), 'two readings past the ruler end at its edge, open');
+  eq(gbMarks.map(text).filter(Boolean).join(), `${ex.plainFig(V.bracket('use.gb').company.v, 'wh')} and ${ex.plainFig(V.bracket('use.gb').study.v, 'wh')}`, 'and one label prints both figures');
+  eq(document.querySelectorAll('#your-use tr[data-tb="use.gb"]').length, 2, 'each with a Table line of its own');
+  ok(row(document, 'use.gb').classList.contains('has-brace') && gbMarks.every((b) => b.classList.contains('is-flip')), 'its row grows by the lane, and the shared figure reads back inside from the edge');
+
+  // Round 2, fault D: a bracket and its figure keep to a lane of their own under the spread, inside the track, by the numbers the browser reads from these rules;
+  // the starting point's name stands over the bar, so the two never share a line.
+  const site = read('site/assets/css/site.css');
+  const num = (re, from = css) => { const m = re.exec(from); ok(m, `the rule ${re} stands`); return m ? +m[1] : NaN; };
+  const rowPx = num(/\.x-plot, \.x-project-plot \{[^}]*--row: ([\d.]+)rem;/) * 16;
+  const barPx = num(/\.wall \{ --bar: (\d+)px;/);
+  const lane = num(/\.wall-row\.has-brace \{ --lane: (\d+)px; \}/);
+  const [braceBottom, braceHeight] = [num(/\.x-brace \{[^}]*bottom: (\d+)px; height: \d+px;/), num(/\.x-brace \{[^}]*bottom: \d+px; height: (\d+)px;/)];
+  const [below, line] = [num(/\.x-brace > span \{[^}]*bottom: -(\d+)px;/), num(/\.x-brace > span \{[^}]*line-height: (\d+)px;/)];
+  ok(/\.wall-row\.has-brace > \.wall-track \{ min-height: calc\(var\(--row\) - 4px \+ var\(--lane\)\); \}/.test(css), 'a row with a bracket grows by its lane');
+  ok(/\.w \{[^}]*top: calc\(50% - \(var\(--bar\) \+ 10px\) \/ 2\); height: var\(--bar\);/.test(css) && /\.wall-range \{[^}]*top: calc\(50% \+ \(var\(--bar\) \+ 10px\) \/ 2 - 8px\); height: 8px;/.test(css), 'the bar and its spread stand by these rules');
+  ok(/\.wall-track > \.start-mark \{ z-index: 4; top: calc\(50% - \(var\(--bar\) \+ 10px\) \/ 2\); height: var\(--bar\); \}/.test(site) && /:is\(\[data-form="bar"\] \.ladder-track, \.wall-track\) > \.start-mark > span \{ bottom: calc\(100% \+ 1px\);/.test(site), 'and the starting point\'s name over its bar, by the kit\'s');
+  for (const H of [rowPx - 4 + lane, rowPx - 4 + lane + 24]) { // the least track such a row has (on a phone too, where this rule outranks the 40px one), and a taller one
+    const [barTop, bandBottom] = [H / 2 - (barPx + 10) / 2, H / 2 + (barPx + 10) / 2];
+    const braceTop = H - braceBottom - braceHeight;
+    const [labelTop, labelBottom] = [H - braceBottom + below - line, H - braceBottom + below];
+    ok(braceTop >= bandBottom && H - braceBottom <= H, `track ${H}px: the bracket (${braceTop} to ${H - braceBottom}px) sits under the spread (ending at ${bandBottom}px), inside the track`);
+    ok(labelTop >= bandBottom && labelBottom <= H, `track ${H}px: its figure (${labelTop} to ${labelBottom}px) keeps to the lane, inside the track`);
+    ok(barTop - 1 <= labelTop, `track ${H}px: the starting point's name, over the bar at ${barTop}px, never shares a line with it`);
+  }
+  setField(window, document.querySelector('input[data-field="social"]'), 3);
+  setField(window, document.querySelector('input[data-field="streaming"]'), 3);
+  await settle();
+  ok(row(document, 'use.social').classList.contains('has-start') && !document.querySelector('.wall-row.has-brace .start-mark.is-below'), 'so no row with a bracket puts the starting point\'s name under its bar');
+  for (const n of document.querySelectorAll('.plate-plot .wall-row:not([hidden])')) eq(n.classList.contains('has-brace'), !!n.querySelector('.x-brace'), `${n.dataset.row}: grows by the lane exactly while a bracket shows`);
+  const FITTED_NAMES = { use: 'use-fit', 'catalog.hour': 'catalog-fit' }; // explorer.js FITTED
+  for (const [board, fit] of [['use', 'all'], ['use', 'rest'], ['catalog.hour', 'all'], ['catalog.hour', 'rest']]) {
+    setRadio(window, document.querySelector(`input[name="${FITTED_NAMES[board]}"][value="${fit}"]`));
+    const lay = V.layout(V.boardKeys(board, 'wh'), 'wh', false, V.boardScale(board, 'wh'), fit);
+    for (const [key, it] of Object.entries(lay.items)) {
+      for (const [i, b] of (it.braces || []).entries()) {
+        const mark = row(document, key).querySelectorAll('.x-brace')[i];
+        ok(b.a >= 0 && b.a + b.w <= 1 + 1e-9, `${board} ${fit} ${key}: the bracket inside its track`);
+        eq(mark.classList.contains('is-flip'), b.flip, `${board} ${fit} ${key}: its figure reads back inside past 0.6 of the track`);
+        ok(b.flip || b.a + b.w <= 0.6, `${board} ${fit} ${key}: a figure read outward has 0.4 of the track before it`);
+      }
+    }
+  }
+  for (const name of ['use-fit', 'catalog-fit']) setRadio(window, document.querySelector(`input[name="${name}"][value="all"]`));
+  setField(window, document.querySelector('input[data-field="social"]'), 1);
+  setField(window, document.querySelector('input[data-field="streaming"]'), 1);
+  setField(window, document.querySelector('input[data-field="gb"]'), 0);
+  await settle();
+  setRadio(window, measure(document, 'use', 'g'));
+  ok(!document.querySelector('.wall-row.has-brace'), 'in CO2e no row keeps a lane, since no bracket stands');
+  setRadio(window, measure(document, 'use', 'wh'));
+  // Round 2, faults B, C, E, F, G and I: the at-scale rows keep one pitch with room for their words; the switch's name is a plain label; the ruler names fewer ticks
+  // when narrow and none at its ends; a key's swatch keeps to its words; the Table's columns are sized; the plot is named by the plate's title.
+  ok(/\.x-scale \{ --mark: 12px; --l: clamp\(12rem, 38%, 24rem\); \}/.test(css) && /\.x-scale \.ladder-row \{ box-sizing: border-box; min-height: 3\.125rem; padding-block: 4px; \}/.test(css), 'B: a wider name column, one pitch, and room above and below each row\'s words');
+  const useFit = document.querySelector('#your-use fieldset[data-js] .x-fit-name');
+  ok(useFit && useFit.getAttribute('aria-hidden') === 'true' && useFit.parentElement.querySelector('legend.sr-only') && /\.segmented > \.x-fit-name \{[^}]*padding: 0;[^}]*background: none; border: 0; \}/.test(css), 'C: the switch\'s name is a plain label, its legend kept for a screen reader');
+  ok(V.scaleAxis().ticks.filter((t) => t.t).every((t) => t.x >= 0.05 && t.x <= 0.95), 'E: the ruler names no tick near an end');
+  ok(/\.x-ruler\.x-scale \.ladder-axis > span:nth-child\(n\) \{ white-space: nowrap; transform: translateX\(-50%\); \}/.test(css) && /@container \(max-width: 21rem\) \{ \.x-ruler\.x-scale \.ladder-axis > span:nth-child\(even\) \{ display: none; \} \}/.test(css), 'E: names centered on their ticks, every other one on a narrow ruler');
+  ok(/max-width: 719px[\s\S]*\.x-ref-label \{ left: auto;[^}]*transform: none; border-right: 0; border-left: 2px solid var\(--baseline\); \}[\s\S]*\.x-ruler\.x-scale \.ladder-row \{ grid-template-columns: minmax\(0, 1fr\); grid-template-areas: "label" "value" "track";/.test(css), 'E: on a phone the reference names read as a list, and each row\'s figure on a line of its own');
+  ok(/\.wall-key li \{ display: inline-flex; flex-wrap: nowrap;/.test(css) && /\.wall-key li > \.plate-square \{ flex: none; \}/.test(css), 'F: a key\'s swatch keeps to its words');
+  ok(/\.x-scale-table thead th:nth-child\(1\) \{ width: 16%; \}/.test(css) && /\.x-scale-table thead th:is\(:nth-child\(2\), :nth-child\(3\), :nth-child\(4\)\) \{ width: 12%; \}/.test(css), 'G: the at-scale Table\'s columns are sized');
+  eq(plate.querySelector('.plate-plot').getAttribute('aria-labelledby'), 'title-scale', 'I: the plot takes its name from the plate\'s title');
+  eq(text(document.getElementById('title-scale')), text(still.getElementById('title-scale')), 'I: whose words the shell holds');
+
+  // V5: a third starting point, from published averages; stored data's sizes from published plans and its settings, from its row.
+  const week = document.querySelector('#scenario .x-presets [data-week-x]');
+  ok(week && text(week) === D.presets.typical_week.label && week.getAttribute('aria-pressed') === 'false', 'a third starting point beside the two, in the model\'s words, not pressed: one hour of each stays the default');
+  eq(document.querySelectorAll('#scenario .x-presets [data-preset-x]').length, 2, 'and the two still choose who is counted');
+  S.fields.tv = 4;
+  fire(window, week, 'click');
+  ok(Object.entries(D.presets.typical_week.values).every(([k, v]) => S.fields[k] === v) && Object.keys(D.presets.typical_week.zero).every((k) => S.fields[k] === 0), 'it sets the fields to the published averages, and the rest to zero');
+  eq(S.fields.tv, 4, 'leaving the television as the reader has it');
+  eq(week.getAttribute('aria-pressed'), 'true', 'pressed');
+  eq(text(document.querySelector('#your-use .x-start')), `${D.presets.typical_week.label}. ${D.presets.typical_week.note}`, 'the line over the rows prints its label and note');
+  ok(/no one person matches the set/.test(D.presets.typical_week.note), 'that no one person matches the set');
+  fire(window, row(document, 'use.chat'), 'click');
+  const from = document.querySelector('[data-plate-x="use"] [data-d="from"]');
+  ok(!from.hidden && text(from).includes(D.presets.typical_week.fields.chat.words) && from.querySelector('a.x-c[href="sources/#src-fp-034"]'), 'the window says where the count came from, with its claim');
+  fire(window, row(document, 'use.coding'), 'click');
+  ok(!from.hidden && text(from).includes(D.presets.typical_week.zero.coding.replace(/\s+/g, ' ')) && from.querySelector('a.x-c[href="sources/#src-fp-176"]'), 'and why a count starts at zero, with its claims');
+  ok([...document.querySelectorAll('[data-setting-list] li')].some((li) => text(li) === D.presets.typical_week.label), 'paper names it among the settings');
+  await settle();
+  ok(!/typical|week=/.test(settings(window)), 'counts stay off the address');
+  fire(window, week, 'click');
+  ok(Object.keys(D.presets.typical_week.values).every((k) => S.fields[k] === D.fields[k]) && week.getAttribute('aria-pressed') === 'false', 'pressed again, back to one hour of each');
+  S.fields.tv = 0;
+  fire(window, row(document, 'use.gb').querySelector('[data-sizes-open]'), 'click');
+  const sizes = document.querySelector('[data-plate-x="use"] [data-d="sizes"]');
+  ok(S.sel.use === 'use.gb' && !sizes.hidden && document.activeElement === sizes.querySelector('button.x-size'), 'the stored data row\'s Plan sizes selects it and takes the reader to its sizes');
+  eq([...sizes.querySelectorAll('button.x-size')].map(text).join('|'), D.storage_presets.sizes.map((s) => s.label).join('|'), 'the sizes from published plans, as buttons');
+  for (const [i, li] of [...sizes.querySelectorAll('.x-size-list li')].entries()) eq([...li.querySelectorAll('a.x-c')].map(claimOf).join(), D.storage_presets.sizes[i].claims.join(), `${D.storage_presets.sizes[i].label}: with its claims`);
+  ok(text(sizes).includes(D.storage_presets.note) && text(sizes).includes(D.sel.storage_plan.as_of[S.settings.storage_plan]), 'with its note, and the day the plan list was read');
+  fire(window, sizes.querySelectorAll('button.x-size')[2], 'click');
+  ok(S.fields.gb === D.storage_presets.sizes[2].gb && document.activeElement.getAttribute('aria-pressed') === 'true' && document.querySelector('input[data-field="gb"]').value === String(D.storage_presets.sizes[2].gb), 'a size sets the count, pressed, and the field follows');
+  for (const name of ['storage_building', 'storage_redundancy', 'storage_plan']) ok(text(sizes).includes(D.sel[name].say[S.settings[name]]), `${name}: the setting it is counted at, from that row`);
+  fire(window, sizes.querySelector('[data-open-settings]'), 'click');
+  ok(document.getElementById('settings').open && text(document.activeElement) === 'Stored Data', 'and Fine-tune opens on Stored Data');
+  document.getElementById('settings').close();
+  setField(window, document.querySelector('input[data-field="gb"]'), 0);
+  await settle();
+  // The image row's readings beside it, in its window, as the model's other figures beside a row are shown.
+  setRadio(window, document.querySelector('input[name="scale"][value="unit"]'));
+  fire(window, row(document, 'catalog.image'), 'click');
+  const beside = document.querySelector('[data-plate-x="catalog"] [data-d="beside"]');
+  ok(!beside.hidden && Object.entries(D.reading_labels).every(([k, r]) => text(beside).includes(`${r.label}: ${ex.plainFig(V.t.catalog.image.readings[k], 'wh')}`)), 'the image row\'s readings stand beside it in its window');
+  setRadio(window, document.querySelector('input[name="scale"][value="hour"]'));
+  // The ends that left four spreads, on the Sources page's How the model works, each with why and where it went.
+  const method = text(src.getElementById('method'));
+  ok(Object.values(D.left).flat().every((e) => method.includes(e.why) && method.includes(e.now)), 'the ends that left a spread, with why and where each went');
+  ok(!/innerHTML|outerHTML/.test(js), 'the page still writes text only');
+}
+
+module.exports = { groups: { staticRules, noScript, behavior, access, charts, secondVersion, scaleRevision, measuredOracle, everyOption, cases } };

@@ -10,6 +10,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const on = (node, type, fn, capture) => node.addEventListener(type, fn, capture);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (!blank(text)) n.textContent = text; return n; };
+const kids = (node, cls) => [...node.children].filter((c) => c.classList.contains(cls)); // a node's own children of a class, without a selector engine on every row of every redraw
 const D = JSON.parse($('#explorer-data').textContent);
 const V = Views(D);
 const S = V.fresh();
@@ -37,11 +38,11 @@ const tableRows = new Map($$('tr[data-tr]').map((n) => [n.dataset.tr, n]));
 function labelInto(key, n) {
   const label = $('.ladder-label', n);
   const { name } = D.rows[key];
-  if (name) {
-    const visible = el('span', 'x-name', name[0]);
-    visible.setAttribute('aria-hidden', 'true');
-    if (name[1]) visible.append(el('span', 'ladder-tag', name[1].replace('{device}', D.sel.device.say[S.settings.device].toLowerCase())));
-    label.replaceChildren(el('span', 'sr-only', V.label(key)), visible, ...measuredTag(key));
+  if (name) { // in place, so a button in the label (stored data's plan sizes) keeps its focus through a redraw
+    kids(label, 'sr-only')[0].textContent = V.label(key);
+    kids(label, 'x-name')[0].replaceChildren(name[0], ...(name[1] ? [el('span', 'ladder-tag', name[1].replace('{device}', D.sel.device.say[S.settings.device].toLowerCase()))] : []));
+    kids(label, 'x-measured-tag').forEach((t) => t.remove());
+    label.append(...measuredTag(key));
     return;
   }
   const tag = V.rowTag(key);
@@ -128,9 +129,34 @@ function startMark(n, key, m, lay, sc, first) {
   mark.classList.toggle('is-left', !right && left > 0); // all on the reader's side: its end is the far left
   mark.classList.toggle('is-off', right ? to > 1 : from < 0);
   mark.classList.toggle('is-flip', right ? to > 0.7 : from < 0.3); // its name reads on from the end tick, and turns back only near the ruler's end
-  mark.classList.toggle('is-below', first);
+  mark.classList.toggle('is-below', first && !n.classList.contains('has-brace')); // under the bar is the bracket's lane on a row that has one
   mark.style.left = pct(Math.max(0, from));
   mark.style.width = pct(Math.min(1, to) - Math.max(0, from));
+}
+// A reading on another boundary (12/02/2026): a hollow bracket over the row's data center part, from where it starts, as long as the reading, with its figure;
+// aria-hidden, since the window and the Table say it in words. One past the ruler ends at the edge, open. build_explorer.py brace_html writes the same.
+function braceInto(n, list = []) {
+  const track = kids(n, 'wall-track')[0];
+  kids(track, 'x-brace').forEach((b) => b.remove());
+  n.classList.toggle('has-brace', list.length > 0); // the row grows by the bracket's own lane, under its spread, which no other label uses
+  for (const b of list) {
+    const i = el('i', `x-brace${b.off ? ' is-off' : ''}${b.flip ? ' is-flip' : ''}`);
+    i.setAttribute('aria-hidden', 'true');
+    Object.assign(i.style, { left: pct(b.a), width: pct(b.w) });
+    if (b.t) i.append(el('span', '', b.t));
+    track.insertBefore(i, kids(track, 'wall-needle')[0] || null);
+  }
+}
+// The ruler fit to the rows under the largest: that row draws no bar, and its track says it runs off this ruler, on the side its figure lies; its value prints the figure.
+const FITTED = { use: 'use-fit', 'catalog.hour': 'catalog-fit' }; // build_explorer.py FITTED is the same
+function offInto(n, on, m) {
+  const track = kids(n, 'wall-track')[0];
+  let [words] = kids(track, 'x-off-words');
+  if (on && !words) { words = el('i', 'x-off-words', D.words.off); words.setAttribute('aria-hidden', 'true'); track.append(words); }
+  if (!words) return;
+  words.hidden = !on;
+  const p = V.parts(n.dataset.row, m);
+  words.classList.toggle('is-left', p.dev + p.rou > p.net + p.dc);
 }
 const feedGrid = (f) => (f === 'hydro' ? V.p.grid_hydro : V.p[FEED[f][0]]);
 const oneGrid = (key) => (V.at(V.t, key).feeds || []).every((f) => feedGrid(f) === V.p.grid_local);
@@ -178,7 +204,7 @@ function paintWall(id) {
     $('.ladder-value', n).replaceChildren(el('span', 'x-ghost-words', ghostWords(key)));
   }
   if (scenario.length) { $('.wall-group[data-scenario]', board).style.order = 5000; scenario.forEach((key, i) => { rowNodes.get(key).style.order = 5001 + i; }); }
-  const lay = V.layout(m === 'usd' ? [] : visible.filter((key) => !wordsOnly.includes(key)), m, spec.plain, at);
+  const lay = V.layout(m === 'usd' ? [] : visible.filter((key) => !wordsOnly.includes(key)), m, spec.plain, at, FITTED[id] ? S.opts[FITTED[id]] : 'all');
   layouts[id] = { ...lay, at };
   board.style.setProperty('--wall', lay.wall.toFixed(4));
   const sc = rulerScale(lay, m);
@@ -199,6 +225,8 @@ function paintWall(id) {
     const needle = $('.wall-needle', n);
     needle.hidden = !item;
     if (item) needle.style.left = pct(item.end);
+    braceInto(n, item?.braces);
+    offInto(n, lay.off === key, m);
     startMark(n, key, m, lay, sc, key === top);
     const oneLine = id === 'arch.E' && m === 'usd' && key.startsWith('arch.E.move_'); // the group head names the move's price basis once, so the figure and its spread share a line
     n.classList.toggle('is-one-line', oneLine);
@@ -208,6 +236,10 @@ function paintWall(id) {
   }
   axisInto(board, lay.ticks, spec.plain ? null : lay.wall);
   $('.wall-off', board).hidden = !visible.some((key) => lay.items[key]?.range?.[2]); // the ruler says so once; each row prints its whole spread
+  const fitLine = $('.wall-fit', board);
+  if (fitLine) fitLine.hidden = !lay.off; // the largest row has left the ruler, and the line under it says so once
+  const braceKey = $('.wall-key-brace', board);
+  if (braceKey) braceKey.hidden = !visible.some((key) => lay.items[key]?.braces?.length); // the key names a bracket while one is drawn
   const note = $('.wall-gridnote', board);
   if (note) {
     note.hidden = !wordsOnly.length;
@@ -290,8 +322,79 @@ function paintCross(id) {
   axisInto($(`[data-board="${id}"]`), ticks);
   return spec.rows;
 }
+// At scale (12/02/2026): each kind of work at one step on one log ruler, energy only; a count of people typed in its field stands in for the step until it is cleared.
+// The marks: beyond the wall, the readers' side apart from it on rows counted by the hour, and at the world step a company's reported electricity, hollow. A row the
+// record gives no figure for draws no mark and says so. build_explorer.py scale_html writes the default step.
+const scaleStep = () => (blank(S.people) ? S.opts.step : 'people');
+const links = (ids) => ids.flatMap((id, i) => { const a = el('a', 'x-c', id); a.href = `sources/#src-${id}`; return i ? [', ', a] : [a]; });
+function paintScale() {
+  const plate = plateOf('scale');
+  const board = $('[data-board="scale"]', plate);
+  const [step, people] = [scaleStep(), S.people ?? null];
+  const axis = V.scaleAxis(people);
+  const marks = V.scaleMarks(step, people, axis);
+  const names = Object.keys(D.scale.rows);
+  board.dataset.step = step;
+  for (const name of names) {
+    const n = rowNodes.get(`scale.${name}`);
+    const mk = marks[name];
+    const set = (v, x) => (blank(x) ? n.style.removeProperty(v) : n.style.setProperty(v, x.toFixed(4)));
+    for (const [p, f] of [['', mk.beyond], ['s', mk.side]]) {
+      const ranged = !!f && !blank(f.lo) && !blank(f.hi) && f.hi > f.lo;
+      set(`--${p}x`, f?.x); set(`--${p}lo`, ranged ? f.lo : null); set(`--${p}hi`, ranged ? f.hi : null);
+      const [mark, band] = p ? [$('.x-side-mark', n), $('.x-side-range', n)] : [$('.ladder-mark', n), $('.ladder-range', n)];
+      if (mark) { mark.hidden = !f; band.hidden = !ranged; }
+    }
+    set('--rx', mk.reported?.x);
+    $('.x-brace-r', n).hidden = !mk.reported;
+    n.classList.toggle('is-gap', !mk.beyond);
+    cell($('.ladder-value', n), V.scaleCell(name, step, people));
+  }
+  const place = (node, x) => { node.style.setProperty('--x', x.toFixed(4)); return node; };
+  const refs = Object.entries(V.scaleRefs()).map(([k, v]) => [k.replace(/_wh$/, ''), v]);
+  $('.ladder-grid', board).replaceChildren(...axis.ticks.map((t) => place(el('i'), t.x)), ...refs.map(([k, v]) => { const i = place(el('i', 'x-ref'), axis.x(v)); i.dataset.ref = k; return i; }));
+  $('.ladder-axis', board).replaceChildren(...axis.ticks.filter((t) => t.t).map((t) => place(el('span', '', t.t), t.x)));
+  for (const [k, v] of refs) place($(`.x-ref-label[data-ref="${k}"]`, board), axis.x(v)).textContent = `${D.scale.references[k].label}: ${plainFig(v, 'wh')}`;
+  $('.x-key-brace', plate).parentElement.hidden = !names.some((name) => marks[name].reported); // a company's reported electricity stands at the world step alone
+  for (const tr of $$('tr[data-ts]', plate)) {
+    const name = tr.dataset.ts.slice(6);
+    const f = V.scaleCell(name, step, people);
+    const fill = (c, text) => { $(`[data-c="${c}"]`, tr).textContent = text; };
+    fill('wh', [f.num, f.tag, f.unit].filter(Boolean).join(' ')); fill('side', V.scaleSide(name, step, people)); fill('reported', V.scaleReported(name, step, people));
+    fill('sum', V.scaleRow(name, step, people).beyond ? V.scaleSum(name, step, people) : ''); // a row with no published count says so once, in its figure's cell
+  }
+  const who = V.scaleWho(step, people);
+  $('[data-scale-who]', plate).textContent = `${who[0].toUpperCase()}${who.slice(1)}`;
+  return names.map((name) => `scale.${name}`);
+}
+function termsOf(name, step, people) { // the multiplication's terms, each with its claims, then the readers' side and a company's reported electricity; build_explorer.py scale_terms_html writes the same
+  const key = (cls) => $(`[data-plate-x="scale"] .wall-key .${cls}`).parentElement.textContent;
+  const items = V.scaleTerms(name, step, people).map((t) => [`${t.label[0].toUpperCase()}${t.label.slice(1)}`, t.text, t.claims]);
+  const [side, reported] = [V.scaleSide(name, step, people), V.scaleReported(name, step, people)];
+  if (side) items.push([key('x-key-side'), side, []]);
+  if (reported) items.push([key('x-key-brace'), reported, D.scale.rows[name].factor_claims?.reported || []]);
+  return items.map(([label, text, ids]) => { const li = el('li'); li.append(el('span', '', label), ' ', el('strong', '', text), ...(ids.length ? [' ', ...links(ids)] : [])); return li; });
+}
+function scaleDetail(key) {
+  const plate = plateOf('scale');
+  const d = (k) => $(`[data-d="${k}"]`, plate);
+  const name = key.slice(6);
+  const [step, people] = [scaleStep(), S.people ?? null];
+  const o = V.scaleOut(name, step, people);
+  d('value').textContent = o.value; d('unit').textContent = o.unit; d('qual').textContent = o.qual;
+  d('value').parentElement.classList.toggle('is-long', o.value.length >= 9);
+  window.plate.readingInto(d('reading'), spoken(key), o.value);
+  d('terms').replaceChildren(...termsOf(name, step, people));
+  const note = noteOf(`note-scale-${name}`);
+  d('scale-note').replaceChildren(...(note ? note.children : []));
+  const row = D.scale.rows[name];
+  evidenceInto(d('chips'), [...new Set([...row.claims, ...Object.values(row.factor_claims || {}).flat()])], d('receipt').id);
+  d('receipt').hidden = true;
+  d('receipt').replaceChildren();
+}
 const painters = {
   use: () => paintWall('use'),
+  scale: paintScale,
   where: () => paintWall(`where.${S.opts.workload}`),
   arch: () => paintWall(`arch.${S.opts.comparison}`),
   lever: paintLevers,
@@ -335,6 +438,27 @@ function paintTables(live) {
     if (td && dmg) td.textContent = gone ? '' : V.damageFig(V.damage(key));
   }
   for (const td of $$('td[data-factors]')) if (live.has(td.closest('.x-plate')?.dataset.plateX)) factorsInto(td); // a grid or water setting changes which factor's claim stands behind CO2e and water
+  // A row's readings on another boundary, each on a line of its own under the row, with its claims; a count, the boundary, or a measure moves them. build_explorer.py brace_tr writes the same.
+  for (const tr of $$('tr[data-tb]')) if (live.has(tr.closest('.x-plate')?.dataset.plateX)) tr.remove();
+  for (const key of [...D.boards.use.rows, ...D.boards['catalog.hour'].rows]) {
+    const row = tableRows.get(key);
+    if (!row || row.hidden || !live.has(row.closest('.x-plate')?.dataset.plateX)) continue;
+    row.after(...V.braces(key).map((r) => {
+      const l = V.braceLine(r);
+      const tr = el('tr', 'x-brace-tr');
+      tr.dataset.tb = key;
+      const th = el('th', '', l.label);
+      th.scope = 'row';
+      const [wh, beside, claims] = [el('td', '', l.text), el('td', '', l.note), el('td', '', l.claims.length ? '' : 'Modeled; no claim')];
+      Object.assign(wh.dataset, { c: 'wh' }); Object.assign(beside.dataset, { c: 'beside' }); Object.assign(claims.dataset, { c: 'claims' });
+      beside.colSpan = 3;
+      claims.append(...joined(l.claims));
+      const damage = $('td[data-damage-col]', row) ? [Object.assign(el('td'), { hidden: !dmg })] : []; // the damage column, when it stands, holds nothing for a reading
+      damage.forEach((td) => { td.dataset.damageCol = ''; });
+      tr.append(th, wh, beside, ...damage, claims);
+      return tr;
+    }));
+  }
   if (live.has('cross')) {
     for (const id of ['cross.prompts', 'cross.views']) {
       const { items } = V.crossings(D.boards[id].rows);
@@ -408,6 +532,62 @@ const damageNodes = (key) => {
   return [el('p', 'x-damage-head', `${c.column}, as of ${c.as_of}`), el('p', 'x-damage-figures', V.damageWords(c)), note];
 };
 
+// A row's readings on another boundary, in the window, energy only: each in D.boundary's words with its figure and claims, and once what a hollow bracket means.
+function bracesInto(node, key) {
+  const list = S.m === 'wh' ? V.braces(key) : [];
+  node.hidden = !list.length;
+  if (!list.length) return;
+  node.replaceChildren(...list.map((r) => {
+    const l = V.braceLine(r);
+    const p = el('p', 'x-brace-line');
+    p.append(el('span', 'x-key-brace'), el('strong', '', `${l.label}: ${l.text}.`), ` ${l.note}. `, ...links(l.claims));
+    return p;
+  }), el('p', 'caption', list.some((r) => r.field === 'bytes_wh') ? D.boundary.words_chosen : D.boundary.words)); // with the company-wide boundary chosen, the bracket is the bytes served
+}
+// Your use's third starting point (12/02/2026): the counts from published averages, each field's words and claim, and why the others start at zero.
+const TYPICAL = D.presets.typical_week;
+const START_WORDS = $('#your-use .x-start').textContent; // the default's own words, as the build printed them
+const weekOn = () => Object.entries(TYPICAL.values).every(([k, v]) => S.fields[k] === v) && Object.keys(TYPICAL.zero).every((k) => S.fields[k] === 0);
+const linkedText = (line) => line.split(CLAIM_IN).map((part, i) => (i % 2 && D.receipts[part] ? Object.assign(el('a', 'x-c', part), { href: `sources/#src-${part}` }) : part));
+function fromInto(node, key) {
+  const k = key.slice(4);
+  const f = TYPICAL.fields[k];
+  node.hidden = !weekOn() || !(f || Object.hasOwn(TYPICAL.zero, k));
+  if (node.hidden) return;
+  node.replaceChildren(...(f ? [`From published averages, ${grouped(TYPICAL.values[k])}: ${f.words} (`, ...links(f.claims), ').'] : ['From published averages, none: ', ...linkedText(TYPICAL.zero[k])]));
+}
+// Stored data's sizes from published plans, each with its claim, and the three settings it is counted at, with the way to change them in Fine-tune.
+const STORED_GROUP = $$('#settings .x-fine-group > h3').find((h) => h.textContent === 'Stored Data')?.id;
+function sizesInto(node, key) {
+  node.hidden = key !== 'use.gb';
+  if (node.hidden) return;
+  const P = D.storage_presets;
+  const list = el('ul', 'x-size-list');
+  list.append(...P.sizes.map((s) => {
+    const b = el('button', 'x-size', s.label);
+    Object.assign(b, { type: 'button' });
+    b.dataset.size = s.gb;
+    b.setAttribute('aria-pressed', String(S.fields.gb === s.gb));
+    const li = el('li');
+    li.append(b, ' ', ...links(s.claims));
+    return li;
+  }));
+  const now = ['storage_building', 'storage_redundancy', 'storage_plan'].map((n) => `${D.names[n]}: ${D.sel[n].say[S.settings[n]]}`).join('. ');
+  const open = el('button', 'button button-secondary', 'Change these in Fine-tune');
+  Object.assign(open, { type: 'button' });
+  open.dataset.openSettings = '';
+  if (STORED_GROUP) open.dataset.at = STORED_GROUP;
+  node.replaceChildren(el('p', 'label', P.label), list, el('p', 'caption', P.note), el('p', 'caption x-held', `${now}, read ${D.sel.storage_plan.as_of[S.settings.storage_plan]}.`), open);
+}
+// The image row's readings beside it, on other boundaries and other models (D.reading_labels), with the model's figures: never the row's, never added.
+function besideInto(node, key) {
+  const readings = key === 'catalog.image' ? V.t.catalog.image.readings : null;
+  node.hidden = !readings;
+  if (!readings) return;
+  const list = el('ul', 'x-readings');
+  list.append(...Object.entries(D.reading_labels).map(([k, r]) => { const li = el('li'); li.append(`${r.label}: `, el('strong', '', plainFig(readings[k], 'wh')), ' ', ...links(r.claims || [])); return li; }));
+  node.replaceChildren(el('p', 'label', 'Beside the row, on other boundaries'), list);
+}
 // What moves it most: each input with a stated range set to its low end and to its high end, the others held where the reader has them, by the model's own
 // drivers; the five that move the figure most, in the measure shown, water basin by basin. scripts/explorer_static.js prints the same rows at the defaults.
 function movesOf(key, m) {
@@ -464,7 +644,8 @@ const leverDetail = (key) => { // a lever's readout in the row's words: after as
   const f = leverCell(V.lever(key, S.m), S.m);
   return { ...r, value: f.num, unit: f.unit ? 'percent' : '', qual: `${f.unit ? 'of before, ' : ''}${D.words.measure[S.m]}` };
 };
-const detailFor = (key) => (key.startsWith('lever.') ? leverDetail(key) : key.startsWith('cross.') ? V.crossDetail(key, D.boards[`cross.${S.opts.crossover}`].noun) : V.detailOf(key, S.m));
+const detailFor = (key) => (key.startsWith('lever.') ? leverDetail(key) : key.startsWith('cross.') ? V.crossDetail(key, D.boards[`cross.${S.opts.crossover}`].noun)
+  : key.startsWith('scale.') ? { reading: V.scaleReading(key.slice(6), scaleStep(), S.people ?? null) } : V.detailOf(key, S.m));
 const STATUS = { verified: 'verified', partly: 'partly verified' };
 const glyph = (status) => { const s = el('span', status === 'partly' ? 'st st-p' : 'st st-v'); s.setAttribute('aria-hidden', 'true'); return s; };
 // Under the Reading, as the kit's evidence line: the selected row's claims counted by status, then one chip per publisher, each opening its card here.
@@ -493,6 +674,7 @@ function evidenceInto(box, ids, receiptId) {
   box.replaceChildren(line, row);
 }
 function detail(name, key) {
+  if (name === 'scale') { scaleDetail(key); return; }
   const plate = plateOf(name);
   const d = (k) => $(`[data-d="${k}"]`, plate);
   const text = (k, v) => { const n = d(k); if (n) n.textContent = v; };
@@ -524,6 +706,10 @@ function detail(name, key) {
     const damage = d('damage');
     damage.replaceChildren(...damageNodes(key));
     damage.hidden = !damage.children.length;
+    if (d('braces')) bracesInto(d('braces'), key);
+    if (d('from')) fromInto(d('from'), key);
+    if (d('sizes')) sizesInto(d('sizes'), key);
+    if (d('beside')) besideInto(d('beside'), key);
   }
   long();
   const master = noteOf(noteId);
@@ -581,7 +767,8 @@ function refresh(reason) {
   $$('[data-setting-line]').forEach((n) => { n.textContent = n.dataset.settingLine === 'bar' ? bar : line; });
   barLine();
   $('[data-mode-word]').textContent = S.mode === 'office' ? `An office of ${grouped(S.seats)} seats` : 'One person';
-  const also = [S.custody !== D.custody.default && `${D.custody.label}: ${D.custody.options[S.custody].label}`, S.damage !== 'off' && `${D.carbon_damage.label}: ${D.carbon_damage.families[S.damage].label}`, ...Object.entries(S.inputs).map(([k, v]) => `${D.names[k]}, typed: ${v}`)].filter(Boolean);
+  const also = [S.custody !== D.custody.default && `${D.custody.label}: ${D.custody.options[S.custody].label}`, S.damage !== 'off' && `${D.carbon_damage.label}: ${D.carbon_damage.families[S.damage].label}`, ...Object.entries(S.inputs).map(([k, v]) => `${D.names[k]}, typed: ${v}`),
+    weekOn() && TYPICAL.label, !blank(S.people) && `${D.scale.people_label}: ${grouped(S.people)}`].filter(Boolean); // paper says what the counts start from, and a count of people typed
   $$('[data-setting-list]').forEach((n) => n.replaceChildren(...[...Object.keys(D.sel).map((name) => `${D.names[name]}: ${D.sel[name].say[S.settings[name]]}`), ...also].map((text) => el('li', '', text))));
   $$('[data-if]').forEach((n) => { const [k, v] = n.dataset.if.split(':'); n.hidden = String(V.p[k]) !== v; });
   $$('[data-group]').forEach((n) => { const [k, v] = n.dataset.group.split(':'); n.hidden = S.opts[k] !== v; });
@@ -627,11 +814,15 @@ function wake() {
   now.forEach((name) => stale.delete(name));
   refresh();
 }
-const changed = () => S.m !== 'wh' || S.mode !== 'person' || S.custody !== D.custody.default || S.damage !== 'off' || Object.keys(S.inputs).length > 0 || Object.keys(S.measured).length > 0
+const changed = () => S.m !== 'wh' || S.mode !== 'person' || S.custody !== D.custody.default || S.damage !== 'off' || Object.keys(S.inputs).length > 0 || Object.keys(S.measured).length > 0 || !blank(S.people)
   || Object.keys(D.sel).some((k) => S.settings[k] !== D.sel[k].def) || Object.entries(D.fields).some(([k, v]) => S.fields[k] !== v && !(k === 'gb' && S.mode === 'office')) || S.seats !== D.scenario.office_users;
 function syncControls() {
   $$('input[data-setting]').forEach((n) => { n.checked = S.settings[n.dataset.setting] === n.value; });
-  $$('input[data-opt]').forEach((n) => { n.checked = (n.dataset.opt === 'm' ? S.m : n.dataset.opt === 'mode' ? S.mode : S.opts[n.dataset.opt]) === n.value; });
+  $$('input[data-opt]').forEach((n) => { n.checked = !(n.dataset.opt === 'step' && !blank(S.people)) && (n.dataset.opt === 'm' ? S.m : n.dataset.opt === 'mode' ? S.mode : S.opts[n.dataset.opt]) === n.value; }); // a typed count of people holds no step
+  $$('input[data-people]').forEach((n) => { if (document.activeElement !== n && n.getAttribute('aria-invalid') !== 'true') n.value = S.people ?? ''; });
+  const week = weekOn();
+  $$('[data-week-x]').forEach((n) => { n.setAttribute('aria-pressed', String(week)); });
+  $('#your-use .x-start').textContent = week ? `${TYPICAL.label}. ${TYPICAL.note}` : START_WORDS; // what the counts start from, once, over the rows
   $$('input[data-field]').forEach((n) => { if (document.activeElement !== n && n.getAttribute('aria-invalid') !== 'true') n.value = n.dataset.field === 'seats' ? S.seats : S.fields[n.dataset.field]; });
   $$('input[data-input]').forEach((n) => { if (document.activeElement !== n) n.value = S.inputs[n.dataset.input] ?? D.inputs[n.dataset.input]?.[0] ?? D.scenario[n.dataset.input]; });
   $$('input[data-measured]').forEach((n) => { if (document.activeElement !== n) n.value = S.measured[n.dataset.measured] ?? ''; });
@@ -682,7 +873,8 @@ function readQuery() { // a link is untrusted: only a named choice, only one of 
   S.m = pick(q.get('m'), (v) => MS.includes(v), fresh.m);
   S.mode = q.get('preset') === 'office' ? 'office' : 'person';
   const boards = { workload: (v) => Object.hasOwn(D.boards, `where.${v}`), comparison: (v) => Object.hasOwn(D.comparisons, v), crossover: (v) => Object.hasOwn(D.boards, `cross.${v}`),
-    scale: (v) => ['hour', 'unit'].includes(v), sort: (v) => ['value', 'tag'].includes(v), waffle: isWaffle };
+    scale: (v) => ['hour', 'unit'].includes(v), sort: (v) => ['value', 'tag'].includes(v), waffle: isWaffle,
+    'use-fit': (v) => ['all', 'rest'].includes(v), 'catalog-fit': (v) => ['all', 'rest'].includes(v), step: (v) => ['unit', 'person', 'world'].includes(v) };
   for (const name of OPTS) S.opts[name] = pick(q.get(name), boards[name] || (() => false), fresh.opts[name]);
   S.custody = pick(q.get('custody'), (v) => Object.hasOwn(D.custody.options, v), D.custody.default);
   S.damage = pick(q.get('damage'), (v) => v !== 'off' && !!D.carbon_damage && Object.hasOwn(D.carbon_damage.families, v), 'off');
@@ -901,6 +1093,7 @@ function onInput(e) {
   else if (t.dataset.opt === 'm') { S.m = t.value; refresh(); tell(); }
   else if (t.dataset.opt) {
     S.opts[t.dataset.opt] = t.value;
+    if (t.dataset.opt === 'step') clearPeople(); // a step chosen takes the place of a typed count
     refresh();
     tell();
     if (t.dataset.opt === 'waffle') $('[data-waffle-status]').textContent = $('.x-waffle:not([hidden]) figcaption strong').textContent; // no Reading on this plate says what changed
@@ -931,6 +1124,12 @@ function onInput(e) {
       t.setAttribute('aria-invalid', true);
       why.textContent = `${error.message}. The figures keep the last good value.`;
     }
+  } else if (t.dataset.people !== undefined) { // a count of people, typed: off the address, with no default, naming no one; it stands in for the step until cleared
+    const why = $('[data-people-why]');
+    const ok = t.value === '' || typedOk(D, 'seats', +t.value);
+    t.setAttribute('aria-invalid', !ok);
+    why.textContent = ok ? '' : `The count takes ${typedWords(D, 'seats')}. The rows keep the last good count.`;
+    if (ok) { S.people = t.value === '' ? null : +t.value; soon(() => refresh()); tell(); }
   } else if (t.dataset.custody !== undefined) { S.custody = t.value; refresh(); tell(); }
   else if (t.dataset.damage !== undefined) { S.damage = t.value; refresh(); project(); tell(); }
   else if (t.dataset.pf) project();
@@ -951,6 +1150,13 @@ function settleField(t) {
   $('[data-why]').textContent = ''; // what it took says it all, once
   t.setAttribute('aria-describedby', say.id);
   refresh();
+}
+function clearPeople() {
+  S.people = null;
+  const field = $('[data-people]');
+  field.value = '';
+  field.removeAttribute('aria-invalid');
+  $('[data-people-why]').textContent = '';
 }
 function unclamp(t) { // typing in a clamped field again retires its line
   if (t.getAttribute('aria-describedby') !== 'clamp-use') return;
@@ -983,7 +1189,21 @@ function startFrom(name) { // a starting point: who is counted and the device; t
   refresh('settings');
   announce(shownPlate());
 }
+function typicalWeek() { // pressed, it sets the counts from published averages and the rest to zero; pressed again, back to one hour of each
+  const on = weekOn();
+  for (const k of [...Object.keys(TYPICAL.values), ...Object.keys(TYPICAL.zero)]) S.fields[k] = on ? fieldDefault(k) : TYPICAL.values[k] ?? 0;
+  $$('[aria-describedby="clamp-use"]').forEach(unclamp);
+  refresh();
+  announce(shownPlate());
+}
+function chooseSize(gb) { // a size from a published plan, into the stored data count
+  S.fields.gb = gb;
+  refresh();
+  $(`[data-size="${gb}"]`)?.focus(); // the window is drawn again, so focus goes to the size now pressed
+  announce(plateOf('use'));
+}
 function resetAll(status) {
+  clearPeople();
   Object.assign(S, V.fresh());
   Object.keys(picked0).forEach((k) => delete picked0[k]);
   $$('[aria-describedby="clamp-use"]').forEach(unclamp);
@@ -998,6 +1218,9 @@ function onClick(e) {
   if (hit('[data-open-settings]')) { e.preventDefault(); openFine(hit('[data-open-settings]')); }
   else if (hit('[data-to-measure]')) { e.preventDefault(); const m = $('#scenario input[name="m"]:checked'); m.scrollIntoView?.({ block: 'nearest' }); m.focus(); } // the bar, without losing the tab from the address
   else if (hit('[data-preset-x]')) startFrom(hit('[data-preset-x]').dataset.presetX);
+  else if (hit('[data-week-x]')) typicalWeek();
+  else if (hit('[data-sizes-open]')) { choose(plateOf('use'), 'use.gb'); $('[data-d="sizes"] button', plateOf('use'))?.focus(); } // the row's way to its sizes, in its window
+  else if (hit('[data-size]')) chooseSize(+hit('[data-size]').dataset.size);
   else if (hit('.plate-views button[data-view]')) { setView(hit('.x-plate'), hit('[data-view]').dataset.view); writeQuery(); }
   else if (hit('.x-plate button.receipt, .x-plate .x-c, .x-plate a.receipt') && $('[data-d="receipt"]', hit('.x-plate'))) { e.preventDefault(); openReceipt(hit('.x-plate button.receipt, .x-plate .x-c, .x-plate a.receipt')); }
   else if (hit('.plate-plot [data-row]:not(.is-ghost)')) choose(hit('.x-plate'), hit('[data-row]').dataset.row);

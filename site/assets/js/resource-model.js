@@ -887,7 +887,8 @@ function readScenario(D, text) {
 }
 
 // ---------------------------------------------------------------- figures in words
-const grouped = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 12 }).format(v);
+const GROUPED = new Intl.NumberFormat('en-US', { maximumFractionDigits: 12 });
+const grouped = (v) => GROUPED.format(v);
 const unfit = (v) => typeof v === 'number' && !Number.isFinite(v); // NaN or an infinity: it says so in words, never as 0 or $0
 // Two significant figures, three at 100 and above; d overrides. No trailing zero, here or on the plates: 3, not 3.0.
 function num(v, d) {
@@ -925,15 +926,25 @@ function Views(D) {
   V.at = at;
   V.fresh = () => ({
     settings: Object.fromEntries(Object.entries(D.sel).map(([k, s]) => [k, s.def])), fields: { ...D.fields }, inputs: {}, measured: {}, custody: D.custody.default, damage: 'off', mode: 'person', seats: D.scenario.office_users, m: 'wh',
-    opts: { workload: 'prompt', comparison: 'A', crossover: 'prompts', waffle: 'iea_2025', sort: 'value', scale: 'hour' }, sel: { ...D.first },
+    opts: { workload: 'prompt', comparison: 'A', crossover: 'prompts', waffle: 'iea_2025', sort: 'value', scale: 'hour', 'use-fit': 'all', 'catalog-fit': 'all', step: 'world' }, sel: { ...D.first },
   });
+  // The at-scale rows a reading reaches, by readingReach's own test read off the scale branch, which the model's flat trees leave out: a row the reading changed, or one
+  // that moves when the reading's input sits at its model low or high.
+  const scaleReach = (base, measured) => {
+    const before = compute(base);
+    const others = [V.t, ...Object.keys(measured).flatMap((k) => [1, 2].map((i) => compute({ ...base, [k]: D.inputs[k][i] })))];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return Object.keys(before.scale).filter((name) => name !== 'refs' && others.some((t) => !same(t.scale[name], before.scale[name])));
+  };
   V.set = (S) => {
     V.S = S;
     V.run = new Run(D, S.settings, S.inputs, S.measured);
     V.p = V.run.base;
     V.t = V.run.tree;
     V.records = applyMeasured(D, S.measured).records;
-    V.moved = V.records.length ? readingReach(D, { ...baseOf(D, S.settings), ...S.inputs }, V.t, S.measured) : new Set(); // every row a reading reaches at these settings
+    const base = { ...baseOf(D, S.settings), ...S.inputs };
+    V.moved = V.records.length ? readingReach(D, base, V.t, S.measured) : new Set(); // every row a reading reaches at these settings
+    if (V.records.length) for (const name of scaleReach(base, S.measured)) V.moved.add(`scale.${name}`);
   };
   V.isMoved = (key) => V.moved.has(key) || V.moved.has(`${key}.before`) || V.moved.has(`${key}.after`);
   V.measuredLine = (used = true) => measuredLine(D, V.records, used);
@@ -976,7 +987,24 @@ function Views(D) {
       const [lo, hi] = V.run.spread(`boundary:${name}:${field}`, (t) => t.boundary[name][field]);
       return { v: v * k, lo: lo * k, hi: hi * k };
     };
-    return { name, floor: V.parts(key, 'wh').dc, company: read('company_wh'), study: read('study_wh'), chosen: name === 'short_hour' && V.S.settings.short_dc === 'company_wide' };
+    const chosen = name === 'short_hour' && V.S.settings.short_dc === 'company_wide';
+    return { name, floor: V.parts(key, 'wh').dc, company: read('company_wh'), study: read('study_wh'), bytes: chosen ? read('bytes_wh') : null, chosen };
+  };
+  // What a row's hollow brackets mark, energy only: one company's whole figure, and for stored data one study's. When the reader has chosen the company-wide boundary
+  // for short video, the bar is that reading, so the bracket marks the bytes served instead. A reading at zero, a row counted at none, marks nothing.
+  V.braces = (key) => {
+    const b = V.bracket(key);
+    if (!b) return [];
+    return (b.chosen ? [['bytes_wh', b.bytes]] : [['company_wh', b.company], ['study_wh', b.study]]).filter(([, r]) => r && r.v > 0).map(([field, r]) => ({ name: b.name, field, ...r }));
+  };
+  // A bracket's own line, in the window and the Table: what the reading is, in D.boundary's words or the setting's, its figure with its spread, and its claims.
+  V.braceLine = (r) => {
+    const bytes = r.field === 'bytes_wh';
+    return {
+      label: `${D.boundary.head}: ${bytes ? D.sel.short_dc.say.bytes : D.boundary.rows[r.name][r.field].label}`, text: words(figure(r.v, r.lo, r.hi, 'wh')),
+      note: bytes ? 'The row is counted at one company\'s whole electricity, as chosen in the settings; beside it, the bytes served' : 'Energy only, beside the row and never added to it',
+      claims: bytes ? [...new Set([...(D.input_claims.short_gb || []), ...(D.input_claims.i_dc || [])])] : D.boundary.rows[r.name][r.field].claims,
+    };
   };
   // The scale rows at one step: 'unit'; 'person', one user of the named service for a year at its published average; 'world', everyone who uses it for a year; or
   // 'people', a count the reader types times the person figure. Energy only, the energy beyond the wall apart from the reader's side. A figure the record cannot
@@ -1035,9 +1063,16 @@ function Views(D) {
   };
   V.boardScale = (id, m) => (m === 'usd' ? null : scaleOf(Math.max(0, ...V.boardKeys(id, m).map((key) => Math.abs(val(key, m) || 0))), m)); // one unit down a board
   V.rowTag = (key) => (/^(catalog|hour)\./.test(key) ? D.words.price[V.basis(key)] : ''); // a Catalog row names its price basis under its label; the value cell keeps the figure and its spread
-  // A wall's geometry, as fractions of the track: one scale on both sides; the longest row fills 92 percent of its side.
-  V.layout = (keys, m, plain, at) => {
-    const rows = keys.map((key) => [key, V.parts(key, m)]);
+  // A wall's geometry, as fractions of the track: one scale on both sides; the longest row fills 92 percent of its side. fit 'rest' fits the ruler to the rows under
+  // the largest, which leaves the ruler (off) and prints its figure with no bar, as a row past the domain does (EXPLORER-SPEC section 3): one scale still, never two.
+  V.layout = (keys, m, plain, at, fit = 'all') => {
+    const size = ([, p]) => p.dev + p.rou + p.net + p.dc;
+    let rows = keys.map((key) => [key, V.parts(key, m)]);
+    let off = null;
+    if (fit === 'rest' && rows.length > 1) {
+      [off] = rows.reduce((big, r) => (size(r) > size(big) ? r : big));
+      rows = rows.filter(([key]) => key !== off);
+    }
     const L = Math.max(0, ...rows.map(([, p]) => p.dev + p.rou));
     const R = Math.max(0, ...rows.map(([, p]) => p.net + p.dc));
     const wall = plain ? 0 : Math.min(0.45, Math.max(0.14, L / ((L + R) || 1)));
@@ -1062,6 +1097,16 @@ function Views(D) {
           }
         }
       }
+      // A hollow bracket over the data center part, from where it starts, as long as the reading on another boundary: beside the bar, never added to it. One past
+      // the ruler ends at the edge, open, and prints its figure.
+      const braces = m === 'wh' ? V.braces(key) : [];
+      if (braces.length) {
+        const a = wall + p.net * scale;
+        // flip: its figure reads back inside it, from its right end, once that end passes 0.6 of the track, so a figure never runs out of a narrow track.
+        item.braces = braces.map((r) => { const end = a + r.v * scale; return { field: r.field, a, w: Math.max(0, Math.min(end, 1) - a), off: end > 1, flip: end > 0.6, t: plainFig(r.v, 'wh') }; });
+        const past = item.braces.filter((b) => b.off); // two readings past the ruler end at one edge, so one label names both
+        if (past.length > 1) { past[0].t = past.map((b) => b.t).join(' and '); past.slice(1).forEach((b) => { b.t = ''; }); }
+      }
       items[key] = item;
     }
     const ticks = [];
@@ -1075,7 +1120,7 @@ function Views(D) {
       ticks.sort((a, b) => a.x - b.x);
       if (ticks.length) ticks[ticks.length - 1].t += ` ${unit}`; // the wall is the zero; the far tick carries the unit
     }
-    return { wall, items, ticks };
+    return { wall, items, ticks, off };
   };
   const logAxis = (ends, label) => {
     const d0 = Math.floor(Math.log10(Math.min(...ends)));
@@ -1098,6 +1143,70 @@ function Views(D) {
     }
     return { items, ticks };
   };
+  // The at-scale plate (12/02/2026). One log ruler, whole decades around every figure any of its steps shows at these settings, the two references among them, so a
+  // change of step moves the marks and never the ruler. A tick at every decade; every third names itself in the unit the figures print in, and none within a twentieth
+  // of an end, so a name centered on its tick stays on the ruler.
+  const STEPS = ['unit', 'person', 'world'];
+  V.scaleAxis = (people = null) => {
+    const ends = [...STEPS, ...(people ? ['people'] : [])].flatMap((step) => V.scale(step, people).flatMap((r) => [r.beyond, r.side, r.reported]).filter(Boolean).flatMap((f) => [f.v, f.lo, f.hi]));
+    const axis = logAxis([...ends, ...Object.values(V.scaleRefs())].filter((v) => v > 0), (v) => ((Math.round(Math.log10(v)) - 1) % 3 === 0 ? words(figure(v, null, null, 'wh')) : ''));
+    axis.ticks.forEach((t) => { if (t.x < 0.05 || t.x > 0.95) t.t = ''; });
+    return axis;
+  };
+  // Each row's marks on that ruler at one step: the energy beyond the wall, the readers' side on rows counted by the hour, and at the world step a company's reported
+  // electricity, a reading on another boundary. A figure the record cannot give has no mark.
+  V.scaleMarks = (step, people, axis) => Object.fromEntries(V.scale(step, people).map((r) => {
+    const at = (f) => (f && f.v > 0 ? { x: axis.x(f.v), lo: f.lo > 0 ? axis.x(f.lo) : null, hi: f.hi > 0 ? axis.x(f.hi) : null } : null);
+    return [r.name, { beyond: at(r.beyond), side: at(r.side), reported: at(r.reported) }];
+  }));
+  V.many = (v) => (v >= 1e9 ? `${num(v / 1e9)} billion` : v >= 1e6 ? `${num(v / 1e6)} million` : num(v)); // a count in words a reader can say
+  const EACH = { prompt: 'a prompt', session: 'a session', image: 'an image', clip: 'a clip', search: 'a search', hour: 'an hour', 'GB-year': 'a gigabyte-year' };
+  const UNITS = { prompt: 'prompts', session: 'sessions', image: 'images', clip: 'clips', search: 'searches', hour: 'hours', 'GB-year': 'gigabytes' };
+  const SCALE_GAP = { person: 'no published count for one user', people: 'no published count for one user', world: 'no published count of its users' };
+  const gapWords = (name, step) => (D.scale.rows[name].gap || {})[step === 'people' ? 'person' : step] || SCALE_GAP[step];
+  const scaleFig = (f) => words(figure(f.v, f.lo, f.hi, 'wh'));
+  const who = (step, people) => (step === 'people' ? `${grouped(people)} people, for a year` : step === 'world' ? `${D.scale.label.toLowerCase()}, for a year` : step === 'person' ? 'one person, for a year' : 'one unit');
+  V.scaleRow = (name, step, people = null) => V.scale(step, people).find((r) => r.name === name);
+  V.scaleCell = (name, step, people = null) => { const r = V.scaleRow(name, step, people); return r.beyond ? figure(r.beyond.v, r.beyond.lo, r.beyond.hi, 'wh') : { num: gapWords(name, step)[0].toUpperCase() + gapWords(name, step).slice(1), unit: '', tag: '' }; };
+  // The multiplication, spelled: unit x units each user makes in a year x users, or unit x a company's reported volume. Each term carries its claims (D.scale's
+  // factor_claims); where the units for each user are this page's division of a company's volume by its count, they carry both.
+  const VOLUME_FROM = { day: 'from the company\'s count for one day', week: 'from the company\'s count for one week' };
+  V.scaleTerms = (name, step, people = null) => {
+    const r = V.scaleRow(name, step, people);
+    const w = D.scale.rows[name];
+    const c = w.factor_claims || {};
+    const units = UNITS[w.unit] || w.unit;
+    const out = [{ what: 'unit', label: w.unit_label, text: `${plainFig(r.unit, 'wh')} ${EACH[w.unit] || `a ${w.unit}`}`, claims: w.claims || [] }]; // the unit is the row's own figure, so it carries the row's claims
+    if (step === 'unit' || !r.beyond) return out;
+    if (step === 'world' && !blank(r.volumeYear)) return [...out, { what: 'volume', label: `${units[0].toUpperCase()}${units.slice(1)} ${w.volume_period === 'held' ? 'held' : 'a year'}, ${VOLUME_FROM[w.volume_period] || 'as the company reports them'}`, text: `${V.many(r.volumeYear)} ${units}${w.volume_period === 'held' ? ' held' : ' a year'}`, claims: c.volume || [] }];
+    const each = `${w.volume_period === 'held' ? 'held' : 'a year'} for each ${(w.users_word || 'users').replace(/s$/, '')}`; // a holding is held, not made in a year; a user as the company counts them
+    out.push({ what: 'per_user', label: `${units[0].toUpperCase()}${units.slice(1)} ${each}`, text: `${V.many(r.perUserYear)} ${units} ${each}`, claims: c.per_user || [...new Set([...(c.volume || []), ...(c.users || [])])] });
+    if (step === 'world') out.push({ what: 'users', label: `${(w.users_word || 'users')[0].toUpperCase()}${(w.users_word || 'users').slice(1)}`, text: `${V.many(r.users)} ${w.users_word || 'users'}`, claims: c.users || [] });
+    if (step === 'people') out.push({ what: 'people', label: D.scale.people_label, text: `${grouped(people)} people`, claims: [] });
+    return out;
+  };
+  V.scaleSum = (name, step, people = null) => { // the Table's and the Reading's arithmetic, in words
+    const r = V.scaleRow(name, step, people);
+    if (!r.beyond) return gapWords(name, step);
+    return step === 'unit' ? `${scaleFig(r.beyond)} for ${D.scale.rows[name].unit_label}` : `${V.scaleTerms(name, step, people).map((t) => t.text).join(' x ')} = ${scaleFig(r.beyond)}`;
+  };
+  V.scaleReading = (name, step, people = null) => {
+    const r = V.scaleRow(name, step, people);
+    const w = D.scale.rows[name];
+    const head = `${w.label}, ${who(step, people)}`;
+    if (!r.beyond) return `${head}: ${gapWords(name, step)}. ${w.note}`;
+    const side = r.side ? ` Screens and routers on the users' side of the wall, kept apart: ${scaleFig(r.side)}.` : '';
+    return `${head}: ${V.scaleSum(name, step, people)}, beyond the wall.${side} Modeled, not measured.`;
+  };
+  V.scaleOut = (name, step, people = null) => { // the window's readout: the figure beyond the wall, and what it counts with its spread
+    const r = V.scaleRow(name, step, people);
+    if (!r.beyond) return { value: 'no figure', unit: '', qual: gapWords(name, step) };
+    const f = figure(r.beyond.v, r.beyond.lo, r.beyond.hi, 'wh');
+    return { value: f.num, unit: f.unit, qual: [`beyond the wall, ${who(step, people)}`, bare(f.tag)].filter(Boolean).join(', ') };
+  };
+  V.scaleSide = (name, step, people = null) => { const r = V.scaleRow(name, step, people); return r.side ? scaleFig(r.side) : ''; };
+  V.scaleReported = (name, step, people = null) => { const r = V.scaleRow(name, step, people); return r.reported ? scaleFig(r.reported) : ''; };
+  V.scaleWho = who;
   V.crossings = (keys) => {
     const items = Object.fromEntries(keys.map((key) => [key, V.run.crossover(key.slice(6))]));
     const ends = Object.values(items).flatMap((c) => [c.value, c.low, c.high]).filter((v) => v > 0);

@@ -45,6 +45,24 @@ for (const [id, spec] of Object.entries(D.boards)) {
   }
 }
 for (const name of ['use', 'where', 'arch', 'catalog']) out.details[name] = V.detailOf(D.first[name]);
+// The at-scale plate at its default step (12/02/2026): one ruler, each row's marks and words, the references, and the Table, as explorer.js paintScale draws them.
+{
+  const step = V.S.opts.step;
+  const axis = V.scaleAxis();
+  const names = Object.keys(D.scale.rows);
+  const sc = V.scale(step);
+  out.scale = {
+    step, who: V.scaleWho(step), ticks: axis.ticks, marks: V.scaleMarks(step, null, axis), sided: V.scale('unit').filter((r) => r.side).map((r) => r.name),
+    refs: Object.fromEntries(Object.entries(V.scaleRefs()).map(([k, v]) => [k.replace(/_wh$/, ''), { x: axis.x(v), t: ex.plainFig(v, 'wh') }])),
+    rows: Object.fromEntries(names.map((name) => {
+      const r = sc.find((x) => x.name === name);
+      const cell = V.scaleCell(name, step);
+      return [name, { cell, out: V.scaleOut(name, step), reading: V.scaleReading(name, step), terms: V.scaleTerms(name, step), sum: V.scaleSum(name, step), side: V.scaleSide(name, step), reported: V.scaleReported(name, step), has: !!r.beyond }];
+    })),
+  };
+}
+// Each row's readings on another boundary at the defaults, for its Table lines (the walls' brackets come with their layouts).
+out.braces = Object.fromEntries([...D.boards.use.rows, ...D.boards['catalog.hour'].rows].map((key) => [key, V.braces(key).map((r) => ({ ...r, ...V.braceLine(r) }))]).filter(([, list]) => list.length));
 out.bestLever = V.bestLever('wh'); // the Savings answer's row, which the plot selects at the start
 out.factors = Object.fromEntries(Object.keys(D.rows).map((key) => [key, V.factorClaims(key)])); // each row's grid and water factor claims at the defaults, for its Table cell
 // What moves it most, at the defaults: the same rows explorer.js's movesOf draws live, line for line (the Explorer page check holds the two equal).

@@ -24,8 +24,9 @@ import validate_public as vp  # noqa: E402
 PAGE = vp.SITE / "explorer" / "index.html"
 SOURCES = vp.SITE / "explorer" / "sources" / "index.html"  # its receipts, by source document, between its explorer:sources markers; its method and each plate's notes
 # Each plate's element id, which its collar, its Sources section, and the address use; data-plate-x keeps the short name the model's boards use.
-PLATE_IDS = {"use": "your-use", "catalog": "catalog", "building": "not-the-building", "where": "where-it-runs", "arch": "architectures", "cross": "crossovers", "lever": "levers", "project": "project-scale"}
-TABLED = ("use", "catalog", "where", "arch", "cross", "lever")  # the plates with a Table, so a CSV
+PLATE_IDS = {"use": "your-use", "catalog": "catalog", "scale": "at-scale", "building": "not-the-building", "where": "where-it-runs", "arch": "architectures", "cross": "crossovers", "lever": "levers",
+             "project": "project-scale"}
+TABLED = ("use", "catalog", "scale", "where", "arch", "cross", "lever")  # the plates with a Table, so a CSV
 MODEL = vp.SITE / "data" / "resource-model.json"
 LIMITS = bp.EVIDENCE / "claim-limits.json"
 MARKER = re.compile(r"(<!-- explorer:(?P<name>[\w:.-]+) -->)(.*?)(<!-- /explorer:(?P=name) -->)", re.S)
@@ -130,12 +131,12 @@ USE_ROWS = {
     "seat": ("Cloud office seats, illustrative, {seats}", "in the week", "seat_list", False, "the seats"),
 }
 USE_NOTES = {
-    "screen": ("The device and the home router, charged by time, once. With the router charged by data its share moves to the activity rows; with it excluded, or on cellular, it draws none.", ["fp-049", "fp-126", "fp-132"], "The phone's line is battery energy; the wall figure prints in the detail (lf-022). A television alone is many times the phone's line."),
+    "screen": ("The device and the home router, charged by time, once. With the router charged by data its share moves to the activity rows; with it excluded, or on cellular, it draws none.", ["fp-049", "fp-126", "fp-132"], "The phone's line is battery energy; the wall figure prints in the detail (lf-022). A television's hours and a laptop's hours have rows of their own."),
     "chat": ("The data center and network terms of each prompt. No device or router term, so time is counted once.", ["fp-001", "fp-017", "fp-134", "fp-127", "px-003", "px-004"], "A median prompt: any count times it is an illustration, not a bound, and the mean-class prompt prints in the catalog. The kind of chat moves this row most."),
     "coding": ("The data center and network terms of an hour of agentic coding at the setting's mean turns.", ["au-043", "au-038", "au-008", "au-009", "px-003", "px-004"], "Modeled from token counts and one framework's defaults; the cache-read energy is an assumption with no measurement. Treat it as low-side for long, agentic work."),
     "tv": ("A television's own hours: the set, the home router, and an hour of streaming at a television's data rate. They are not part of the screen hours above, so time is counted once.",
-           ["fp-132", "fp-130", "fp-122", "fp-127", "px-042", "px-043", "fp-197"], "A television draws many times a phone's line. In UK homes most subscription video is watched on a television set (fp-197). The price is what Netflix earns per hour viewed: revenue, not a cost."),
-    "laptop": ("A laptop's own hours: the screen and the home router, by time. They are not part of the screen hours above, so time is counted once.", ["fp-132", "fp-133", "fp-126"],
+           ["fp-132", "fp-130", "fp-122", "fp-127", "px-042", "px-043", "fp-197"], "A television draws far more power than a phone, so it has its own row. In UK homes most subscription video is watched on a television set (fp-197). The price is what Netflix earns per hour viewed: revenue, not a cost."),
+    "laptop": ("A laptop's own hours: the device and the home router, by time. They are not part of the screen hours above, so time is counted once.", ["fp-132", "fp-133", "fp-126"],
                "What is done in those hours is counted in the activity rows."),
     "images": ("The data center term of each image kept, with the images made for it at the setting. Image traffic is not in the record.", ["fp-138", "fp-066", "fp-182", "px-027", "fp-190"],
                "The energy is one open model's and the price another vendor's list, so the two describe different models and are not one product's cost. No company publishes the energy of an image from its own service; larger open models are a setting."),
@@ -144,7 +145,7 @@ USE_NOTES = {
     "social": ("The data center and network terms of an hour of short video, the data center counted by the bytes served. No one publishes what ranking a feed costs per hour.", ["fp-053", "fp-055", "fp-181", "fp-097", "fp-127", "px-035"], "No API exists. The price is what Meta earns in that hour of single-app time: revenue, not a cost. TikTok has no figure of its own."),
     "streaming": ("The data center and network terms of an hour of video at the device's data rate.", ["fp-122", "fp-130", "fp-127", "px-042", "px-043", "px-044"], "No API exists. The price is what Netflix earns per hour viewed: revenue, not a cost, paid whether or not anyone watches. The person pays a flat plan that falls with use."),
     "gb": ("Drives only, at the redundancy and in the building the settings name, at the one storage coefficient, for one week.", ["ec-021", "sv-067", "sv-069", "px-071", "px-048", "fp-194", "fp-195"],
-           "A device-level figure. One company's data center electricity over all the data it holds is under twice it (fp-194), and one agency's study, with manufacturing inside, is many times it (fp-195): readings on other boundaries. One person is priced at a plan's list price, an office at an object store's list. In Office mode it prints beside the seats and is not added, because the seat's 2011 figure already holds storage."),
+           "A device-level figure. One company's data center electricity over all the data it holds is under twice this figure (fp-194), and one agency's study, with manufacturing inside, is many times it (fp-195): readings on other boundaries. One person is priced at a plan's list price, an office at an object store's list. In Office mode it prints beside the seats and is not added, because the seat's 2011 figure already holds storage."),
     "seat": ("A 2011 vendor whole-service figure for email, one week of each seat. No laptop, no network.", ["sf-016", "px-045", "px-046"], "Illustrative, never ranked against another row. Email is not an office suite. It is the first row to replace with a field measurement."),
 }
 CROSS = {
@@ -408,7 +409,7 @@ def inline_data(pub):
     scale = {**{k: pub["scale"][k] for k in ("label", "formula", "why_energy_only", "note", "people_label", "people_note")},
              "rows": {name: words_only(row) for name, row in pub["scale"]["rows"].items()},
              "references": {name: {"label": ref["label"], "claims": ref["claims"]} for name, ref in pub["scale"]["references"].items()}}
-    boundary = {"head": pub["other_boundary"]["head"], "words": pub["other_boundary"]["words"], "rows": {name: row["labels"] for name, row in pub["other_boundary"]["rows"].items()}}
+    boundary = {"head": pub["other_boundary"]["head"], "words": pub["other_boundary"]["words"], "words_chosen": pub["other_boundary"]["words_chosen"], "rows": {name: row["labels"] for name, row in pub["other_boundary"]["rows"].items()}}
     return {
         "schema": 1, "tier": "T0", "built": pub["built"], "price_date": pub["price_date"],
         "custody": {k: custody[k] for k in ("label", "default", "options", "fixed_line", "reasons", "cost_labels", "rows")}, "comparisons": COMPARISONS, "typed": TYPED_INPUTS,
@@ -420,7 +421,8 @@ def inline_data(pub):
         "rows": row_meta(pub), "boards": boards(pub), "check": check, "factor_claims": factor_claims(pub),
         "scale": scale, "boundary": boundary, "presets": pub["use_presets"], "storage_presets": pub["storage_presets"], "left": pub["spread_hygiene"]["left"],
         "reading_labels": pub["catalog_reading_labels"], "setting_claims": {name: spec["claims"] for name, spec in pub["assumptions"].items() if spec.get("claims")},
-        "first": {"use": "use.screen", "where": "where.prompt.hyper", "arch": "arch.A.cloud", "lever": "lever.route_small", "cross": "cross.prompts_energy_vs_hyper", "catalog": "catalog.chat_hour"},
+        "first": {"use": "use.screen", "where": "where.prompt.hyper", "arch": "arch.A.cloud", "lever": "lever.route_small", "cross": "cross.prompts_energy_vs_hyper", "catalog": "catalog.chat_hour",
+                  "scale": "scale.chat"},
     }
 
 
@@ -459,6 +461,8 @@ ICONS = {
 # Which icon a row wears: the kind of work on Your use and the Catalog, the place on Where it runs and Architectures. First match wins.
 ROW_ICONS = (
     (r"use\.tv", "stream"), (r"use\.laptop", "laptop"),  # the two rows of 12/02/2026 wear icons the set already holds
+    (r"scale\.chat", "chat"), (r"scale\.coding", "coding"), (r"scale\.images", "image"), (r"scale\.clips", "clip"), (r"scale\.search_ai", "search"),  # the at-scale rows, as their kinds of work
+    (r"scale\.social", "short"), (r"scale\.streaming", "stream"), (r"scale\.stored", "store"),
     (r"use\.screen", "screen"), (r"use\.chat|catalog\.chat_", "chat"), (r"use\.coding|catalog\.coding_", "coding"), (r"use\.images|catalog\.image|hour\.image", "image"),
     (r"use\.clips|catalog\.clip|hour\.clip", "clip"), (r"use\.searches|catalog\.search|hour\.search", "search"), (r"use\.social|catalog\.short", "short"),
     (r"use\.streaming|catalog\.video", "stream"), (r"use\.gb", "store"), (r"use\.seat|catalog\.seat|hour\.office", "office"),
@@ -517,7 +521,9 @@ def label_html(data, key, st):
     if key in COUNTED:
         name, under = COUNTED[key]
         under = f'<span class="ladder-tag">{escape(under.replace("{device}", "phone"))}</span>' if under else ""
-        return f'<span class="ladder-label"><span class="sr-only">{escape(label_text(data, key, st))}</span><span class="x-name" aria-hidden="true">{escape(name)}{under}</span></span>'
+        # Stored data's sizes from published plans, and its settings, stand in this row's window; this button, where the row's words would go, takes the reader there.
+        sizes = f'<button type="button" class="x-tag-button" data-sizes-open data-js>{escape(SIZES_OPEN)}</button>' if key == "use.gb" else ""
+        return f'<span class="ladder-label"><span class="sr-only">{escape(label_text(data, key, st))}</span><span class="x-name" aria-hidden="true">{escape(name)}{under}</span>{sizes}</span>'
     tag = st["tags"].get(key)
     return f'<span class="ladder-label">{escape(label_text(data, key, st))}{f"""<span class="ladder-tag">{escape(tag)}</span>""" if tag else ""}</span>'
 
@@ -542,6 +548,14 @@ def segment(tag, item):
     return f'<i class="w w-{tag}" style="left:{pct(span[0])};width:{pct(span[1])}"></i>'
 
 
+def brace_html(b):
+    """A reading on another boundary: a hollow bracket under the data center part, in the row's own lane, from where that part starts, as long as the reading, with its
+    figure. explorer.js braceInto writes the same."""
+    cls = "x-brace" + (" is-off" if b["off"] else "") + (" is-flip" if b["flip"] else "")
+    label = f'<span>{escape(b["t"])}</span>' if b["t"] else ""
+    return f'<i class="{cls}" style="left:{pct(b["a"])};width:{pct(b["w"])}" aria-hidden="true">{label}</i>'
+
+
 def wall_row(data, key, st, layout, shown, tag="li"):
     item = layout["items"].get(key)
     range_html = ""
@@ -550,9 +564,11 @@ def wall_row(data, key, st, layout, shown, tag="li"):
         a, w, off = item["range"]
         range_html = f'<i class="wall-range{" " + off if off else ""}" style="left:{pct(a)};width:{pct(w)}"></i>'
     needle = f'<i class="wall-needle" style="left:{pct(item["end"])}"></i>' if item else ""
+    braces = "".join(brace_html(b) for b in (item or {}).get("braces", []))
     hidden = "" if shown else " hidden"
-    return (f'<{tag} class="wall-row" id="{row_id(key)}" data-row="{attr(key)}"{hidden}>{label_cell(data, key, st)}'
-            f'<span class="wall-track">{"".join(segment(t, item) for t in ("dev", "rou", "net", "dc"))}{range_html}{needle}</span>'
+    grows = " has-brace" if braces else ""  # a row with a bracket grows by the bracket's own lane
+    return (f'<{tag} class="wall-row{grows}" id="{row_id(key)}" data-row="{attr(key)}"{hidden}>{label_cell(data, key, st)}'
+            f'<span class="wall-track">{"".join(segment(t, item) for t in ("dev", "rou", "net", "dc"))}{range_html}{braces}{needle}</span>'
             f'<span class="ladder-value">{value_html(cell)}</span></{tag}>')
 
 
@@ -572,25 +588,35 @@ def wall_html(data, board, st):
     off = any((layout["items"].get(key) or {}).get("range", [0, 0, ""])[2] for key in visible)
     # The ruler says this once, under its own axis; the row prints the whole spread in words.
     caption = f'<p class="caption wall-off" aria-hidden="true"{"" if off else " hidden"}>An open end {escape(WORDS["off"])}; the row prints the whole spread.</p>'
+    # Fit to the rows under the largest (12/02/2026): the largest row leaves the ruler, and this line says so once. explorer.js shows it.
+    fit = f'<p class="caption wall-fit" aria-hidden="true" hidden>{escape(FIT_WORDS)}</p>' if board in FITTED else ""
     # How to read a two-sided Wall, once, under the head's two sides and above the first row (explorer-34).
     words = "" if spec.get("plain") else f'<p class="caption wall-words">{escape(WALL_WORDS)}</p>'
+    braces = data["boundary"]["head"] if board in FITTED else ""  # the boards whose rows a hollow bracket can stand on name it in their key
+    drawn = any((layout["items"].get(key) or {}).get("braces") for key in visible)
     return (f'<div class="wall{plain}" data-board="{attr(board)}" data-measure="wh" style="--wall:{layout["wall"]:.4f}">{side}{words}<{box} class="wall-rows">{rows}</{box}>'
-            f'<div class="wall-axis" aria-hidden="true">{axis_html(layout["ticks"], spec.get("plain"), layout["wall"])}</div>{caption}{note}{key_html(spec.get("plain"))}</div>')
+            f'<div class="wall-axis" aria-hidden="true">{axis_html(layout["ticks"], spec.get("plain"), layout["wall"])}</div>{caption}{fit}{note}{key_html(spec.get("plain"), braces, drawn)}</div>')
 
 
 WALL_WORDS = "The wall is zero; one scale runs out both ways."
 SPREAD_WORDS = "Spread, not a confidence interval. To test a limit, such as a budget or a line's capacity, read the high end."  # beside the key, so the bar is one line
+FITTED = {"use": "use-fit", "catalog.hour": "catalog-fit"}  # the two Walls with a ruler switch (12/02/2026), and the address name each rides in
+FIT_STOPS = (("all", "Every row"), ("rest", "All but the largest"))
+FIT_WORDS = "The largest row runs off this ruler and prints its figure; the rest are drawn larger, on one scale."
+BRACE_KEY = "a reading beside the row, never added to it"
 
 
-def key_html(plain=False):
-    """Each layer's swatch beside its own word (explorer-27), never repainted by the selection, by side on a two-sided Wall (explorer-26, -32); then the spread."""
+def key_html(plain=False, braces="", drawn=False):
+    """Each layer's swatch beside its own word (explorer-27), never repainted by the selection, by side on a two-sided Wall (explorer-26, -32); then the hollow bracket,
+    on a board whose rows can carry one, while one is drawn; then the spread."""
     sq = lambda tag, word: f'<span class="plate-square w-key-{tag}"></span>{escape(word)}'  # noqa: E731
     if plain:
         sides = "".join(f'<li>{sq(t, WORDS["layer"][t])}</li>' for t in ("dev", "rou", "net", "dc"))
     else:
         sides = (f'<li class="wall-key-side">Your side: {sq("dev", "device")}, {sq("rou", "router")}</li>'
                  f'<li class="wall-key-side">Beyond the wall: {sq("net", "network")}, {sq("dc", "data center or node")}</li>')
-    return f'<ul class="wall-key" aria-label="Key">{sides}<li class="wall-key-spread"><span class="wall-key-range"></span>{escape(SPREAD_WORDS)}</li></ul>'
+    brace = f'<li class="wall-key-brace"{"" if drawn else " hidden"}>{escape(braces)}: <span class="x-key-brace"></span>{escape(BRACE_KEY)}</li>' if braces else ""
+    return f'<ul class="wall-key" aria-label="Key">{sides}{brace}<li class="wall-key-spread"><span class="wall-key-range"></span>{escape(SPREAD_WORDS)}</li></ul>'
 
 
 def ruler_html(data, board, st):
@@ -664,6 +690,126 @@ def cross_html(data, board, st):
     return f'<div class="ladder x-ruler" data-board="{attr(board)}" data-group="crossover:{board.split(".")[1]}"><div class="ladder-grid">{grid}</div><ol class="ladder-rows">{head}{"".join(rows)}</ol><div class="ladder-axis" aria-hidden="true">{axis}</div></div>'
 
 
+# The at-scale plate (12/02/2026): each kind of work at three sizes on one log ruler, energy only. The numbers and their words come from resource-model.js's Views
+# through explorer_static.js, so the page without scripts prints the default step's rows as the page computes them.
+SCALE_STEP_WORDS = {"unit": "One unit", "person": "One person, a year"}  # the third stop is the model's label, "Everyone who uses it", with "a year"
+SCALE_KEY = {"beyond": "Beyond the wall", "side": "Screens and routers on the users' side of the wall, kept apart", "reported": "A company's reported electricity, another boundary",
+             "ref": "All data centers, and the AI-focused ones, worldwide: another boundary, for scale"}
+SCALE_HEAD = ("Row", "Beyond the wall", "Screens and routers, kept apart", "Reported electricity, another boundary", "How it is counted", "Claims and status")
+
+
+def scale_stops(data):
+    return [("unit", SCALE_STEP_WORDS["unit"]), ("person", SCALE_STEP_WORDS["person"]), ("world", f'{data["scale"]["label"]}, a year')]
+
+
+def scale_controls(data):
+    """Its switch, and the count a reader types: off the address, empty, naming no community (owner ruling 29)."""
+    sc = data["scale"]
+    # One line, as a count field is: its name beside its box, at the switch's height. Its note reads under the controls, and describes the box.
+    people = (f'<div class="x-field x-people"><label for="s-people">{escape(sc["people_label"])}</label><input id="s-people" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" '
+              f'data-people aria-describedby="s-people-note"></div><p class="caption x-people-note" id="s-people-note">{escape(sc["people_note"])}</p>')
+    return segmented("step", "Counted for", scale_stops(data), "world", 'data-opt="step"') + people + '<p class="caption x-people-why" role="status" data-people-why></p>'
+
+
+def claim_links(ids):
+    return ", ".join(f'<a class="x-c" href="sources/#src-{c}">{c}</a>' for c in dict.fromkeys(ids))
+
+
+def scale_claims(data, name):
+    """A scale row's claims: its own, then each factor's."""
+    row = data["scale"]["rows"][name]
+    return list(dict.fromkeys(row["claims"] + [c for ids in row.get("factor_claims", {}).values() for c in ids]))
+
+
+def scale_html(data, st):
+    sc, s = data["scale"], st["scale"]
+    rows = []
+    for name, w in sc["rows"].items():
+        key, mk = f"scale.{name}", s["marks"][name]
+        style = []
+        for prefix, f in (("", mk["beyond"]), ("s", mk["side"])):
+            if f:
+                style.append(f'--{prefix}x:{f["x"]:.4f}')
+                if f["lo"] is not None and f["hi"] is not None and f["hi"] > f["lo"]:
+                    style.append(f'--{prefix}lo:{f["lo"]:.4f};--{prefix}hi:{f["hi"]:.4f}')
+        if mk["reported"]:
+            style.append(f'--rx:{mk["reported"]["x"]:.4f}')
+        ranged = lambda f: f and f["lo"] is not None and f["hi"] is not None and f["hi"] > f["lo"]  # noqa: E731
+        side = (f'<span class="x-side-range"{"" if ranged(mk["side"]) else " hidden"}></span><span class="x-side-mark"{"" if mk["side"] else " hidden"}></span>' if name in s["sided"] else "")
+        track = (f'<span class="ladder-range"{"" if ranged(mk["beyond"]) else " hidden"}></span><span class="ladder-mark"{"" if mk["beyond"] else " hidden"}></span>{side}'
+                 f'<i class="x-brace-r"{"" if mk["reported"] else " hidden"}></i>')
+        tag = f'<span class="ladder-tag">{escape(w["service"])}</span>' if w.get("service") else ""
+        cls = "ladder-row x-scale-row" + (" has-side" if name in s["sided"] else "") + ("" if mk["beyond"] else " is-gap")
+        rows.append(f'<li class="{cls}" id="{row_id(key)}" data-row="{key}" style="{";".join(style)}"><span class="x-label">{row_icon(key)}<span class="ladder-label">{escape(w["label"])}{tag}</span></span>'
+                    f'<span class="ladder-track">{track}</span><span class="ladder-value">{value_html(s["rows"][name]["cell"])}</span></li>')
+    grid = "".join(f'<i style="--x:{t["x"]:.4f}"></i>' for t in s["ticks"]) + "".join(f'<i class="x-ref" data-ref="{k}" style="--x:{r["x"]:.4f}"></i>' for k, r in s["refs"].items())
+    axis = "".join(f'<span style="--x:{t["x"]:.4f}">{escape(t["t"])}</span>' for t in s["ticks"] if t["t"])
+    refs = "".join(f'<span class="x-ref-label" data-ref="{k}" style="--x:{r["x"]:.4f}">{escape(sc["references"][k]["label"])}: {escape(r["t"])}</span>'
+                   for k, r in sorted(s["refs"].items(), key=lambda kv: -kv[1]["x"]))
+    sq = lambda cls, words_, hidden="": f'<li{hidden}><span class="{cls}"></span>{escape(words_)}</li>'  # noqa: E731
+    key = (f'<ul class="wall-key" aria-label="Key">{sq("plate-square", SCALE_KEY["beyond"])}{sq("plate-square x-key-side", SCALE_KEY["side"])}'
+           f'{sq("x-key-brace", SCALE_KEY["reported"], "" if s["step"] == "world" else " hidden")}{sq("x-key-ref", SCALE_KEY["ref"])}'
+           f'<li class="wall-key-spread"><span class="wall-key-range"></span>{escape(SPREAD_WORDS)}</li></ul>')
+    return (f'<div class="ladder x-ruler x-scale" data-board="scale" data-step="{s["step"]}"><p class="x-refs" aria-hidden="true">{refs}</p><div class="ladder-grid">{grid}</div>'
+            f'<ol class="ladder-rows">{"".join(rows)}</ol><div class="ladder-axis" aria-hidden="true">{axis}</div></div>{key}')
+
+
+def scale_terms_html(r, data, name):
+    """The multiplication's terms for one row, each with its claims, then the readers' side and a company's reported electricity. explorer.js termsInto writes the same."""
+    claims_ = data["scale"]["rows"][name].get("factor_claims", {})
+    items = [(t["label"][0].upper() + t["label"][1:], t["text"], t["claims"]) for t in r["terms"]]
+    if r["side"]:
+        items.append((SCALE_KEY["side"], r["side"], []))
+    if r["reported"]:
+        items.append((SCALE_KEY["reported"], r["reported"], claims_.get("reported", [])))
+    return "".join(f'<li><span>{escape(label)}</span> <strong>{escape(text)}</strong>{" " + claim_links(ids) if ids else ""}</li>' for label, text, ids in items)
+
+
+def scale_detail(data, st):
+    """The window at the default step and row: the figure, the multiplication spelled, its terms with their claims, and how the row is counted."""
+    name = data["first"]["scale"].split(".", 1)[1]
+    r = st["scale"]["rows"][name]
+    return (f'<p class="caption x-measure-now">Measure: <b>Energy</b>, the only one at this scale</p>{readout_html(r["out"]["value"], r["out"]["unit"], r["out"]["qual"])}'
+            f'<p class="reading" data-d="reading">{escape(r["reading"])}</p><ul class="x-terms" data-d="terms">{scale_terms_html(r, data, name)}</ul>')
+
+
+def scale_table(data, st, claims):
+    """Every row at the default step, with its claims; then the two references, for scale, on another boundary. explorer.js fills it at the step shown."""
+    s = st["scale"]
+    head = "".join(f'<th scope="col">{escape(c)}</th>' for c in SCALE_HEAD)
+    body = []
+    for name, w in data["scale"]["rows"].items():
+        r = s["rows"][name]
+        tag = f'<span class="ladder-tag">{escape(w["service"])}</span>' if w.get("service") else ""
+        body.append(f'<tr data-ts="scale.{name}"><th scope="row">{escape(w["label"])}{tag}</th><td data-c="wh">{escape(" ".join(x for x in (r["cell"]["num"], r["cell"]["tag"], r["cell"]["unit"]) if x))}</td>'
+                    f'<td data-c="side">{escape(r["side"])}</td><td data-c="reported">{escape(r["reported"])}</td><td data-c="sum">{escape(r["sum"] if r["has"] else "")}</td>'
+                    f'{claims_cell(scale_claims(data, name), claims)}</tr>')  # a row with no published count says so once, in its figure's cell
+    for k, ref in s["refs"].items():
+        body.append(f'<tr data-ts-ref="{k}"><th scope="row">{escape(data["scale"]["references"][k]["label"])}</th><td data-c="wh">{escape(ref["t"])}</td><td></td><td></td>'
+                    f'<td>{escape(SCALE_REF_WORDS)}</td>{claims_cell(data["scale"]["references"][k]["claims"], claims)}</tr>')
+    who = s["who"][0].upper() + s["who"][1:]
+    return (f'<table class="data-table plate-table x-scale-table"><caption><span data-scale-who>{escape(who)}</span>. {escape(SCALE_CAPTION)}</caption><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table>')
+
+
+def scale_note(data):
+    """How the default row is counted, under the window's Reading; explorer.js writes the selected row's from the same note in the data block."""
+    n = data["notes"][f'note-scale-{data["first"]["scale"].split(".", 1)[1]}']
+    return f'<div class="x-note" data-d="scale-note"><p class="x-note-title">{escape(n["t"])}</p>{"".join(f"<p>{escape(line)}</p>" for line in n["l"])}</div>'
+
+
+SCALE_REF_WORDS = "For scale, on another boundary"
+SCALE_CAPTION = "Energy only. Screens and routers on the users' side of the wall are kept apart, and a company's reported electricity is a reading on another boundary."
+
+
+def scale_words(data, st, claims, limits):
+    """Under the plot: why this plate is energy only, the formula, how its counts are stated, and the two references with their claims."""
+    sc = data["scale"]
+    refs = "; ".join(f'{escape(sc["references"][k]["label"])}, {escape(r["t"])} ({claim_links(sc["references"][k]["claims"])})' for k, r in st["scale"]["refs"].items())
+    return (f'<p class="x-scale-why">{escape(sc["why_energy_only"])}</p><p class="x-formula">{escape(sc["formula"])}</p><p class="caption">{escape(sc["note"])}</p>'
+            f'<p class="caption x-scale-refs">{escape(SCALE_REF_WORDS)}: {refs}.</p>')
+
+
 def disclaimer_html(words_):
     """The first sentence in bold, the rest as body, every word verbatim."""
     first, _, rest = words_.partition(". ")
@@ -711,7 +857,8 @@ def setting_html(pub, data, name, prefix="", why=True):
 
 def drawer_html(pub, data):
     """Fine-tune's body (DIRECTION-R2, the Explorer): headed groups, each setting with its reason, then the files, the reader's own readings, and the damage layer."""
-    groups = "".join(f'<section class="x-fine-group" aria-labelledby="fine-{i}"><h3 id="fine-{i}">{escape(title)}</h3>{"".join(setting_html(pub, data, n) for n in names)}</section>' for i, (title, names) in enumerate(DRAWER))
+    # Each group's heading takes focus from a link to it, as the stored data row's window opens Stored Data (12/02/2026).
+    groups = "".join(f'<section class="x-fine-group" aria-labelledby="fine-{i}"><h3 id="fine-{i}" tabindex="-1">{escape(title)}</h3>{"".join(setting_html(pub, data, n) for n in names)}</section>' for i, (title, names) in enumerate(DRAWER))
     files = ('<section class="x-fine-group" aria-labelledby="fine-files"><h3 id="fine-files">Files</h3>'
              '<p data-js><button type="button" class="button button-secondary" data-outputs>Save outputs.csv at these settings</button></p>'
              f'{scenario_html()}</section>')
@@ -759,7 +906,7 @@ FIELD_WORDS = {
     "laptop": ("Laptop hours", "Hours on a laptop. They are their own hours, beside the screen hours; the laptop and the router are charged here by time."),
     "chat": ("Chat prompts", "No source measures a chat hour. The model's starting rate is one prompt every six minutes; count your own."),
     "coding": ("Agentic coding hours", "Hours with an agent working at the setting's mean turns an hour. A session can be anywhere from a few minutes to hours."),
-    "images": ("Generated images", "Images kept. The reader's own count; the images made for each one kept is a setting."),
+    "images": ("Generated images", "Images kept. The reader's own count; how many images are made for each one kept is a setting."),
     "clips": ("Generated clips", "Eight-second clips. The reader's own count; no source measures it."),
     "searches": ("Searches with AI answers", "The reader's own count. A 2009 search plus one median prompt standing in for the AI answer."),
     "social": ("Social video hours", "Instagram or TikTok on the record's data rate."),
@@ -774,6 +921,7 @@ COUNTED = {
     **{f"use.{k}": (FIELD_WORDS[k][0], "") for k in ("chat", "coding", "images", "clips", "searches", "gb")},
 }
 SEATS_WHY = "Office mode multiplies every field by the seats, then adds the seat row at seat list."
+SIZES_OPEN = "Plan sizes"  # the stored data row's way to its sizes from published plans, in its window
 
 
 def count_html(data, key):
@@ -794,8 +942,20 @@ def fields_html(data, st):
     return ('<div class="x-counts"><p class="caption x-start">A starting point: one hour of each activity in a week at the model\'s rates. Change any count in its row.</p>'
             '<p class="caption x-why" data-why role="status"></p><p class="caption x-clamp" id="clamp-use" aria-live="polite" hidden></p>'
             f'<div class="x-field x-seats" data-office hidden><label for="f-seats">Staff seats</label><input id="f-seats" type="number" min="1" step="1" inputmode="numeric" value="{seats}" data-field="seats" '
-            f'data-why-text="{attr(SEATS_WHY)}"><span class="caption">Each row\'s count is for one seat, and the seats multiply it.</span></div></div>'
+            f'data-why-text="{attr(SEATS_WHY)}"><span class="caption">Each row\'s count is for one seat, and the seats multiply it.</span></div>{fit_html("use", inline=True)}</div>'
             f'{week_html(st)}')
+
+
+def fit_html(board, inline=False):
+    """The ruler switch (12/02/2026): fit the ruler to every row, or to the rows under the largest, which then runs off it. One scale either way; it rides in the address.
+    inline names it beside its stops, so Your use's counts keep one row: the legend stays for a screen reader, and the visible name is hidden from one."""
+    field = segmented(FITTED[board], FIT_LEGEND, FIT_STOPS, "all", f'data-opt="{FITTED[board]}"', ' data-js')
+    if inline:
+        field = field.replace("<legend>", '<legend class="sr-only">', 1).replace("</legend>", f'</legend><span class="x-fit-name" aria-hidden="true">{escape(FIT_LEGEND)}</span>', 1)
+    return field
+
+
+FIT_LEGEND = "Fit the ruler to"
 
 
 def big_html(f):
@@ -849,7 +1009,10 @@ def detail_html(name, st, data, extra="", kind="row", modeled="", lead=""):
                 + ('<span class="x-figure" data-d="hours" hidden><strong class="x-big" data-d="hours-n"></strong><span class="caption">assumed, no source</span></span>' if name == "arch" else "")  # a move's paid hours, which its title is about
                 + '</div>'
                 f'<p class="reading" data-d="reading">{escape(d["reading"])}</p>'
-                f'<div class="x-damage" data-d="damage" hidden></div>')
+                f'<div class="x-damage" data-d="damage" hidden></div>'
+                # 12/02/2026: a selected row's readings on another boundary, and on Your use the source of a starting count; explorer.js fills them for the row chosen.
+                + ('<div class="x-braces" data-d="braces" hidden></div><p class="caption x-from" data-d="from" hidden></p>' if name in ("use", "catalog") else "")
+                + ('<div class="x-beside" data-d="beside" hidden></div>' if name == "catalog" else ""))
         modeled = (f'<ul class="plate-values x-layers" data-d="layers">{layers}</ul><p class="caption" data-d="spread">{escape(d["spread"])}</p>'
                    f'<p class="caption">Price: <span data-d="price-tag">{escape(d["priceTag"])}</span>. CO2e: <span data-d="co2-tag">{escape(d["co2Tag"])}</span>. Water: <span data-d="water-basis">{escape("; ".join(w["tag"] for w in d["water"]))}</span>.</p>'
                    f'<div class="x-tokens" data-d="tokens" hidden></div>')
@@ -863,7 +1026,8 @@ def detail_html(name, st, data, extra="", kind="row", modeled="", lead=""):
     drivers = (f'<details class="plate-more x-drivers" open><summary>{MOVES["head"]}</summary><table class="data-table plate-drivers"><caption>{escape(MOVES["intro"])}</caption>'
                f'<thead><tr><th scope="col">Input</th><th scope="col">Low end to high end</th><th scope="col">Sources</th></tr></thead><tbody data-d="moves">{moves_html(st["moves"][name])}</tbody></table></details>') if kind == "row" else ""
     # The Reading is plain text; the kit's polite output, in the page from the start, speaks it after a pause (explorer.js), never on a hover.
-    return f'{MEASURE_LINE}{body}{evidence}{lead}{actions}{drivers}{more}<output class="sr-only" aria-live="polite" aria-atomic="true"></output>'
+    measure = MEASURE_LINE if name != "scale" else ""  # the at-scale plate is energy only, and its own window says so
+    return f'{measure}{body}{evidence}{lead}{actions}{drivers}{more}<output class="sr-only" aria-live="polite" aria-atomic="true"></output>'
 
 
 MOVES = {"head": "What moves it most", "intro": "Each row shows how far this result moves when one input goes from its low end to its high end, with the others held where they are. "
@@ -930,8 +1094,15 @@ def rows_table(data, keys, st, caption, row_ids, claims):
         hidden = " hidden" if key == "use.seat" else ""
         body.append(f'<tr data-tr="{attr(key)}"{hidden}><th scope="row">{escape(label_text(data, key, st))}</th><td data-c="wh">{escape(t["wh"])}</td><td data-c="usd">{escape(t["usd"])}</td><td data-c="g">{escape(t["g"])}</td><td data-c="ml">{escape(t["ml"])}</td>'
                     f'{claims_cell(row_ids.get(data["rows"][key]["note"], []), claims)}</tr>')
+        body.extend(brace_tr(key, b, claims) for b in st["braces"].get(key, []))
     foot = factors_foot([k for k in keys if k != "use.seat"], st, claims, 6)
     return f'<table class="data-table plate-table"><caption>{escape(caption)}</caption>{head}<tbody>{"".join(body)}</tbody>{foot}</table>'
+
+
+def brace_tr(key, b, claims):
+    """A reading on another boundary in the Table, on a line of its own under its row, with its claims: energy only, never in the row's figure. explorer.js braceTrs writes the same."""
+    return (f'<tr class="x-brace-tr" data-tb="{attr(key)}"><th scope="row">{escape(b["label"])}</th><td data-c="wh">{escape(b["text"])}</td><td colspan="3" data-c="beside">{escape(b["note"])}</td>'
+            f'{claims_cell(b["claims"], claims)}</tr>')
 
 
 def chips(ids, claims):
@@ -1023,6 +1194,11 @@ def notes_for(pub, tab, claims, limits):
     elif tab == "cross":
         for key, (label, ids, note) in CROSS.items():
             out.append(note_html("note-cross-" + key, label, [note], ids, claims, limits))
+    elif tab == "scale":  # each row's count, whose it is, and what it leaves out; the window prints the selected row's
+        for name, row in pub["scale"]["rows"].items():
+            lines = [f'Counted from: {row["service"]}.' if row.get("service") else "", f'The unit: {row["unit_label"]}.', row["note"]]
+            ids = row["claims"] + [c for v in row.get("factor_claims", {}).values() for c in v] + CLAIM.findall(row["note"])
+            out.append(note_html(f"note-scale-{name}", row["label"], lines, ids, claims, limits))
     return "".join(out)
 
 
@@ -1317,6 +1493,21 @@ def custody_html(pub, st):
     return "".join(out)
 
 
+def left_html(pub):
+    """The ends that left the spreads (12/02/2026), each with why and where it went, under the rule that moved them. The figures are the model's own."""
+    sh = pub["spread_hygiene"]
+    items = []
+    for key, ends in sh["left"].items():
+        name = INPUT_NAMES.get(key) or pub["inputs"][key]["unit"]
+        for e in ends:
+            ids = f' ({", ".join(e["claims"])})' if e["claims"] else ""
+            # an end no claim holds as its own figure carries no value, and none is printed
+            figure = "" if e["value"] is None else f', {e["value"]:g} {escape(pub["inputs"][key]["unit"])}'
+            items.append(f'<li><strong>{escape(name[0].upper() + name[1:])}, the {escape(e["end"])} end{figure}.</strong> '
+                         f'Why it left: {escape(e["why"])}{escape(ids)}. Where it went: {escape(e["now"])}.</li>')
+    return f'<p>{escape(sh["rule"])}</p><ul class="x-named">{"".join(items)}</ul>'
+
+
 def damage_method(pub):
     """The published families, for the page without scripts and for print: each one's own currency and year, none converted. It lifts out with the model's own block."""
     spec = pub.get("carbon_damage")
@@ -1421,7 +1612,7 @@ def build():
     st["pours"].update(here)
     data["first"]["lever"] = st["bestLever"] or data["first"]["lever"]  # Savings opens on the row its answer names (explorer-18)
     NOTES.clear()
-    notes = {tab: notes_for(pub, tab, claims, limits) for tab in ("use", "where", "arch", "lever", "cross", "catalog")}
+    notes = {tab: notes_for(pub, tab, claims, limits) for tab in ("use", "where", "arch", "lever", "cross", "catalog", "scale")}
     data["notes"] = dict(NOTES)  # in the data block, so linkify never touches it and its claims ship with the receipts
     row_ids = {k: v for html in notes.values() for k, v in note_claims(html).items()}
     of_row = lambda key: row_ids.get(data["rows"][key]["note"], [])  # noqa: E731
@@ -1489,8 +1680,15 @@ def build():
         "drawer": lambda: drawer_html(pub, data),
         "controls:use": lambda: fields_html(data, st),
         "plot:use": lambda: wall_html(data, "use", st),
-        "detail:use": lambda: detail_html("use", st, data),
+        "detail:use": lambda: detail_html("use", st, data, lead='<div class="x-sizes" data-d="sizes" hidden></div>'),
         "table:use": lambda: table_view_html(table_for("use")),
+        # A third starting point in the bar (12/02/2026): the counts from published averages. Its words are the model's.
+        "week:button": lambda: f'<button type="button" class="button button-secondary x-week-button" data-week-x="typical" aria-pressed="false" data-js>{escape(data["presets"]["typical_week"]["label"])}</button>',
+        "controls:scale": lambda: scale_controls(data),
+        "scale:words": lambda: scale_words(data, st, claims, limits),
+        "plot:scale": lambda: scale_html(data, st),
+        "detail:scale": lambda: detail_html("scale", st, data, extra=scale_detail(data, st), kind="custom", modeled=scale_note(data)),
+        "table:scale": lambda: table_view_html(scale_table(data, st, claims)),
         "waffle:plot": lambda: waffles_html(claims, limits),
         "waffle:control": lambda: segmented("waffle", "Which figure", [(k, w["label"]) for k, w in WAFFLES.items()], "iea_2025", 'data-opt="waffle"') + '<p class="sr-only" role="status" data-waffle-status></p>',
         "waffle:detail": lambda: waffle_detail(claims, limits),
@@ -1519,7 +1717,8 @@ def build():
         "plot:cross": lambda: cross_html(data, "cross.prompts", st) + cross_html(data, "cross.views", st),
         "detail:cross": lambda: detail_html("cross", st, data, extra=cross_first(), kind="custom", modeled=cross_ends()),
         "table:cross": lambda: table_view_html(table_for("cross")),
-        "controls:catalog": lambda: segmented("scale", "View", [("hour", "By the hour"), ("unit", "By the unit")], "hour", 'data-opt="scale"') + segmented("sort", "Sort within a ruler", [("value", "By value"), ("tag", "By price basis")], "value", 'data-opt="sort"'),
+        "controls:catalog": lambda: (segmented("scale", "View", [("hour", "By the hour"), ("unit", "By the unit")], "hour", 'data-opt="scale"') + segmented("sort", "Sort within a ruler", [("value", "By value"), ("tag", "By price basis")], "value", 'data-opt="sort"')
+                                     + f'<div class="x-fit" data-group="scale:hour">{fit_html("catalog.hour")}</div>'),
         "plot:catalog": lambda: f'<div data-group="scale:hour"><p class="ladder-group-label">By the hour, the whole chain</p>{wall_html(data, "catalog.hour", st)}</div><div data-group="scale:unit"><p class="ladder-group-label">By the unit, data center only</p>{ruler_html(data, "catalog.unit", st)}</div>',
         "detail:catalog": lambda: detail_html("catalog", st, data),
         "table:catalog": lambda: table_view_html(table_for("catalog")),
@@ -1544,6 +1743,7 @@ def build():
         "method:version": lambda: f'<p>Model version: schema {pub["schema"]}, built {pub["built"][5:7]}/{pub["built"][8:10]}/{pub["built"][:4]}, prices as of {pub["price_date"]}, inputs hash {data["hash"]}. {len(pub["inputs"])} inputs.</p>',
         "method:damage": lambda: damage_method(pub),
         "method:illustrations": lambda: "".join(f"<li>{escape(x)}</li>" for x in pub["scenario_labels"].values()),
+        "method:left": lambda: left_html(pub),
         "checked": blocks["checked"],
     }
     later = {"sources", "census", "plates"}  # the Sources page's parts that count the finished page
@@ -1580,13 +1780,15 @@ def build():
     json_block = bp.inline_json({**json.loads(json_block), "receipts": {c: bp.compact({k: r.get(k) for k in ("short", "title", "status", "limit", "url")}) for c, r in receipts.items()}})
     final = body + sep + json_block + end + rest
     # Each plate's claims: what its own zones name, and its rows' notes. Its collar counts them, and its section on the Sources page lists them.
-    boards_of = {"use": ("use",), "catalog": ("catalog.",), "where": ("where.",), "arch": ("arch.",), "cross": ("cross.",), "lever": ("lever",), "building": (), "project": ()}
+    boards_of = {"use": ("use",), "catalog": ("catalog.",), "where": ("where.",), "arch": ("arch.",), "cross": ("cross.",), "lever": ("lever",), "building": (), "project": (), "scale": ()}
     owned = {}
     for name, plate in PLATE_IDS.items():
         start = final.index(f'data-plate-x="{name}"')
         zone = final[start:final.index(f"<!-- explorer:collar:{name} -->", start)]
         rows = [k for b, spec in data["boards"].items() if b.startswith(boards_of[name]) for k in spec["rows"]] if boards_of[name] else []
         feeds = {c for o, _ in project_grids(pub) for c in grid_claims(data, o)} if name == "project" else set()  # every feed the proposal lists prints its factor
+        if name == "scale":  # every step's rows, with their notes' claims, whichever step the page opens on
+            feeds = {c for k, v in row_ids.items() if k.startswith("note-scale-") for c in v} | {c for r in data["scale"]["references"].values() for c in r["claims"]}
         owned[name] = sorted(found(zone) | {c for k in rows for c in of_row(k)} | feeds)
     final = MARKER.sub(lambda m: f"{m[1]}{collar_html(m['name'].split(':')[1], {c: receipts[c] for c in owned[m['name'].split(':')[1]]})}{m[4]}" if m["name"] in collars else m[0], final)
     listed = f'<p class="caption">{escape(bp.tally_words(receipts))}</p>{bp.documents_html("explorer", receipts, claims, set())}'
@@ -1601,11 +1803,11 @@ def build():
 
 # The Explorer's plates on its Sources page, under its four questions (DIRECTION-R2 3.14, after sources_region): the plates are the page's own, not the kit's,
 # so each section lists its claims and links each to its one receipt below, where the quote, boundary, and date stand once.
-SOURCE_GROUPS = (("Your use", ("use", "catalog", "building")), ("Where it runs", ("where", "arch", "cross")), ("Savings", ("lever",)), ("A proposal", ("project",)))
-SOURCE_TITLES = {"use": "Your use, row by row", "catalog": "Each activity by the hour and by the unit", "building": "AI is not the building", "where": "Where one workload runs",
-                 "arch": "Five ways to run the work", "cross": "When a local option catches up", "lever": "What each lever moves", "project": "A proposed data center's year"}
-NOTE_HEADS = {"use": "How each row of your use is counted", "catalog": "How each activity is counted", "where": "How each place and workload is counted", "arch": "How each option is counted",
-              "cross": "How each crossover is reached", "lever": "What each lever moves"}
+SOURCE_GROUPS = (("Your use", ("use", "catalog", "scale", "building")), ("Where it runs", ("where", "arch", "cross")), ("Savings", ("lever",)), ("A proposal", ("project",)))
+SOURCE_TITLES = {"use": "Your use, row by row", "catalog": "Each activity by the hour and by the unit", "scale": "Each kind of work at scale", "building": "AI is not the building",
+                 "where": "Where one workload runs", "arch": "Five ways to run the work", "cross": "When a local option catches up", "lever": "What each lever moves", "project": "A proposed data center's year"}
+NOTE_HEADS = {"use": "How each row of your use is counted", "catalog": "How each activity is counted", "scale": "How each row is counted at scale", "where": "How each place and workload is counted",
+              "arch": "How each option is counted", "cross": "How each crossover is reached", "lever": "What each lever moves"}
 
 
 def collar_html(name, receipts):

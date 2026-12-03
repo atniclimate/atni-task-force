@@ -66,7 +66,7 @@
     "fp-149"
    ],
    "segment": "data center",
-   "note": "Modeled from measured hours: DIMPACT participants' 1.3 Wh per streaming hour (fp-122) over Carbon Trust's 2.88 GB average hour (fp-130) gives 0.45. The low is the DESNZ follow-up of 07/28/2026, 0.171 Wh per GB by our division (fp-142). The high is one operator measured for the German Environment Agency, 1.15 (sv-048). The top-down 55 Wh per GB spreads all data center energy over all internet bytes (ec-024): another boundary, so it is the Streaming intensity setting's third option and no longer an end of this spread.",
+   "note": "Modeled from measured hours: DIMPACT participants' 1.3 Wh per streaming hour (fp-122) over Carbon Trust's 2.88 GB average hour (fp-130) gives 0.45. The low is the DESNZ follow-up of 07/28/2026, 0.171 Wh per GB by our division (fp-142). The high is a measurement made at one operator for the German Environment Agency, 1.15 (sv-048). The top-down 55 Wh per GB spreads all data center energy over all internet bytes (ec-024): another boundary, so it is the Streaming intensity setting's third option and no longer an end of this spread.",
    "left": [
     {
      "end": "high",
@@ -97,7 +97,7 @@
     "fp-168"
    ],
    "segment": "network",
-   "note": "Modeled: 256 MB per day over 39.5 minutes of 700 kb/s video gives 0.39 (fp-053 to fp-055); the low is an automatic mobile video rate, 0.25 (fp-130). The high is a carrier's estimate for a short-video app at high quality, 1.8 (fp-167), in place of an allowance of 2.0 that had no source. The same carrier puts the default setting at 0.6 to 0.84 GB an hour (fp-167, fp-168), above this central figure, which counts video bytes a study traced and not everything the app downloads.",
+   "note": "Modeled: 256 MB per day over 39.5 minutes of 700 kb/s video gives 0.39 (fp-053 to fp-055); the low is an automatic mobile video rate, 0.25 (fp-130). The high is a carrier's estimate for a short-video app at high quality, 1.8 (fp-167), in place of an allowance of 2.0 that had no source. The same carrier puts that app's standard setting at 0.84 GB an hour (fp-167) and a mix of stories and reels on another app at 0.6 (fp-168). Both sit above this central figure, which counts video bytes a study traced and not everything an app downloads.",
    "left": [
     {
      "end": "high",
@@ -162,16 +162,14 @@
     "fp-125"
    ],
    "segment": "network",
-   "note": "Modeled: the 2024 extrapolation, 25 (fp-128); the high is the 2020 figure it extrapolates from, 100 (fp-125), the same average allocation at an earlier year. A top-down 183 for Europe in 2022 stood here before; no claim in the record holds it as its own figure, so it is not printed.",
+   "note": "Modeled: the 2024 extrapolation, 25 (fp-128); the high is the 2020 figure it extrapolates from, 100 (fp-125), the same average allocation at an earlier year. A top-down figure for Europe in 2022 stood here before; no claim in the record holds it as its own figure, so it is not printed.",
    "left": [
     {
      "end": "high",
-     "value": 183,
-     "why": "a top-down figure for another network and year that no claim in the record holds as its own figure",
+     "value": null,
+     "why": "a top-down figure for another network and year, which no claim in the record holds as its own figure",
      "now": "not printed",
-     "claims": [
-      "fp-053"
-     ]
+     "claims": []
     }
    ]
   },
@@ -2496,7 +2494,7 @@
     "fp-183"
    ],
    "segment": "data center",
-   "note": "Stable Diffusion 3.5 Large (8B), 1024 px, 30 steps, on one A100, without guidance: 2,320 J. Ten steps is 0.23 Wh and fifty 1.1."
+   "note": "Stable Diffusion 3.5 Large (8B), 1024 px, 30 steps, on one A100, without guidance: 2,320 J. At ten steps it is 0.23 Wh; at fifty, 1.1."
   },
   "image_12b_gpu_wh": {
    "value": 1.3111,
@@ -2509,7 +2507,7 @@
     "fp-184"
    ],
    "segment": "data center",
-   "note": "FLUX.1 dev (12B), 1024 px, 30 steps, on one A100, without guidance: 4,720 J. Ten steps is 0.45 Wh and fifty 2.1."
+   "note": "FLUX.1 dev (12B), 1024 px, 30 steps, on one A100, without guidance: 4,720 J. At ten steps it is 0.45 Wh; at fifty, 2.1."
   },
   "image_2023_mean_wh": {
    "value": 2.907,
@@ -2577,7 +2575,7 @@
     "fp-164"
    ],
    "segment": "check",
-   "note": "Netflix, 2025: its data center electricity, which it puts at about ten times its own appliances' 68,731 MWh, over 191 billion hours viewed. Encoding, storage and every other workload are in it. A reading on another boundary beside the streaming row."
+   "note": "Netflix, 2025: its data center electricity, which it puts at about ten times its own appliances' 68,731 MWh, divided by 191 billion hours viewed. Encoding, storage and every other workload are in it. A reading on another boundary beside the streaming row."
   },
   "pue_google": {
    "value": 1.09,
@@ -2831,7 +2829,7 @@
     "fp-060"
    ],
    "segment": "scale",
-   "note": "Meta's apps together, December 2024. Not every daily person uses Instagram, so with Instagram's minutes it is an upper illustration."
+   "note": "Meta's apps together, December 2024. Not every daily active person uses Instagram, so with Instagram's minutes it is an upper illustration."
   },
   "scale_social_reported_mwh": {
    "value": 24849122.0,
@@ -3470,7 +3468,7 @@
     }
    },
    "label": "Images made for each one kept",
-   "why": "The reader's own rate. One is every image kept. Four is one vendor's count for its own tools, one download for every four images made (fp-190), and what a service that returns a set of four for each prompt makes when one is kept (fp-188); another returns one by default (fp-189).",
+   "why": "The reader's own rate. One is every image kept. Four is one vendor's count for its own tools, one download for every four images made (fp-190). It is also the number made when a service returns a set of four for each prompt and one is kept (fp-188); another service returns one by default (fp-189).",
    "claims": [
     "fp-190",
     "fp-188",
@@ -3488,7 +3486,7 @@
     }
    },
    "label": "Short-video data center boundary",
-   "why": "No one publishes what ranking a feed costs per hour. Bytes counts only the video served. The company-wide reading spreads all of one company's electricity per daily person (fp-181) over the minutes a person spends in one app (fp-097): every product is in it, so it is another boundary and not a measure of the feed.",
+   "why": "No one publishes what ranking a feed costs per hour. Counted by bytes, the data center term covers only the video served. The company-wide reading spreads all of one company's electricity per daily person (fp-181) over the minutes a person spends in one app (fp-097): every product is in it, so it is another boundary and not a measure of the feed.",
    "claims": [
     "fp-181",
     "fp-097"
@@ -3519,7 +3517,7 @@
     }
    },
    "label": "Where stored data is held",
-   "why": "The building sets the PUE and the water used on site; the grid stays the reader's location-based choice. The three named operators are each one company's own report. Their water figures sit on different bases, said on each.",
+   "why": "The building sets the PUE and the water used on site; the grid stays the reader's location-based choice. For the three named operators, each figure comes from that company's own report. Their water figures sit on different bases, and each says which.",
    "claims": [
     "gf-053",
     "gf-067",
@@ -3632,7 +3630,7 @@
     }
    },
    "label": "Storage plan list",
-   "why": "What one person pays for stored data is a plan's list price for the smallest plan that holds it, not a price per gigabyte. Each list was read on the provider's own page; a free tier costs nothing. An office is priced per gigabyte at an object store's list instead.",
+   "why": "What one person pays for stored data is a plan's list price for the smallest plan that holds it, not a price per gigabyte. Each list was read on the provider's own page, except one, read in that provider's investor presentation because its plans page shows promotional prices (px-073, px-074). A free tier costs nothing. An office is priced per gigabyte at an object store's list instead.",
    "claims": [
     "px-071",
     "px-072",
@@ -4545,7 +4543,7 @@
     "ml": "image_model"
    },
    "rate": "images per hour (reader)",
-   "note": "The energy and the price describe different models (an open model's measured energy, another vendor's list), so they are not one product's cost per watt-hour and must not be paired or ranked as one. Larger open models measured on other hardware are a setting (Image model); images made for each one kept is the reader's rate. Beside the row, on other boundaries: GPU energy alone, 0.32 Wh (fp-066); the open models of 2023 at their own sizes, a mean of 2.9 Wh and 11 Wh for the least efficient (fp-185, fp-186); a 20B model at its heaviest setting, 3.6 Wh of GPU energy (fp-187).",
+   "note": "The energy and the price describe different models (an open model's measured energy, another vendor's list), so they are not one product's cost per watt-hour and must not be paired or ranked as one. Larger open models measured on other hardware are a setting (Image model); how many images are made for each one kept is the reader's rate. Beside the row, on other boundaries: GPU energy alone, 0.32 Wh (fp-066); the open models of 2023 at their own sizes, a mean of 2.9 Wh and 11 Wh for the least efficient (fp-185, fp-186); a 20B model at its heaviest setting, 3.6 Wh of GPU energy (fp-187).",
    "readings": {
     "gpu_only_wh": 0.317,
     "models_2023_mean_wh": 2.907,
@@ -23557,7 +23555,7 @@
      "fp-034",
      "fp-170"
     ],
-    "note": "One product. Gemini, Claude, Copilot and API traffic are not counted, so this is an illustration for one service, not a bound on chat. The unit is the mean-class prompt, since a count times a median is not a total. The screen is not counted on a row counted by the piece.",
+    "note": "One product. Gemini, Claude, Copilot and API traffic are not counted, so this is an illustration for one service, not a bound on chat. The unit is the mean-class prompt, since a count times a median is not a total. A row counted by the piece leaves out the screen.",
     "factor_inputs": {
      "per_user": "scale_chat_user_day",
      "users": "scale_chat_users",
@@ -23633,9 +23631,12 @@
      "fp-175",
      "au-043"
     ],
-    "note": "No count of people who use a coding agent is published on the basis of this sample. One company says 50 million users of its coding assistant of every kind, with no period (fp-174); another says more than 5 million a week for a different product (fp-175). Neither is multiplied here.",
+    "note": "No count of people who use a coding agent is published on the same basis as this sample. One company says its coding assistant has 50 million users across every kind of use and gives no period (fp-174); another says more than 5 million a week for a different product (fp-175). Neither is multiplied here.",
     "factor_inputs": {
      "per_user": "scale_coding_sessions_week"
+    },
+    "gap": {
+     "world": "no count of its users on the same basis as the sample"
     },
     "key": "scale.coding",
     "factor_claims": {
@@ -23686,6 +23687,9 @@
     "factor_inputs": {
      "volume": "scale_images_week"
     },
+    "gap": {
+     "person": "no published count of images for one user"
+    },
     "key": "scale.images",
     "factor_claims": {
      "volume": [
@@ -23733,6 +23737,10 @@
     "claims": [],
     "note": "No company's count of generated clips could be opened at its source.",
     "factor_inputs": {},
+    "gap": {
+     "person": "no count of clips for one user that could be checked at its source",
+     "world": "no count of clips made that could be checked at its source"
+    },
     "key": "scale.clips",
     "factor_claims": {},
     "unit_wh": {
@@ -23765,8 +23773,12 @@
      "fp-172",
      "fp-173"
     ],
-    "note": "Google states more than 5 trillion searches a year in all (fp-172) and more than 2.5 billion monthly users of its AI answers (fp-173), and no count of the searches that got one.",
+    "note": "Google states more than 5 trillion searches a year in all (fp-172) and more than 2.5 billion monthly users of its AI answers (fp-173), but gives no count of the searches that got one.",
     "factor_inputs": {},
+    "gap": {
+     "person": "no published count of searches with an AI answer for one user",
+     "world": "no published count of the searches that got an AI answer"
+    },
     "key": "scale.search_ai",
     "factor_claims": {},
     "unit_wh": {
@@ -23802,7 +23814,7 @@
      "fp-180",
      "fp-181"
     ],
-    "note": "An upper illustration: the count is daily people across all of Meta's apps (December 2024) and the minutes are Instagram's app users' (August 2026). TikTok publishes no world count.",
+    "note": "An upper illustration: the count is daily active people across all of Meta's apps (December 2024) and the minutes are Instagram's app users' (August 2026). TikTok publishes no world count.",
     "factor_inputs": {
      "per_user": "short_minutes_day",
      "users": "scale_social_users",
@@ -23893,7 +23905,7 @@
      "fp-130",
      "fp-197"
     ],
-    "note": "One service. Hours per membership are this page's division, and a membership is a household. The bytes are counted at a published average hour across devices, 2.88 GB (fp-130). The reader's side has no published mix, so it is counted at the device chosen in the settings; in UK homes most viewing of this kind is on a television (fp-197).",
+    "note": "One service. Hours per membership are this page's division, and a membership is a household or an account. The bytes are counted at a published average hour across devices, 2.88 GB (fp-130). The reader's side has no published mix, so it is counted at the device chosen in the settings; in UK homes most viewing of this kind is on a television (fp-197).",
     "factor_inputs": {
      "users": "scale_stream_members",
      "volume": "scale_stream_hours_year",
@@ -23987,7 +23999,7 @@
      "fp-193",
      "fp-194"
     ],
-    "note": "One company, the only one that publishes both the data it holds and its data center electricity. A holding, not a flow: gigabytes held for the year. Stored data has no screen.",
+    "note": "One company, the only one found for this record that publishes both the data it holds and its data center electricity. A holding, not a flow: gigabytes held for the year. Stored data has no screen.",
     "factor_inputs": {
      "users": "scale_stored_accounts",
      "volume": "scale_stored_pb",
@@ -24058,7 +24070,8 @@
  },
  "other_boundary": {
   "head": "Another boundary",
-  "words": "A hollow bracket is a reading on another boundary: what one company's whole electricity comes to for the same unit. Every product that company runs is inside it, so it stands beside the row's figure and is never added to it or taken from it.",
+  "words": "A hollow bracket is a reading on another boundary: what one company's reported electricity comes to for the same unit, with everything that company runs inside it. Stored data has a second one, from an agency's study with manufacturing energy inside. A bracket stands beside the row's figure and is never added to it or taken from it.",
+  "words_chosen": "With the company-wide boundary chosen in the settings, the bar is the company-wide reading, and the hollow bracket marks the bytes served instead. It stands beside the row's figure and is never added to it or taken from it.",
   "rows": {
    "short_hour": {
     "row_wh": {
@@ -24189,7 +24202,7 @@
    },
    "zero": {
     "coding": "No average across people in general is published. Among one coding agent's users in a sampled week the mean was 4.2 sessions and the median 2 (fp-176, fp-177).",
-    "clips": "No published count.",
+    "clips": "No count that could be checked at its source.",
     "searches": "No published count of searches with an AI answer per person.",
     "gb": "No provider publishes an average held per account."
    },
@@ -24247,7 +24260,7 @@
  },
  "spread_hygiene": {
   "date": "12/02/2026",
-  "rule": "An end of an input's spread that is another boundary, an allocation convention, or a figure its authors retired leaves the spread. It becomes a named setting or a reading printed beside, or it is not printed. The central figure does not move.",
+  "rule": "When an end of an input's spread is another boundary, an allocation convention, or a figure its authors retired, it leaves the spread. It becomes a named setting or a reading printed beside, or it is not printed. The central figure does not move.",
   "kept_after_review": {
    "net_fixed_avg": "The high, 6.5 Wh per GB (fp-124), is the same average allocation for 2020 that the central, 1.6 (fp-127), extrapolates to 2024: the same boundary and convention at an earlier year, so it stays.",
    "kb_prompt": "The high, 500 KB, is an allowance for web clients and images, labeled as one; the same quantity, so it stays.",
@@ -24282,12 +24295,10 @@
    "net_mobile_avg": [
     {
      "end": "high",
-     "value": 183,
-     "why": "a top-down figure for another network and year that no claim in the record holds as its own figure",
+     "value": null,
+     "why": "a top-down figure for another network and year, which no claim in the record holds as its own figure",
      "now": "not printed",
-     "claims": [
-      "fp-053"
-     ]
+     "claims": []
     }
    ],
    "image_wh": [
@@ -24314,16 +24325,28 @@
  },
  "catalog_reading_labels": {
   "gpu_only_wh": {
-   "label": "GPU energy alone, measured; another boundary"
+   "label": "GPU energy alone, measured; another boundary",
+   "claims": [
+    "fp-066"
+   ]
   },
   "models_2023_mean_wh": {
-   "label": "Open image models of 2023 at their own sizes, mean; another set of models"
+   "label": "Open image models of 2023 at their own sizes, mean; another set of models",
+   "claims": [
+    "fp-185"
+   ]
   },
   "models_2023_worst_wh": {
-   "label": "The least efficient image model of 2023 in the same study"
+   "label": "The least efficient image model of 2023 in the same study",
+   "claims": [
+    "fp-186"
+   ]
   },
   "model_20b_gpu_high_wh": {
-   "label": "A 20B open model at its heaviest tested setting, GPU energy alone"
+   "label": "A 20B open model at its heaviest tested setting, GPU energy alone",
+   "claims": [
+    "fp-187"
+   ]
   }
  },
  "computed_defaults": {
@@ -31272,7 +31295,7 @@
   "gf-052": "A vendor-authored figure whose own numbers do not reconcile by about six percent.",
   "gf-054": "One tester's measurement of one product, not a standard; the range is idle only.",
   "gf-061": "Unofficial reproduction of EPA's code by Cornerstone; EPA has not released eGRID2024; one year of a hydro-driven value.",
-  "gf-067": "Google does not print a water use effectiveness; this ratio is our arithmetic from two rows whose stated scopes are not the same words, and the PUE applies only to sites in stable operation.",
+  "gf-067": "Google does not print a water use effectiveness; this ratio is our arithmetic from two rows whose stated scopes are worded differently, and the PUE applies only to sites in stable operation.",
   "lf-001": "Chart text from a secondary publisher relaying IEA data; it is a facility class, and an AI-focused site also runs non-AI work.",
   "lf-002": "A second-hand estimate citing IEA and JLL, on a workload definition that must not be mixed with the facility share; JLL was not checked.",
   "lf-008": "One GPU board at batch size one with thinking on; the figure mixes model size and thinking, and excludes the rest of the machine.",
