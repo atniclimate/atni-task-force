@@ -7,6 +7,13 @@
   {
    "date": "2026-12-02",
    "kind": "data",
+   "title": "Source records behind the charts updated",
+   "url": "sources/",
+   "area": "cross-cutting"
+  },
+  {
+   "date": "2026-12-02",
+   "kind": "data",
    "title": "Charts updated on two pages",
    "url": "sources/",
    "area": "cross-cutting"
@@ -368,9 +375,9 @@
   "claims/demand.json": "b5f35afdd7ad",
   "claims/econ.json": "c9c27a9ce6c2",
   "claims/externalities.json": "b195dba4fc16",
-  "claims/factors.json": "1ac3229d6915",
+  "claims/factors.json": "86b446fd100b",
   "claims/finance.json": "b4e2ca3aff3f",
-  "claims/footprint.json": "600ae7d16b40",
+  "claims/footprint.json": "011edc4c5630",
   "claims/funding.json": "04f2991c7dd7",
   "claims/jobs.json": "34df1d4e5d29",
   "claims/local.json": "077ed30220fe",
@@ -378,7 +385,7 @@
   "claims/model-v2.json": "6e6eb06e5d2f",
   "claims/perception.json": "ba7e4fbb37c1",
   "claims/potential.json": "bb4dc95b4029",
-  "claims/prices.json": "48c181826eab",
+  "claims/prices.json": "7a964fffca17",
   "claims/primer.json": "921543e3c525",
   "claims/projects.json": "93a49e91cf17",
   "claims/prose-ai.json": "32aeabf28373",
@@ -386,7 +393,7 @@
   "claims/prose-energy.json": "607b47650433",
   "claims/prose-ru.json": "3215761f4ad6",
   "claims/resources.json": "d37721f0aae3",
-  "claims/services.json": "3f60b542e4cb",
+  "claims/services.json": "328a4a1099d9",
   "claims/site-counts.json": "ba7fa328f1f0",
   "claims/sovereign.json": "4a01ea106810",
   "claims/states.json": "62d39d0b81b3",
