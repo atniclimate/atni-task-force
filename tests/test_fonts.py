@@ -35,6 +35,11 @@ def drawn(site=SITE):
     found = set()
     for path in site.rglob("*"):
         suffix = path.suffix.lower()
+        # The packaged Cesium runtime uses its own widget styles. Its JS also
+        # includes entire character encoding tables and escaped binary data.
+        # Keep checking the map UI, record text, guide and shared page shell.
+        if suffix == ".js" and path.is_relative_to(site / "maps" / "cesium"):
+            continue
         if suffix in (".html", ".svg", ".js"):
             text = path.read_text(encoding="utf-8")
             text = html.unescape(text) if suffix != ".js" else text

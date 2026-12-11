@@ -26,6 +26,13 @@ import resource_model as rm  # noqa: E402
 import validate_public as vp  # noqa: E402
 
 
+def test_public_mailbox_after_embedded_data():
+    raster = "A" * 50000
+    assert not vp.FORBIDDEN.search(raster)
+    assert vp.FORBIDDEN.search(raster + "name+tag@ATNITribes.org")
+    assert vp.FORBIDDEN.search(raster + '" _a.b-2@atnitribes.org')
+
+
 def validator_output(site, monkeypatch, capsys):
     """What the validator prints for a scratch site/ (it always fails one: no library, no data files)."""
     monkeypatch.setattr(vp, "SITE", site)

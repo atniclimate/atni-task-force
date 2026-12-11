@@ -310,7 +310,7 @@ a:hover { color: var(--atni-text-link-hover); text-decoration-thickness: 2px; te
 .skip-link:focus { top: 12px; }
 
 /* Header (DIRECTION-R2 3.13): 56px, and it does not stick. The lockup, one image per theme; the nav in four groups behind hairlines (the task forces;
-   the Explorer and the Briefing; the Summit, the Library and About; the Sources hub), its labels the pages' own name lines; then the theme toggle. The
+   the Explorer, Maps and Briefing; the Summit, the Library and About; the Sources hub), its labels the pages' own name lines; then the theme toggle. The
    current page or section is heading ink over 2px of heading ink. The header is copied by hand into every page, the same in each (tests/test_page_meta.py). */
 .site-header { border-bottom: 1px solid var(--rule); }
 .header-inner {
@@ -372,9 +372,13 @@ a:hover { color: var(--atni-text-link-hover); text-decoration-thickness: 2px; te
 .theme-toggle[aria-pressed="true"]::before { background: currentColor; }
 @media (min-width: 1100px) {
   .header-inner { grid-template-columns: auto 1fr auto; grid-template-areas: "brand nav toggle"; gap: 0 32px; min-height: 56px; padding-block: 0; }
-  .site-nav ul { flex-wrap: nowrap; justify-content: flex-end; }
+  .site-nav ul { justify-content: flex-end; }
   .site-nav a { min-height: 55px; }
   .lockup { height: 48px; }
+}
+@media (min-width: 1100px) and (max-width: 1199px) {
+  .site-nav ul { column-gap: 16px; }
+  .site-nav .nav-group::before { margin-right: 16px; }
 }
 
 /* Buttons */

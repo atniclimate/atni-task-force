@@ -69,7 +69,9 @@ SECRET = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}"
     r"|(?<![\w-])sk-(?:ant-|proj-)?[A-Za-z0-9][A-Za-z0-9_-]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[abposr]-[A-Za-z0-9-]{10,}"
 )
-FORBIDDEN = re.compile(r"(?i)planning-T1|files-unsorted|docs\.google\.com|drive\.google\.com|[a-z0-9._%+-]+@atnitribes\.org|mailto:")
+# Start a mailbox match only at the beginning of its local part. Retrying from
+# each byte of a long embedded raster would make the same check quadratic.
+FORBIDDEN = re.compile(r"(?i)planning-T1|files-unsorted|docs\.google\.com|drive\.google\.com|(?<![a-z0-9._%+-])[a-z0-9._%+-]+@atnitribes\.org|mailto:")
 EM_DASH = re.compile("\u2014| -- ")
 EXTERNAL_LOAD_TAGS = {"script", "link", "img", "iframe", "source", "audio", "video", "embed", "object", "track", "form", "image", "use", "feimage"}  # a form sends, the rest fetch
 LOAD_ATTRS = ("href", "src", "xlink:href", "poster", "data", "action")  # srcset is read apart: it lists several addresses

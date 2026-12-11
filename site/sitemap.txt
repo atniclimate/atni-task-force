@@ -21,5 +21,9 @@ https://atniclimate.github.io/atni-task-force/explorer/sources/
 https://atniclimate.github.io/atni-task-force/
 https://atniclimate.github.io/atni-task-force/library/
 https://atniclimate.github.io/atni-task-force/library/sources/
+https://atniclimate.github.io/atni-task-force/maps/credits.html
+https://atniclimate.github.io/atni-task-force/maps/id.html
+https://atniclimate.github.io/atni-task-force/maps/
+https://atniclimate.github.io/atni-task-force/maps/or.html
 https://atniclimate.github.io/atni-task-force/sources/
 https://atniclimate.github.io/atni-task-force/summit/
