@@ -41,12 +41,17 @@ const shapes=['M6 0 12 6 6 12 0 6Z','M6 0 12 6 6 12 0 6ZM6 2 10 6 6 10 2 6Z',
  'M1 1H11V11H1Z','M0 5H12V7H0Z','M0 5H3V7H0ZM5 5H8V7H5ZM10 5H12V7H10Z',
  'M6 1A5 5 0 1 0 6 11A5 5 0 1 0 6 1','M6 0 12 4 10 11 2 11 0 4Z','M6 0 12 11 0 11Z'].map(symbol)
 const outgoing=symbol('M2 9 8 3H4V1H11V8H9V4L3 10Z')
-const landColors={Tribal:'#ff39bd',State:'#66baff',Commercial:'#ffc252',Solar:'#b9e368'}
+const ink={power:'#ffcf50',water:'#c9f1ff',digital:'#50ffe5',habitat:'#ff7373',lot:'#e7ebef',case:'#081924'}
+shapes[0]='<span class="digitalKey">'+symbol('M0 2H12V10H0ZM1.5 3.5H10.5V8.5H1.5Z')+'</span>'
+for(const i of [2,3])shapes[i]='<span class="powerKey">'+shapes[i]+'</span>'
+const landColors={Tribal:'#ff39bd',State:'#66baff',Commercial:'#bcc6d2',Solar:'#b9e368'}
+const rowIndex=new Map(rows.map((r,i)=>[r,i]))
 const landLabels={Tribal:'Tribal lands',State:'State-managed lands',Commercial:'Commercial land · merged',Solar:'Solar arrays'}
 
 const land=[...parcels,...areas.filter(a=>a.kind==='Solar'),...areas.filter(a=>a.kind==='Tribal')]
 const samples=land.filter(a=>a.kind==='Commercial')
-const notes={wa:'Grant County commercial sample. BPA lines and stations cover selected facilities.',or:'Umatilla County commercial sample. Hillsboro records describe regional growth.',id:'Ada County commercial sample. BPA coverage is limited in Idaho.'}
+if(!samples.length)delete landLabels.Commercial
+const notes={wa:'Grant County commercial sample. BPA lines and stations cover selected facilities.',or:'Umatilla County commercial sample. Hillsboro records describe regional growth.',id:'Commercial lot coverage is unavailable in Idaho. BPA coverage is limited.'}
 const $=id=>root.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag=(s)=>`<span class="tag"><i style="background:${colors[s]}"></i>${s}</span>`
@@ -56,7 +61,7 @@ const sampleButtons=samples.map(a=>'<button class="text" data-area="'+land.index
 if(network){
  kinds.push('Study group','Study request')
  types.push('Study groups','Study requests')
- shapes.push('○','◇')
+ shapes.push(symbol('M6 1A5 5 0 1 0 6 11A5 5 0 1 0 6 1M6 2.5A3.5 3.5 0 1 0 6 9.5A3.5 3.5 0 1 0 6 2.5'),shapes[1])
 }
 const presets={
  'Whole system':kinds,
@@ -69,7 +74,7 @@ if(network){
  kinds.push(...presets.Communications)
  types.push('Fiber market pairs','Municipal fiber segments')
  shapes.push('<i class="market-symbol"></i>','<i class="fiber-symbol"></i>')
- Object.assign(colors,{Constructed:'#62d7fa',Planned:'#ffa8e1'})
+ Object.assign(colors,{Constructed:ink.digital,Planned:ink.digital})
 }
 const geometryType=r=>r.network?.network_kind==='market_pair'?'schematic':!r[3]?'unknown':
  !Array.isArray(r[3][0])?'point':Array.isArray(r[3][0][0])?'multiline':'line'
@@ -86,6 +91,9 @@ const areaToggle=k=>`<label class="item">${swatch(k)}${landLabels[k]}<input type
 root.innerHTML=`
 <link rel="stylesheet" href="cesium/Widgets/widgets.css">
 <link rel="stylesheet" href="atlas.css">
+${network?'<link rel="stylesheet" href="look.css">':''}
+${network?'<link rel="stylesheet" href="places.css">':''}
+<link rel="stylesheet" href="siting.css">
 <header>
  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 14 20 5 38 14 20 23Z" fill="#79edd2"/><path d="M2 21 20 30 38 21M2 28 20 37 38 28" stroke="currentColor" stroke-width="3" fill="none"/></svg>Northwest <b>Energy Atlas</b></div>
  <nav aria-label="Choose map">${Object.keys(states).map(k=>`<a data-state="${k}" aria-label="${states[k]}" class="${k===state?'active':''}" href="${k==='wa'?'./':k==='nw'?'./?region=nw':k+'.html'}"><span>${states[k]}</span><b>${k==='nw'?'All 3':k.toUpperCase()}</b></a>`).join('')}</nav>
@@ -99,6 +107,7 @@ root.innerHTML=`
   <button id="ground">Ground level</button>
   <label><input type="checkbox" id="grid">Land-use grid</label>
  </div>
+ <div id="placeControls"></div>
  <div id="tabs">${panelButton('sites','Records')}${panelButton('layers','Layers')}${panelButton('areas','What is here?')}</div>
  <div id="sites" class="pane">
   <div class="filters">
@@ -120,7 +129,7 @@ root.innerHTML=`
   <label class="item">Satellite imagery<input type="checkbox" id="image" checked></label>
   <label class="item">Counties<input type="checkbox" id="county" checked></label>
   ${Object.keys(landLabels).map(areaToggle).join('')}
-  <div class="samples">${sampleButtons}</div>
+  ${sampleButtons?'<div class="samples">'+sampleButtons+'</div>':''}
   <label class="bar">Area opacity <input type="range" id="opacity" min="10" max="80" value="36"></label>
   <h3>Infrastructure</h3>
   <div class="bar"><button class="text" id="all">Show all</button><button class="text" id="only">Data centers only</button></div>
@@ -129,7 +138,7 @@ root.innerHTML=`
  </div>
  <div id="areas" hidden class="pane">
   <div class="filters"><input type="search" id="areaSearch" placeholder="Place, lot, project, FIPS or GEOID" aria-label="Search land and evidence">
-  <p>${notes[state]||'County samples only. Quincy imagery and communications are limited to WA.'} Merged areas cannot identify lots.</p>
+  <p>${notes[state]||'Commercial samples cover Grant and Umatilla counties only.'}${samples.length?' Merged areas cannot identify lots.':''}</p>
   <div class="bar"><button class="text" id="inspectCenter">Inspect map center</button>
   <select id="browse" aria-label="Search within">
    <option value="">All layers</option><option value="context">Projects and links</option>
@@ -147,14 +156,18 @@ root.innerHTML=`
  <div class="tray zoom"><button id="home" title="State view (Home)" aria-label="State view">${symbol('M0 5 6 0 12 5H11V12H1V5ZM3 5V10H9V5L6 2Z')}</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
  <div id="tip" hidden></div>
  <button id="keyToggle" aria-expanded="false" aria-controls="legend">Legend</button>
- <div id="legend"><div id="stages"></div><div id="fiber-key"></div><div id="overlayKey"></div></div>
+ <div id="legend"><div id="systemsKey"></div><div id="stages"></div><div id="fiber-key"></div><div id="overlayKey"></div></div>
  <div id="scale"></div><div id="msg"></div>
- <article id="card" hidden aria-live="polite"></article>
+ <button id="returnTrip" hidden>Back to selection</button>
+ <article id="card" hidden aria-live="polite" tabindex="-1" aria-label="Map details"></article>
 </section></div>
 <footer>Proximity does not establish power supply, ownership, Tribal consent, consultation or impact. <span id="help">Scroll to zoom · drag to pan · double-click to zoom · Esc to close</span></footer>`
 const checks=[...root.querySelectorAll('[data-kind]')]
 const overlays=[...root.querySelectorAll('[data-overlay]')]
 const enabled=k=>overlays.find(el=>el.dataset.overlay===k).checked
+for(const panel of [$('map'),$('tabs').closest('aside')]){
+ for(const [name,value] of Object.entries(ink))panel.style.setProperty('--'+name,value)
+}
 $('keyToggle').onclick=()=>{
  $('keyToggle').setAttribute('aria-expanded',$('keyToggle').getAttribute('aria-expanded')!=='true')
  requestMap()
@@ -170,7 +183,7 @@ for(const b of root.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.
 $('layersBtn').onclick=()=>{tab('layers');if(innerWidth<=800)$('layers').scrollIntoView({block:'nearest'})}
 function button(r){
  const i=kinds.indexOf(r[1])
- return `<button class="result" data-id="${rows.indexOf(r)}"><span>${esc(r[0])}</span><small>${state==='nw'?r.states.join('/').toUpperCase()+' · ':''}${shapes[i]} ${esc(nameOf(r))} · ${tag(r[2])}</small></button>`
+ return `<button class="result" data-id="${rowIndex.get(r)}"><span>${esc(r[0])}</span><small>${state==='nw'?r.states.join('/').toUpperCase()+' · ':''}${shapes[i]} ${esc(nameOf(r))} · ${tag(r[2])}</small></button>`
 }
 function schematic(links){
  if(!links.length)return ''
@@ -214,9 +227,12 @@ function areaList(){
  const features=window.inspection?.results(q)||''
  $('areaList').innerHTML=features+(['','areas'].includes($('browse').value)?buttons.join(''):'')||'<p>No matches in this layer.</p>'
 }
+let opener
 function closeCard(){
+ const hadFocus=$('card').matches(':focus-within')
  window.inspection?.clear()
  selected=null;focusArea=null;$('card').hidden=true
+ if(hadFocus)(opener?.isConnected?opener:$('map')).focus({preventScroll:true})
  markSelected()
  requestMap()
 }
@@ -224,14 +240,23 @@ function markSelected(){
  for(const el of $('list').querySelectorAll('.picked'))el.classList.remove('picked')
  if(selected)for(const el of $('list').querySelectorAll('[data-id="'+rows.indexOf(selected)+'"]'))el.classList.add('picked')
 }
-function card(html){
- window.inspection?.clear()
+function card(html,keepSelection=false){
+ const current=$('map').getRootNode().activeElement
+ if(!$('card').contains(current))opener=current?.matches('button,input,a,select')?current:$('map')
+ if(!keepSelection)window.inspection?.clear()
  $('tip').hidden=true
  $('card').hidden=false
+ $('card').className=''
  $('card').innerHTML='<button id="close" aria-label="Close">×</button>'+html
  $('card').scrollTop=0
  $('close').onclick=closeCard
- if(selected||focusArea)window.inspection?.append(selected||focusArea)
+ if(!keepSelection&&(selected||focusArea))window.inspection?.append(selected||focusArea)
+ // A narrow results list is below the map. Bring the view and the new
+ // sheet back together without moving the page during live search.
+ if(innerWidth<=800&&$('map').getBoundingClientRect().top<0&&!current?.matches('input,select'))
+  $('map').scrollIntoView({block:'start',behavior:'instant'})
+ if(current&&($('card').contains(current)||!current.isConnected||current.matches('button:focus-visible')))
+  $('card').focus({preventScroll:true})
  requestMap()
 }
 function show(r,nearby=[],locate=false){
@@ -314,6 +339,12 @@ function filter(){
  const records=visible.filter(r=>!r.network).map(button).join('')
  $('list').innerHTML=records+group||'<p>'+empty+' Try Reset filters.</p>'
  $('list').scrollTop=0
+ $('systemsKey').innerHTML=[
+  visible.some(r=>r[1]==='Campus'||r[1]==='Phase')?'<span class="digitalKey">'+shapes[0]+' Data centers</span>':'',
+  visible.some(r=>r[1]==='Transmission'||r[1]==='Substation')?'<span class="powerKey">'+shapes[3]+' Power · '+shapes[2]+' station'+
+   (visible.some(r=>r[1]==='Transmission'&&/^Schematic/.test(r[4]))?' · '+shapes[4]+' schematic':'')+'</span>':'',
+  visible.some(r=>r[1]==='Gas corridor')?shapes[4]+' Gas':''
+ ].filter(Boolean).join(' &ensp; ')
  $('stages').innerHTML=Object.keys(colors).filter(stage=>visible.some(r=>r[2]===stage&&!r.network)).map(tag).join('')
  $('fiber-key').innerHTML=['Constructed','Planned'].filter(k=>segments.some(r=>r[2]===k))
   .map(k=>'<i class="fiber-symbol '+k+'"></i> '+k+' fiber').join(' ')+

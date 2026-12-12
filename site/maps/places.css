@@ -1,0 +1,20 @@
+#placeControls:not(:empty){display:flex;align-items:center;gap:4px;padding:0 12px 4px;flex-wrap:wrap}
+#placeControls button,#card .placeLinks button{color:var(--mint);font-size:12px;font-weight:600;padding:6px;min-height:34px}
+#placeControls button[data-place=foods]{color:#ffc1bc}
+#placeControls button:hover,#card .placeLinks button:hover{background:#295061}
+#placeControls [aria-pressed=true],#card .placeLinks [aria-pressed=true]{background:#20495b;color:white}
+#card .placeLinks{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+#card .placeLinks button{border:1px solid #49606c;flex:auto}
+#card .placeLinks button[aria-pressed=true]{border-color:var(--mint)}
+#card .placeFacts{margin:9px 0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#card .placeFacts div{padding:8px;border-radius:6px;background:#213c4c;color:#c3dce7;font-size:12px}
+#card .placeFacts b{display:block;color:white;font-size:17px;font-variant-numeric:tabular-nums}
+#card .placeDetails{margin:10px 0}
+#card .placeDetails summary{cursor:pointer;color:var(--mint)}
+#card .placeDetails p{margin:8px 0}
+#card .placeDetails a{display:block;margin:6px 0}
+#placeSwatches{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+#placeSwatches i{width:11px;height:11px;border-radius:2px;display:inline-block;margin-right:2px;border:1px solid #abc0c6}
+#placeControls .placeStatus{font-size:12px;line-height:1.35;color:#c3dce7;width:100%;padding-left:5px}
+@media(pointer:coarse){#placeControls button,#card .placeLinks button{min-height:40px}}
+@media(max-width:800px){#placeControls:not(:empty){padding:0 8px;gap:2px}}

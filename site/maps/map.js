@@ -64,52 +64,60 @@ function drawFlat(){
  drawLand(ctx,[...unproject(0,H),...unproject(W,0)],scale)
  for(const r of visible.filter(r=>isLine(r)&&!isMunicipal(r)).sort((a,b)=>Number(b[2]==='Mapped')-Number(a[2]==='Mapped'))){
   const gas=r[1]==='Gas corridor',mapped=r[2]==='Mapped'
-  ctx.setLineDash(gas?[6/scale,4/scale]:[])
-  ctx.lineWidth=(selected===r?5:mapped?1.25:2.5)/scale
-  ctx.globalAlpha=selected===r?1:mapped?.46:.88
-  ctx.strokeStyle=selected===r?'#fff':colors[r[2]]
+  const schematic=connections.layer(r).purpose==='Schematic corridor'
+  ctx.setLineDash(gas?[6/scale,4/scale]:schematic?[10/scale,5/scale]:[])
+  const weight=gas?2:r[11]==='kV'&&r[10]>=345?2.6:mapped?1.55:2.2
+  ctx.lineWidth=(weight+(selected===r?4:1.6))/scale
+  ctx.globalAlpha=selected===r?1:mapped?.8:.95
+  ctx.strokeStyle=selected===r?'white':ink.case
+  ctx.stroke(lines.get(r))
+  ctx.lineWidth=weight/scale
+  ctx.strokeStyle=gas?colors[r[2]]:ink.power
   ctx.stroke(lines.get(r))
  }
  ctx.restore()
- const km=111.2/scale*95
+ scaleBar(scale/111200)
+}
+function scaleBar(pixels){
+ const el=$('scale')
+ el.hidden=!(pixels>0)
+ if(el.hidden)return
+ const km=.095/pixels
  const magnitude=10**Math.floor(Math.log10(km))
  const value=[5,2,1].find(v=>v*magnitude<=km)*magnitude
- $('scale').style.width=(value/111.2*scale)+'px'
- $('scale').textContent=value>=1?value+' km':Math.round(value*1000)+' m'
+ const width=value*1000*pixels+'px'
+ const caption=(viewer?'≈ ':'')+(value>=1?value+' km':Math.round(value*1000)+' m')
+ if(el.style.width!==width)el.style.width=width
+ if(el.textContent!==caption)el.textContent=caption
 }
-// Isometric server hall with a beveled roof, condenser fans, lit racks and a stage stripe.
-const icons={}
-function building(stage){
- if(icons[stage])return icons[stage]
- const tile=document.createElement('canvas')
- tile.width=144;tile.height=144
- const c=tile.getContext('2d')
- c.scale(3,3)
- const gradient=(a,b)=>{const g=c.createLinearGradient(0,8,0,37);g.addColorStop(0,a);g.addColorStop(1,b);return g}
- const poly=(d,fill,edge='#07131e')=>{
-  const p=new Path2D(d);c.fillStyle=fill;c.fill(p);c.strokeStyle=edge;c.lineWidth=1;c.lineJoin='round';c.stroke(p)
+// Symbol size is independent of geographic extent. Show stage cues even
+// when stage colors are indistinguishable.
+function campusMark(c,r,x,y,count){
+ c.save()
+ c.translate(x,y-9)
+ c.fillStyle=ink.case
+ c.lineWidth=r===selected?3:1.8
+ c.strokeStyle=r===selected?'white':ink.digital
+ c.beginPath();c.roundRect(-13,-8,26,16,3);c.fill();c.stroke()
+ c.fillStyle=ink.digital
+ c.font='bold 11px "Segoe UI",sans-serif';c.textAlign='center'
+ if(count>1)c.fillText(count,0,4)
+ else{
+  c.strokeStyle=ink.digital;c.lineWidth=1.6;c.lineJoin='round'
+  c.beginPath()
+  switch(r[2]){
+   case 'Operating':c.arc(1,0,3,0,2*Math.PI);c.fill();break
+   case 'Construction':for(const dx of [-2,1,4])c.fillRect(dx,-4,1.5,8);break
+   case 'Approved':c.moveTo(-3,0);c.lineTo(0,3);c.lineTo(5,-3);c.stroke();break
+   case 'Proposed':c.moveTo(1,-4);c.lineTo(5,0);c.lineTo(1,4);c.lineTo(-3,0);c.closePath();c.stroke();break
+   case 'Mapped':c.strokeRect(-2,-3,6,6);break
+   default:c.fillText('?',1,4)
+  }
  }
- c.shadowColor='#06131b';c.shadowBlur=9;c.shadowOffsetY=5
- poly('M3 28L23 19L45 28L23 43Z','#102738')
- c.shadowBlur=c.shadowOffsetY=0
- poly('M4 14L27 22V39L4 30Z',gradient('#a1c1ce','#335269'))
- poly('M27 22L44 13V29L27 39Z',gradient('#517793','#102536'))
- poly('M4 14L21 5L44 13L27 23Z',gradient('#f7fbff','#9aafc3'),'#edf9ff')
- poly('M7 14L21 7L40 13L27 20Z','#839eaf','#6b8798')
- for(const [x,y] of [[17,13],[24,10.5],[24,15.5],[31,13]]){
-  c.fillStyle='#2c4556';c.beginPath();c.ellipse(x,y,3.1,1.65,0,0,Math.PI*2);c.fill()
-  c.strokeStyle='#e6f0f5';c.stroke()
+ if(count===1){
+  c.fillStyle=colors[r[2]];c.fillRect(-10,-5,3,10)
  }
- for(let i=0;i<5;i++){
-  c.fillStyle='#122b40';c.fillRect(6+4*i,19+1.5*i,2.6,8)
-  c.fillStyle='#a4edf5';c.fillRect(6+4*i,20+1.5*i,2,.9)
- }
- for(let i=0;i<3;i++){
-  c.fillStyle='#90baca';c.fillRect(30+i*4,25-i*2,2,7)
- }
- poly('M4 15L27 23L44 14V18L27 27L4 19Z',colors[stage])
- poly('M17 37L24 46L31 37Z',colors[stage])
- return icons[stage]=tile
+ c.restore()
 }
 function point(c,r,x,y){
  const kind=r[1],size=r===selected?8:kind==='Substation'?3.2:kind==='Gas generation'?5:4
@@ -121,13 +129,14 @@ function point(c,r,x,y){
   for(let j=0;j<sides;j++)c.lineTo(x+size*Math.sin(j*2*Math.PI/sides),y-size*Math.cos(j*2*Math.PI/sides))
   c.closePath()
  }
- c.fillStyle=colors[r[2]];c.fill()
+ c.fillStyle=kind==='Substation'?ink.power:kind==='Phase'?ink.digital:colors[r[2]];c.fill()
  c.strokeStyle=selected===r?'white':'#0a1b26';c.lineWidth=selected===r?2:1.15;c.stroke()
 }
 // Municipal paths are already generalized at source. Use the same projected
 // strokes for the flat map and globe, with a fresh hit path on every render.
 const fiberPaths=new Map()
-function drawFiber(c,xy){
+const municipalBounds=boundsOf(rows.filter(isMunicipal).flatMap(r=>parts(r).flat()))
+function drawFiber(c,xy,inRange){
  fiberPaths.clear()
  if(viewer?viewer.camera.positionCartographic.height>135000:scale<600)return
  c.save()
@@ -137,6 +146,7 @@ function drawFiber(c,xy){
   for(const line of parts(r)){
    let previousPixel=null
    for(const p of line){
+    if(!inRange(p)){previousPixel=null;continue}
     const [x,y]=xy(p)
     if(!Number.isFinite(x+y)){previousPixel=null;continue}
     // Drop subpixel interior vertices only. Never join separate paths.
@@ -152,11 +162,45 @@ function drawFiber(c,xy){
   c.lineWidth=selected===r?7:5
   c.stroke(path)
   c.setLineDash(r[2]==='Planned'?[3,5]:[10,3,2,3])
-  c.strokeStyle=colors[r[2]]
+  c.strokeStyle=ink.digital
   c.lineWidth=3
   c.stroke(path)
  }
  c.restore()
+}
+// USPVDB footprints describe the plant's arrays, never individual units or
+// surrounding land. Only substitute a point with the same EIA plant ID.
+const solarSites=new Map()
+for(const r of rows)if(r[17]==='Solar Photovoltaic'&&r[16]){
+ const shapes=land.filter(a=>a.kind==='Solar'&&a.eia===r[16])
+ if(shapes.length)solarSites.set(r,shapes)
+}
+const expandedSolar=new Map()
+function drawArrays(c,xy,inRange){
+ expandedSolar.clear()
+ if(!enabled('Solar')||Number($('opacity').value)===0)return
+ for(const [r,shapes] of solarSites){
+  if(!inRange(r[3])||!visible.includes(r))continue
+  const shown=shapes.filter(a=>{
+   const [l,b,u,t]=a.bounds,[x,y]=xy([l,b]),[i,j]=xy([u,t])
+   return Math.hypot(x-i,y-j)>=28&&Math.min(x,i)<W&&Math.min(y,j)<H&&Math.max(x,i)>0&&Math.max(y,j)>0
+  })
+  if(!shown.length)continue
+  expandedSolar.set(r,shown)
+  if(selected!==r)continue
+  const path=new Path2D()
+  for(const a of shown)for(const ring of a.polys.flat()){
+   const pts=ring.map(xy)
+   if(!pts.every(([x,y])=>Number.isFinite(x+y)))continue
+   path.moveTo(...pts[0])
+   for(const p of pts)path.lineTo(...p)
+   path.closePath()
+  }
+  c.save()
+  c.lineWidth=4;c.strokeStyle=ink.case;c.stroke(path)
+  c.lineWidth=2;c.strokeStyle='white';c.stroke(path)
+  c.restore()
+ }
 }
 function drawMarks(){
  const c=marks
@@ -164,16 +208,41 @@ function drawMarks(){
  hits=[]
  const cities=[]
  const xy=viewer?projectGlobe:project
+ // Reject distant overlay marks projected onto the skyline. For the few
+ // remaining oblique candidates compare the first terrain intersection.
+ const tilted=viewer&&viewer.camera.pitch> -1.2
+ const eye=viewer?.camera.positionCartographic
+ // The same loose radius also rejects distant candidates before height
+ // lookup in plan view. Keep a generous margin for relief and wide windows.
+ const limit=viewer?Math.max(7000,eye.height*9):Infinity
+ const lon=viewer&&Cesium.Math.toDegrees(eye.longitude),lat=viewer&&Cesium.Math.toDegrees(eye.latitude)
+ function inRange([x,y]){
+  return !viewer||Math.hypot((x-lon)*75720,(y-lat)*111180)<limit
+ }
+ function obscured(p,x,y){
+  if(!tilted)return false
+  const q=pickGlobe(x,y)
+  return !q||Math.hypot((p[0]-q[0])*75720,(p[1]-q[1])*111180)>Math.max(30,eye.height*.006)
+ }
+ window.places?.draw(c,xy)
  window.ground?.draw(c,xy,[])
- inspection.draw(c,xy)
- drawFiber(c,xy)
+ const view=quincy.viewBounds()
+ inspection.draw(c,xy,view)
+ const fiberKey=$('fiber-key')
+ const outside=!view||!intersects(view,municipalBounds)
+ if(outside)fiberPaths.clear()
+ else drawFiber(c,xy,inRange)
+ if(fiberKey.hidden!==outside)fiberKey.hidden=outside
+ drawArrays(c,xy,inRange)
  for(const r of visible.slice().reverse()){
-  if(geometryType(r)!=='point')continue
+  if(geometryType(r)!=='point'||expandedSolar.has(r))continue
   const anchor=window.quincy?.anchor(r)
+  if(!inRange(anchor||r[3]))continue
   const [x,y]=xy(anchor||r[3])
   if(!(x>=-20&&x<W+20&&y>=-15&&y<H+45))continue
+  if(obscured(anchor||r[3],x,y))continue
   if(r[1]==='Campus'){
-   const group=cities.find(g=>g.anchor===anchor&&Math.abs(g.x-x)<36&&Math.abs(g.y-y)<36)
+   const group=cities.find(g=>!!g.anchor===!!anchor&&Math.abs(g.x-x)<31&&Math.abs(g.y-y)<22)
    if(group)group.records.unshift(r)
    else cities.push({x,y,records:[r],anchor})
   }else{
@@ -181,7 +250,11 @@ function drawMarks(){
    hits.push({x,y,records:[r],radius:7})
   }
  }
- const boxes=cities.map(g=>[g.x-21,g.y-42,g.x+21,g.y+3])
+ const boxes=cities.map(g=>[g.x-15,g.y-19,g.x+15,g.y+2])
+ if(!$('card').hidden){
+  const b=$('map').getBoundingClientRect(),r=$('card').getBoundingClientRect()
+  boxes.push([r.left-b.left,r.top-b.top,r.right-b.left,r.bottom-b.top])
+ }
  window.structures?.draw(c,xy,boxes)
  function label(text,x,y,size,area=false){
   c.font='600 '+size+'px "Segoe UI",sans-serif'
@@ -200,32 +273,37 @@ function drawMarks(){
   const {x,y,records}=g
   const r=records.includes(selected)?selected:records[0]
   if(window.quincy?.approximate(c,r,x,y,records,boxes))continue
-  if(r===selected){
-   c.beginPath();c.arc(x,y-18,23,0,2*Math.PI);c.fillStyle='#63ebd452';c.fill()
-   c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
-  }
-  c.drawImage(building(r[2]),x-20,y-38,40,40)
-  if(records.length>1){
-   c.fillStyle='#edf9ff';c.beginPath();c.arc(x+14,y-30,9,0,Math.PI*2);c.fill()
-   c.font='bold 12px "Segoe UI"';c.textAlign='center';c.fillStyle='#081d28';c.fillText(records.length,x+14,y-26)
-  }
+  campusMark(c,r,x,y,records.length)
   const towns=[...new Set(records.map(item=>item[0].split(' · ')[0]))]
-  label(towns.length>2?records.length+' sites':towns.join(' / '),x,y,12)
-  hits.push({x,y:y-17,records,radius:22})
+  if(towns.length<=2)label(towns.join(' / '),x,y,12)
+  hits.push({x,y:y-9,records,radius:16})
  }
  if(enabled('Tribal'))for(const a of areas){
   if(a.kind!=='Tribal'||!a.geoid.endsWith('R'))continue
   const [l,b,r,t]=a.bounds
+  if(!inRange(a.anchor))continue
   const [x,y]=xy(a.anchor)
+  if(obscured(a.anchor,x,y))continue
   if(Math.abs(xy([r,t])[0]-xy([l,b])[0])>56&&isFinite(x+y))label(a.name.replace(/ Indian Reservation$| Reservation$/,''),x,y,12,true)
  }
- window.quincy?.marks(xy,label,boxes)
+ window.quincy?.marks(xy,label,boxes,(p,x,y)=>inRange(p)&&!obscured(p,x,y))
  if($('county').checked&&(viewer?viewer.camera.positionCartographic.height<420000:scale>base*1.8)){
   for(const [name,p] of countyLabels){
+   if(!inRange(p))continue
    const [x,y]=xy(p)
-   if(isFinite(x+y))label(name+' Co.',x,y,11,true)
+   if(isFinite(x+y)&&!obscured(p,x,y))label(name+' Co.',x,y,11,true)
   }
  }
+}
+// A lot hover changes only the overlay. If the camera, data or filters
+// change before the callback the normal redraw takes precedence.
+let hoverFrame=0
+function requestHover(){
+ if(frame||hoverFrame)return
+ hoverFrame=requestAnimationFrame(()=>{
+  hoverFrame=0
+  if(!frame)drawMarks()
+ })
 }
 function requestMap(){
  if(frame)return
@@ -247,6 +325,8 @@ function resize(){
 }
 function home(){
  if(window.ground?.active)ground.exit()
+ connections.clear()
+ if($('placeStatus'))window.places?.clear()
  closeCard()
  if(viewer){globeHome();return}
  scale=base;cx=(w+e)/2;cy=(s+n)/2-(H>480?8:0)/scale
@@ -272,19 +352,25 @@ function zoomRecord(r){
  const [x,y]=r[3],radius=r[16]?.08:.2
  fit([[x-radius,y-radius],[x+radius,y+radius]])
 }
-function zoomBy(k,x=W/2,y=H/2){
- if(viewer){viewer.camera.zoomIn(viewer.camera.positionCartographic.height*(1-1/k));return}
+function zoomBy(k,x,y){
+ if(viewer){zoomTerrain(k);return}
+ const p=window.activePoint?.()
+ if(x===undefined&&p){
+  const [u,v]=project(p)
+  if(u>=0&&u<W&&v>=0&&v<H){x=u;y=v}
+ }
+ x??=W/2;y??=H/2
  const before=unproject(x,y)
  const close=quincy.boundsFor(before)||quincy.towns.some(t=>intersects(t.bounds,[...before,...before]))
  // Keep sub-metre zoom for the air photo. Outside it allow lot and grid inspection.
  const lots=samples.some(a=>a.state==='or'&&intersects(a.bounds,[...before,...before]))
- const cap=close?185000:lots||ground.active||$('grid').checked?90000:12000
+ const cap=close?285000:lots||ground.active||$('grid').checked?90000:12000
  scale=Math.max(base*.75,Math.min(cap,scale*k))
  const after=unproject(x,y)
  cx+=before[0]-after[0];cy+=before[1]-after[1]
  requestMap()
 }
-function findAt(x,y){
+function findAt(x,y,tolerance=0){
  const nearby=hits.filter(h=>h.half?Math.abs(h.x-x)<=h.half&&Math.abs(h.y-y)<=h.radius:Math.hypot(h.x-x,h.y-y)<=h.radius)
  nearby.sort((a,b)=>Number(b.radius>a.radius)-Number(b.radius<a.radius)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))
  const records=nearby.flatMap(h=>h.records)
@@ -297,11 +383,12 @@ function findAt(x,y){
  const picked=visible.filter(r=>isLine(r)&&!isMunicipal(r)&&tester.isPointInStroke(lines.get(r),lon,-lat))
  const areasHere=land.filter(a=>enabled(a.kind)&&intersects(a.bounds,[lon,lat,lon,lat])&&
   a.pieces.some(p=>intersects(p.bounds,[lon,lat,lon,lat])&&tester.isPointInPath(p.path,lon,-lat,'evenodd'))).reverse()
- const features=inspection.at(pt,x,y)
+ for(const [r,shapes] of expandedSolar)if(shapes.some(a=>areasHere.includes(a)))records.push(r)
+ const features=inspection.at(pt,x,y,tolerance)
  return {records:[...records,...picked],area:areasHere[0],areasHere,features}
 }
-function pick(x,y){
- const {records,areasHere=[],features=[]}=findAt(x,y)
+function pick(x,y,tolerance=2){
+ const {records,areasHere=[],features=[]}=findAt(x,y,tolerance)
  if(records.length)show(records[0],records)
  else if(features.length)openFeature(features[0])
  else if(areasHere.length)showArea(areasHere[0])
@@ -310,11 +397,13 @@ function pick(x,y){
 }
 function hover(x,y){
  const {records,area:a,features}=findAt(x,y),r=records?.[0],tip=$('tip'),area=features?.[0]||a
+ inspection.hoverLot(area)
  tip.hidden=!r&&!area
  ;(viewer?viewer.canvas:canvas).style.cursor=tip.hidden?'grab':'pointer'
  if(tip.hidden)return
  tip.textContent=r?r[0]+' · '+nameOf(r)+(records.length>1?' · +'+(records.length-1)+' nearby':''):area.name+(area.geoid?' · '+area.geoid:'')
- tip.style.left=Math.max(3,Math.min(W-tip.offsetWidth-4,x+15))+'px'
+ const room=$('card').hidden||W<=700?W:W-$('card').offsetWidth-20
+ tip.style.left=Math.max(3,Math.min(room-tip.offsetWidth-4,x+15))+'px'
  tip.style.top=(y>tip.offsetHeight+20?y-tip.offsetHeight-13:y+19)+'px'
 }
 const pointers=new Map()
@@ -345,22 +434,25 @@ canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=ev=>{
  if(!pointers.delete(ev.pointerId))return
  if(pointers.size){previous=touchInfo();return}
  canvas.style.cursor='grab'
- if(!dragging&&ev.type==='pointerup')pick(ev.offsetX,ev.offsetY)
+ if(!dragging&&ev.type==='pointerup')pick(ev.offsetX,ev.offsetY,ev.pointerType==='touch'?5:2)
  dragging=false
 }
-canvas.onpointerleave=()=>$('tip').hidden=true
+canvas.onpointerleave=()=>{$('tip').hidden=true;inspection.hoverLot(null)}
 canvas.onwheel=ev=>{
  ev.preventDefault()
  $('tip').hidden=true
  const dy=ev.deltaY*(ev.deltaMode===1?16:ev.deltaMode===2?H:1)
- zoomBy(Math.exp(-Math.min(300,Math.max(-300,dy))*.0025),ev.offsetX,ev.offsetY)
+ // Wheel offsets round a fractional sidebar width to whole pixels.
+ const box=canvas.getBoundingClientRect()
+ zoomBy(Math.exp(-Math.min(300,Math.max(-300,dy))*.0025),ev.clientX-box.left,ev.clientY-box.top)
 }
-canvas.ondblclick=ev=>{closeCard();zoomBy(2,ev.offsetX,ev.offsetY)}
+canvas.ondblclick=ev=>zoomBy(2,ev.offsetX,ev.offsetY)
 $('home').onclick=home
 $('plus').onclick=()=>zoomBy(1.55)
 $('minus').onclick=()=>zoomBy(1/1.55)
 root.addEventListener('keydown',ev=>{
- if(ev.key==='Escape')closeCard()
+ if(ev.target.closest('dialog')||ev.ctrlKey||ev.metaKey||ev.altKey)return
+ if(ev.key==='Escape'){if(!$('returnTrip').hidden)connections.back();else closeCard()}
  if(ev.target.closest('input,select,button'))return
  if(ev.key==='Enter'&&ev.target===$('map'))pick(W/2,H/2)
  if(ev.key==='Home')home()

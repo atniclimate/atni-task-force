@@ -1,0 +1,19 @@
+{
+  "tier": "T0",
+  "census": "https://tigerweb.geo.census.gov/arcgis/rest/services/Census2020/Tracts_Blocks/MapServer/0",
+  "roads": "https://www.census.gov/geographies/mapping-files/2020/geo/tiger-line-file.html",
+  "cover": "https://www.usgs.gov/centers/eros/science/usgs-eros-archive-land-cover-annual-nlcd-collection-12-fractional-impervious",
+  "water": "https://www.puyallupwa.gov/DocumentCenter/View/24911/08_Utilities_07-15-25",
+  "storm": "https://www.puyallupwa.gov/2152/Stormwater-Planning",
+  "crossing": "https://apps.wsdot.wa.gov/about/data/gray-notebook/gnbhome/stewardship/completedproject/default.htm",
+  "project": "https://wsdot.wa.gov/construction-planning/search-projects/i-5-portland-avenue-port-tacoma-road-southbound-hov",
+  "basin": "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/4",
+  "salmon": "https://apps.ecology.wa.gov/publications/documents/2111010.pdf#page=24",
+  "limits": "https://www.fisheries.noaa.gov/inport/item/66034",
+  "foods": "https://vitalsigns.pugetsoundinfo.wa.gov/VitalSignIndicator/Detail/40",
+  "civic": "https://carto.nationalmap.gov/arcgis/rest/services/structures/MapServer/39",
+  "city": "https://www.puyallupwa.gov/1242/City-Facilities",
+  "epa": "https://www.epa.gov/waterreuse/water-reuse-case-study-quincy-washington",
+  "plan": "https://www.grantpud.org/component/sppagebuilder?id=247&view=page",
+  "fiber": "https://www.grantpud.org/getfiber"
+}

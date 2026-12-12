@@ -134,9 +134,12 @@ window.evidence=(()=>{
  const display=window.umatillaDisplay
  const loaded=display?.tier==='T0'&&display.version===1797036044334&&display.lots?.length===2145
  const sample={}
+ add('id:coverage:lots','Ada','Ada County · commercial lot coverage','Coverage','LAND-ID','Withheld','ada',
+  'The atlas omits the commercial lot layer pending clarification of redistribution terms.',
+  'No inference about land use follows from this gap. The Kuna plan has separate sources. Other counties are unsearched.',
+  {purpose:'Coverage',precision:'County only'})
  for(const [state,county,ref,description,limit] of [
   ['wa','Grant','grant','Overview of commercial city and subdivision lots. The county describes the shapes as approximate.','Individual geometry withheld pending redistribution review.'],
-  ['id','Ada','ada','The Boise overview selects code C commercial land of at least five acres.','No lot detail. The assessor guide restricts redistribution.'],
   ['or','Umatilla','lots','Overview of commercial classes 200 and 201. '+(loaded?'Original lot divisions are shown separately in the detailed layer.':'The separate lot layer is unavailable.'),'Coverage excludes other classes. Commercial classification alone cannot identify a facility.']
  ]){
   sample[state]=add(state+':coverage:lots',county,county+' County · commercial sample','Coverage','LAND-'+state.toUpperCase(),state==='or'&&loaded?'Generalized lots':'Detail unavailable',ref,description,
@@ -162,7 +165,7 @@ window.evidence=(()=>{
   const s=source(key)
   const url=new URL(s.url)
   if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid reference')
-  return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(s.label)+' ↗</a> · '+esc(s.date||'Date unknown')
+  return '<a href="'+esc(url.href)+'" target="_blank" rel="noopener noreferrer">'+esc(s.label)+' →</a> · '+esc(s.date||'Date unknown')
  }
  const button=f=>'<button class="result" data-feature="'+esc(f.key)+'">'+esc(f.name)+'</button>'
  function html(f){

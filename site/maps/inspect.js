@@ -2,11 +2,18 @@
 // Only source-backed links appear on the cards. Spatial matches have a separate list.
 window.inspection=(()=>{
  const ui=$('map').getRootNode()
- const features=[...(window.evidence?.features||[]),...(window.structures?.features||[])]
+ const features=[...connections.features,...(window.places?.features||[]),...(window.evidence?.features||[]),...(window.structures?.features||[])]
   .filter(f=>state==='nw'||f.state===state)
  const byKey=new Map(features.map(f=>[f.key,f]))
  const models=new Set(window.structures?.features||[])
- const mapped=features.filter(f=>!models.has(f)&&(f.point||f.polys?.length))
+ const mapped=features.filter(f=>!models.has(f)&&!window.places?.owns(f)&&(f.point||f.polys?.length))
+ const drawable=new Set(mapped)
+ const index=pickIndex(features.filter(f=>drawable.has(f)||models.has(f)))
+ let hovered=null
+ function hoverLot(f){
+  const lot=f?.kind==='Lot'?f:null
+  if(hovered!==lot){hovered=lot;requestHover()}
+ }
  const where=new Map(),keys=new Map()
  let active=null,limit=30
  for(const r of [...rows,...land])for(const k of [r.key,...r.aliases])keys.set(k,r)
@@ -32,9 +39,13 @@ window.inspection=(()=>{
  }
  function clear(){
   active=null
+  hovered=null
   window.ground?.select(null)
  }
  function append(r){
+  const action='<button data-trip="menu">Connections</button>'
+  const city=r.key==='wa:campus:quincy'?'<p class="cityWarning">City only · No measured roof or cylinder is linked to this campus.</p><button data-trip="reuse">Cooling water</button>':''
+  $('card').querySelector('h2').insertAdjacentHTML('afterend',city+action)
   const links=window.evidence?.related(r)||[]
   const statesLabel=r.states.join(' / ').toUpperCase()
   const body=(state==='nw'?'<div class="membership">Source views · '+statesLabel+'</div>':'')+
@@ -50,19 +61,54 @@ window.inspection=(()=>{
   const k=Math.min(125000,Math.min(W,H)*.55/Math.max(.004,span))
   if(f.kind==='Lot'&&$('lots'))$('lots').checked=true
   if(viewer)globeFocus(...pt,k)
-  else{[cx,cy]=pt;scale=k;requestMap()}
+  else{
+   ;[cx,cy]=pt;scale=k
+   if(W>700)cx+=Math.min(165,W*.18)/(scale*aspect)
+   else cy-=H*.105/scale
+   requestMap()
+  }
+ }
+ function lotCard(f){
+  const town=quincy.towns.find(t=>t.name!=='Kuna'&&intersects(t.bounds,f.bounds))
+  const photo=town?town.date:'Outside sample'
+  const kind=f.code===200?'Unimproved commercial land':'Improved commercial property'
+  return '<div class="lotHead"><b>Umatilla · '+esc(f.key.slice(-4))+' · Class '+f.code+'</b>'+
+   '<div>'+kind+' · generalized</div></div>'+
+   '<div class="dates"><span>Photo <b>'+photo+'</b></span><span>Layer edit <b>12 Dec 2026</b></span></div>'+
+   '<div class="lotActions"><button data-expand aria-expanded="false" aria-controls="lotProof">Evidence</button>'+
+   '<button data-near>Grid</button><button data-trip="menu">Connections</button></div>'+
+   '<div id="lotProof" hidden><p>'+ (town?'The USDA NAIP photo records one day in 2022. Its date applies only inside the photo window when shown. ':'')+
+   'The county edit dates the whole layer. This lot’s effective date is unknown. The class describes highest and best use. Vehicles cannot establish current activity, and an outline cannot establish property rights.</p>'+
+   '<button id="locate">Zoom to lot</button>'+evidence.html(f)+'</div>'
  }
  window.openFeature=(f,zoom=false)=>{
   if(!f)return
+  window.places?.remember(f)
   selected=focusArea=null
   markSelected()
-  const module=f.kind==='Cell'?window.ground:models.has(f)?window.structures:window.evidence
-  card(module.html(f))
+  const place=window.places?.owns(f),lot=f.kind==='Lot'
+  const module=place?places:connections.owns(f)?connections:f.kind==='Cell'?window.ground:models.has(f)?window.structures:window.evidence
+  card(lot?lotCard(f):module.html(f,zoom))
   active=f
+  if(place||connections.owns(f))return
+  if(lot){
+   $('card').className='lotCard'
+   const toggle=$('card').querySelector('[data-expand]')
+   toggle.onclick=()=>{
+    const open=$('lotProof').hidden
+    $('lotProof').hidden=!open
+    toggle.setAttribute('aria-expanded',open)
+    toggle.textContent=open?'Summary':'Evidence'
+    $('card').scrollTop=0
+   }
+  }else if(models.has(f)){
+   const lookButton=$('card').querySelector('[data-look]')
+   lookButton.onclick=()=>window.look.open(f,lookButton)
+  }else if(f.kind!=='Cell')$('card').querySelector('h2').insertAdjacentHTML('afterend','<button data-trip="menu">Connections</button>')
   const pt=anchor(f)
   if(f.kind==='Cell')ground.select(f)
   else if(pt){
-   $('card').insertAdjacentHTML('beforeend','<button id="locate">Zoom to '+esc(f.kind.toLowerCase())+'</button><button data-near>Ground level</button>')
+   if(!lot)$('card').insertAdjacentHTML('beforeend','<button id="locate">Zoom to '+esc(f.kind.toLowerCase())+'</button><button data-near>Ground level</button>')
    $('locate').onclick=()=>locate(f)
    if(zoom)locate(f)
   }
@@ -70,8 +116,10 @@ window.inspection=(()=>{
  }
  function overlap(areas,items){
   const matches=items.filter(f=>f!==active).map(featureButton).concat(areas.filter(a=>a!==focusArea).map(areaButton))
-  if(matches.length)$('close').insertAdjacentHTML('afterend',
-   '<details open class="choices"><summary>Also here · '+matches.length+'</summary><small>Overlap alone establishes no relationship.</small>'+matches.join('')+'</details>')
+  const lots=items.filter(f=>f.kind==='Lot'&&f!==active)
+  const hint=lots.length===1?' · sample '+esc(lots[0].key.slice(-4)):''
+  if(matches.length)($('card').querySelector('.lotActions')||$('close')).insertAdjacentHTML('afterend',
+   '<details open class="choices"><summary>Also here · '+matches.length+hint+'</summary><small>Near an edge, either outline may match. Overlap alone establishes no relationship.</small>'+matches.join('')+'</details>')
  }
  // Test geographic coordinates as doubles. Boundary hits include every shared
  // edge, including a hole boundary. Never treat disjoint shells as one ring.
@@ -92,7 +140,21 @@ window.inspection=(()=>{
   })
  }
  const local=()=>viewer?viewer.camera.positionCartographic.height<35000:scale>2600
- function at(pt,x,y){
+ // Exact hits take priority. A physical click can fall either side of a
+ // shared edge after pixel rounding. Offer adjacent outlines separately.
+ function nearEdge(f,x,y,xy,tol){
+  return f.polys.some(poly=>poly.some(ring=>{
+   let [a,b]=xy(ring.at(-1))
+   for(const p of ring){
+    const [u,v]=xy(p),dx=u-a,dy=v-b
+    const k=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1)))
+    if(Math.hypot(x-a-k*dx,y-b-k*dy)<=tol)return true
+    a=u;b=v
+   }
+   return false
+  }))
+ }
+ function at(pt,x,y,tol=0){
   const items=new Set()
   const cell=window.ground?.at(pt)
   if(cell)items.add(cell)
@@ -100,7 +162,7 @@ window.inspection=(()=>{
    const model=viewer&&window.structures?.pick?.(x,y)
    if(model)items.add(model)
    const xy=viewer?projectGlobe:project
-   for(const f of features){
+   for(const f of index.at(pt)){
     if(f.kind==='Lot'&&!$('lots')?.checked)continue
     if(f.polys?.length){
      const box=where.get(f)
@@ -110,27 +172,36 @@ window.inspection=(()=>{
      if(Math.hypot(x-u,y-v)<9)items.add(f)
     }
    }
+   if(tol&&$('lots')?.checked&&[...items].some(f=>f.kind==='Lot')){
+    const projectBack=viewer?pickGlobe:unproject
+    const corners=[[x-tol,y-tol],[x+tol,y+tol],[x-tol,y+tol],[x+tol,y-tol]].map(p=>projectBack(...p)).filter(Boolean)
+    for(const f of index.inView(boundsOf([pt,...corners]))){
+     if(f.kind==='Lot'&&!items.has(f)&&nearEdge(f,x,y,xy,tol))items.add(f)
+    }
+   }
   }
-  return [...items]
+  return [...items,...(window.places?.at(pt,x,y)||[])]
  }
- function draw(c,xy){
+ function draw(c,xy,view=quincy.viewBounds()){
   const legend=$('inspectionKey')
-  const view=quincy.viewBounds()
   const near=local()&&view
-  const lots=near&&$('lots')?.checked&&mapped.some(f=>f.kind==='Lot'&&intersects(where.get(f),view))
+  const candidates=near?index.inView(view):[]
+  const lots=near&&$('lots')?.checked&&candidates.some(f=>f.kind==='Lot')
   const roofs=near&&network&&[...models].some(f=>intersects([...f.point,...f.point],view))
-  const summary=[lots?'Gold · Umatilla lots':'',roofs?'Quincy · teal roof, amber cylinders':''].filter(Boolean).join(' · ')
+  const summary=[lots?'Gray lots · white selection · dashed hover':'',roofs?'Unlinked models · lavender roof, peach cylinders':''].filter(Boolean).join(' · ')
   if(legend.textContent!==summary)legend.textContent=summary
   if(!near)return
   c.save()
-  for(const f of mapped){
+  const rank=f=>f===active?2:f===hovered?1:0
+  for(const f of candidates.filter(f=>drawable.has(f)).sort((a,b)=>rank(a)-rank(b))){
    if(f.kind==='Lot'&&!lots)continue
    const box=where.get(f)
    if(box&&view&&!intersects(box,view))continue
    const chosen=f===active
-   c.lineWidth=chosen?3:1.3
-   c.strokeStyle=chosen?'#fff':f.kind==='Lot'?'#fadc85':'#6be8db'
-   c.fillStyle=chosen?'#fff5':'#ffc25229'
+   const over=f===hovered&&!chosen
+   c.lineWidth=chosen?3:over?2.5:1.25
+   c.strokeStyle=chosen?'#fff':over?'#ffbd91':ink.lot
+   c.fillStyle=chosen?'#ffffff12':over?'#ffa57433':'#d9e4ee0a'
    if(box){
     for(const poly of f.polys){
      c.beginPath()
@@ -141,7 +212,9 @@ window.inspection=(()=>{
       for(const p of pts)c.lineTo(...p)
       c.closePath()
      }
-     c.fill('evenodd');c.stroke()
+     c.fill('evenodd')
+     c.save();c.strokeStyle=ink.case;c.lineWidth+=chosen||over?3:1.5;c.stroke();c.restore()
+     c.save();if(over)c.setLineDash([7,4]);c.stroke();c.restore()
     }
    }else{
     const [x,y]=xy(f.point)
@@ -202,6 +275,7 @@ window.inspection=(()=>{
   const key=p.get('pick')
   if(keys.has(key))goRecord(keys.get(key))
   else if(byKey.has(key))openFeature(byKey.get(key),true)
+  else if(window.places?.get(key))openFeature(places.get(key),true)
   else if(key?.startsWith('albers:')){
    const cell=ground.cellFromKey?.(key)
    if(cell&&(state==='nw'||belongs(cell.point,state))){ground.enter(cell.point);openFeature(cell)}
@@ -235,13 +309,15 @@ window.inspection=(()=>{
    const d=ev.target.closest('button')?.dataset
    if(!d)return
    if(d.town){closeCard();quincy.townZoom(d.town)}
-   if(d.feature)openFeature(byKey.get(d.feature)||ground.cellFromKey?.(d.feature),!!ev.target.closest('#areaList')||byKey.get(d.feature)?.kind==='Lot')
+   if(d.feature)openFeature(byKey.get(d.feature)||window.places?.get(d.feature)||ground.cellFromKey?.(d.feature),!!ev.target.closest('#areaList')||byKey.get(d.feature)?.kind==='Lot')
    if(d.recordKey)goRecord(keys.get(d.recordKey))
    if(d.near!==undefined&&active)ground.enter(anchor(active))
    if(d.more!==undefined){limit+=50;areaList()}
   })
   areaList()
+  connections.start()
+  window.places?.start()
   restore()
  }
- return {start,results,at,draw,overlap,append,clear,contains}
+ return {start,results,at,draw,overlap,append,clear,contains,hoverLot}
 })()

@@ -342,7 +342,10 @@ window.quincy=(()=>{
    caption+=' · '+(ground||west?'3DEP 2021–22 · '+(west?'1 m':ground.relief):surface?'Copernicus DSM · 2011–15 · ~400 m':'Regional terrain')
    if(Number.isFinite(height)&&(ground||west||surface))caption+=' · ~'+Math.round(height)+' m ellipsoid'
   }
-  const text=caption+(coverImage&&contains(levels[0])?' · NLCD '+$('coverYear').value:'')
+  const units=detail?.[automatic?'aerial':mode.value]
+  const spacing=detail?.date?.length ? .86 : units ? parseFloat(units)*(units.endsWith('cm') ? .01 : 1) : middle?250:0
+  const pixel=viewer?1/footprint?.pixels:111200/scale
+  const text=caption+(pixel<spacing*.99?' · magnified':'')+(coverImage&&contains(levels[0])?' · NLCD '+$('coverYear').value:'')
   if(badge.textContent!==text)badge.textContent=text
  }
  let pointer=null
@@ -359,16 +362,19 @@ window.quincy=(()=>{
  function visibleGround(){
   // A near corner can be behind the camera in an oblique view. Work in
   // geographic coordinates from ground picks instead of projecting it.
-  const samples=[]
+  const samples=[],corners=[]
+  let mid
   for(const x of [0,W/2,W])for(const y of [0,H/2,H]){
    const p=pickGlobe(x,y)
+   if(x===W/2&&y===H/2)mid=p
+   if(x!==W/2&&y!==H/2)corners.push(p)
    if(p)samples.push(p)
   }
   if(!samples.length)return null
-  const center=pickGlobe(W/2,H/2)||samples[0]
+  const center=mid||samples[0]
   const x=pickGlobe(W/2+12,H/2)
-  const metres=x?Math.hypot((x[0]-center[0])*75720,(x[1]-center[1])*111180):0
-  return {bounds:boundsOf(samples),center,pixels:metres?12/metres:W/viewer.camera.positionCartographic.height}
+  const metres=x&&mid?Math.hypot((x[0]-center[0])*111180*Math.cos(center[1]*Math.PI/180),(x[1]-center[1])*111180):0
+  return {bounds:boundsOf(samples),center,mid,corners,scale:metres?12/metres:null,pixels:metres?12/metres:W/viewer.camera.positionCartographic.height}
  }
  function onScreen(xy,[l,b,r,t]){
   if(footprint){
@@ -388,10 +394,8 @@ window.quincy=(()=>{
  function inspect(xy,area){
   const near=viewer?viewer.camera.positionCartographic.height<320000:scale>Math.max(390,base*2)
   const wantCity=!!(near&&area&&area.size>95)
-  const interior=wantCity&&[[0,0],[W,0],[W,H],[0,H]].every(([x,y])=>{
-   const p=viewer?pickGlobe(x,y):unproject(x,y)
-   return p&&inside(...p,outer)
-  })
+  const interior=wantCity&&(viewer?footprint?.corners:[unproject(0,0),unproject(W,0),unproject(W,H),unproject(0,H)])
+   ?.every(p=>p&&inside(...p,outer))
   const wantRegional=!!(near&&!interior&&onScreen(xy,terrainBounds))
   const visibleTiles=wantCity&&area.size>2400?chips.map(level=>({level,view:onScreen(xy,level.bounds)}))
    .filter(({view})=>view&&view.size>Math.max(300,.45*W,.45*H)).sort((a,b)=>a.view.distance-b.view.distance)
@@ -412,7 +416,8 @@ window.quincy=(()=>{
   }
   return near
  }
- function marks(xy,label,boxes){
+ function marks(xy,label,boxes,visibleLabel){
+  if(viewer)scaleBar(footprint?.scale)
   // The inspection layer sampled this frame's ground footprint before drawing.
   // A replacement terrain provider can briefly leave every ray without a
   // surface. Retain the last valid selection until the new mesh is ready.
@@ -430,7 +435,7 @@ window.quincy=(()=>{
   if(!near)return
   if(!badge.hidden){
    const pos=pointer||[W/2,H/2]
-   source(viewer?pickGlobe(...pos):unproject(...pos))
+   source(viewer?(pointer?pickGlobe(...pos):footprint?.mid):unproject(...pos))
   }
   if(!hasPilot)return
   const [x,y]=xy(place)
@@ -442,7 +447,7 @@ window.quincy=(()=>{
     boxes.push([r.left-rect.left,r.top-rect.top,r.right-rect.left,r.bottom-rect.top])
    }
   }
-  if(!hits.some(h=>h.half))label('Quincy',x,y,16)
+  if(!hits.some(h=>h.half)&&visibleLabel(place,x,y))label('Quincy',x,y,16)
  }
  function anchor(r){
   const near=viewer?viewer.camera.positionCartographic.height<45000:scale>base*12
@@ -457,10 +462,13 @@ window.quincy=(()=>{
   const half=c.measureText(caption).width/2+9
   x=Math.min(W-half-6,Math.max(half+6,x))
   const legend=$('legend').getBoundingClientRect(),map=$('map').getBoundingClientRect()
-  if(W<480)y=Math.max(y,104)
+  if(W<480){
+   y=Math.max(y,104)
+   if(y<146)x=Math.min(x,W-half-56)
+  }
   if(x-half<legend.right-map.left&&y+14>legend.top-map.top)y=legend.top-map.top-17
-  c.fillStyle='#091b29';c.strokeStyle=r===selected?'white':'#abd5df';c.lineWidth=2
-  c.beginPath();c.roundRect(x-half,y-12,half*2,24,12);c.fill();c.stroke()
+  c.fillStyle='#091b29';c.strokeStyle=r===selected?'white':ink.digital;c.lineWidth=2
+  c.beginPath();c.roundRect(x-half,y-12,half*2,24,4);c.fill();c.stroke()
   c.textAlign='center';c.fillStyle='white';c.fillText(caption,x,y+4)
   boxes.push([x-half,y-12,x+half,y+12])
   hits.push({x,y,records,radius:12,half})
@@ -468,6 +476,7 @@ window.quincy=(()=>{
  }
  const boundsFor=pt=>hasPilot&&pt&&inside(...pt,outer)?city:null
  return {draw,marks,attach,detach,sample,inside,box:city,terrainBounds,anchor,approximate,cover,
+  photoAt:pt=>!viewer&&tiles.find(t=>t.image&&inBox(pt,t.bounds)),
   defaultView,autoZoom,boundsFor,townZoom,towns,viewBounds:()=>{
    footprint=viewer&&visibleGround()
    return viewer?footprint?.bounds:[...unproject(0,H),...unproject(W,0)]

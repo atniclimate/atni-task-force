@@ -1,0 +1,71 @@
+#lookPanel {
+  color-scheme: dark;
+  background: #0b1c27;
+  color: #eef7fb;
+  width: min(1100px, 97vw);
+  max-width: 97vw;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #47606f;
+  border-radius: 14px;
+  box-shadow: 0 16px 80px #0009;
+  overscroll-behavior: contain;
+  overflow: auto;
+  font: 15px/1.42 "Segoe UI", sans-serif;
+}
+#lookPanel::backdrop { background: #010914cf }
+#lookPanel .lookBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 16px;
+  background:#102934;
+  display:flex;
+  gap: 12px;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom: 1px solid #365464;
+}
+#lookPanel h2 {font-size: 19px; margin:0}
+#lookPanel button {
+  min-height: 44px;
+  background: #1a414d;
+  border:1px solid #537582;
+  color:#eef9ff;
+  font-weight:600;
+  padding: 7px 14px;
+}
+#lookPanel button:first-child, #lookPanel button:hover {background:#286170}
+#lookPanel .lookBar button {background:#8ee5d6;color:#0a2530;flex-shrink:0}
+#lookPanel :focus-visible {outline:3px solid #ffd998;outline-offset:2px}
+#lookPanel .lookBody {padding: 12px 16px 15px}
+#lookPanel .lookViews {
+ display:grid;
+ gap:12px;
+ grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+ align-items:stretch;
+}
+#lookPanel figure {margin:0; min-width:0; display:flex; flex-direction:column}
+#lookPanel canvas {width:100%; display:block; position:static; border-radius:8px; background:#0a1721}
+#lookPanel #lookEye, #lookPanel #lookPlan {height:clamp(210px,32dvh,320px)}
+#lookPanel figcaption {font-size:14px; color:#bed4de; padding:6px 0 5px}
+#lookPanel .lookControls {display:flex; flex-wrap:wrap; gap:5px 20px; align-items:center; margin:8px 0}
+#lookPanel label {display:flex;align-items:center;gap:6px;min-height:44px; flex-wrap:wrap}
+#lookPanel input[type=range] {width:115px;max-width:100%;min-height:32px}
+#lookPanel input[type=checkbox] {width:19px;height:19px;margin:0}
+#lookPanel select {width:auto;padding:7px 10px;min-height:42px}
+#lookPanel p {font-size:14px; color:#cfdee5;margin:4px 0}
+#lookPanel summary {cursor:pointer;color:#93ecdb; padding:8px 0}
+#lookPanel .lookLimit {color:#ffe0aa; margin-bottom:9px}
+#lookPanel .lookReadout {font-variant-numeric:tabular-nums; color:#fff}
+#lookPanel .lookKey {color:#a6bfc9}
+@media (max-width:720px){
+ #lookPanel .lookViews {grid-template-columns:1fr}
+ #lookPanel .lookBar {padding:8px 11px}
+ #lookPanel h2 {font-size:16px}
+ #lookPanel .lookBody {padding:9px 11px}
+ #lookPanel .lookControls {gap:4px 12px}
+ #lookPanel #lookEye {height:184px}
+ #lookPanel #lookPlan {height:210px}
+}

@@ -9,7 +9,7 @@ window.structures=(()=>{
   limit:'Roof position and height are estimates. Use, operator, ownership and current condition are unknown.'}
  function feature(id,name,kind,point,ring,height,sample){
   return {...fields,key:'wa:model:'+id,name:district+name,kind,point,polys:[[[...ring,ring[0]]]],
-   height,sample,claim:'WA-Q-3D-'+id,color:kind==='Building'?'#79dfd4':'#ffd083'}
+   height,sample,claim:'WA-Q-3D-'+id,color:kind==='Building'?'#d3b9ff':'#ffb790'}
  }
  // Outer roof line read in the pinned north-up 1730 px NAIP proof, cross-checked
  // against the bounds of unclassified elevated returns, then reduced to a box.
@@ -32,7 +32,8 @@ window.structures=(()=>{
   cylinder('03','South cylinder',-119.86092947,47.23445859)]
  function html(f){
   return '<div class="eyebrow">Grant County · '+f.kind+' · '+f.status+'</div><h2>'+esc(f.name)+'</h2>'+
-   '<p><strong>~'+f.height+' m above local ground</strong> · Simplified, flat top.</p>'+
+   '<button data-look>Look from here</button>'+
+   '<p><strong>~'+f.height+' m above local ground</strong> · Simplified, flat top. No campus match.</p>'+
    '<p>'+esc(f.sample)+' Elevations are in NAVD88.</p>'+
    '<p>USGS 3DEP North Central 1 lidar, 2021–22. Checked against the USDA NAIP photo of June 25, 2023. '+esc(f.limit)+'</p>'+
    '<small>'+f.claim+' · '+f.rights+'</small><p>'+link(f.source,'Measurement and sources')+'</p>'

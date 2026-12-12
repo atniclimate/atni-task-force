@@ -21,17 +21,64 @@ function refreshDrape(){
  globeLayer=viewer.imageryLayers.addImageryProvider(new LandTiles())
  viewer.scene.requestRender()
 }
+// Filters often leave most paths unchanged. Retain their clamped geometry.
+const lineEntities=new Map()
 function refreshLines(){
  const C=Cesium
- viewer.entities.removeAll()
- // The shared marks canvas draws and picks generalized municipal segments.
- for(const r of visible.filter(r=>isLine(r)&&!isMunicipal(r)))for(const geometry of parts(r)){
-  const gas=r[1]==='Gas corridor',mapped=r[2]==='Mapped'
-  const color=C.Color.fromCssColorString(colors[r[2]]).withAlpha(mapped?.52:.94)
-  const item=viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(geometry.flat()),
-    width:gas?2:mapped?1.4:4,material:gas?new C.PolylineDashMaterialProperty({color}):color,clampToGround:true}})
-  item.record=r
+ const wanted=new Set(visible.filter(r=>isLine(r)&&!isMunicipal(r)))
+ for(const [r,items] of lineEntities)if(!wanted.has(r)){
+  for(const item of items)viewer.entities.remove(item)
+  lineEntities.delete(r)
  }
+ // The shared marks canvas draws and picks generalized municipal segments.
+ for(const r of wanted){
+  if(lineEntities.has(r))continue
+  const items=[]
+  for(const geometry of parts(r)){
+  const gas=r[1]==='Gas corridor',mapped=r[2]==='Mapped'
+  const color=C.Color.fromCssColorString(gas?colors[r[2]]:ink.power).withAlpha(mapped?.85:.94)
+  const dashed=gas||connections.layer(r).purpose==='Schematic corridor'
+  const item=viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(geometry.flat()),
+    width:gas?2:r[11]==='kV'&&r[10]>=345?3:mapped?1.8:4,material:dashed?new C.PolylineDashMaterialProperty({color}):color,clampToGround:true}})
+  item.record=r
+  items.push(item)
+  }
+  lineEntities.set(r,items)
+ }
+}
+function zoomTerrain(k,pointer){
+ const C=Cesium,camera=viewer.camera
+ camera.cancelFlight()
+ const p=activePoint()
+ const [x,y]=p?projectGlobe(p):[]
+ const pixel=pointer||(x>=0&&x<W&&y>=0&&y<H?[x,y]:[W/2,H/2])
+ const ray=camera.getPickRay(new C.Cartesian2(...pixel))
+ const hit=ray&&viewer.scene.globe.pick(ray,viewer.scene)
+ if(!hit){if(k<1)globeHome();return}
+ const range=C.Cartesian3.distance(camera.positionWC,hit)
+ const limit=viewer.scene.screenSpaceCameraController.minimumZoomDistance
+ const distance=Math.min(range-limit,range*(1-1/k))
+ if(k>1&&distance<=0)return
+ const along=d=>C.Cartesian3.add(camera.positionWC,C.Cartesian3.multiplyByScalar(ray.direction,d,new C.Cartesian3()),new C.Cartesian3())
+ function clearance(d){
+  const pos=C.Cartographic.fromCartesian(along(d))
+  return pos.height-viewer.scene.globe.getHeight(pos)
+ }
+ let step=distance
+ if(k>1&&!(clearance(step)>=limit)){
+  // Shorten the move on its original ray. Lifting the destination vertically
+  // at the stop would pan past the selection on repeated oblique zooms.
+  if(!(clearance(0)>limit+.25))return
+  let end=distance
+  step=0
+  for(let i=0;i<12;i++){
+   const mid=(step+end)/2
+   if(clearance(mid)>=limit)step=mid
+   else end=mid
+  }
+  if(!step)return
+ }
+ camera.setView({destination:along(step),orientation:{direction:camera.directionWC.clone(),up:camera.upWC.clone()}})
 }
 function globeHome(){
  viewer.camera.setView({destination:Cesium.Rectangle.fromDegrees(w-.5,s-.9,e+.5,n+.9)})
@@ -39,7 +86,7 @@ function globeHome(){
 function globeFocus(x,y,k){
  const dx=W/(2*k*aspect),dy=H/(2*k)
  const offset=W>700?dx*.27:0
- viewer.camera.flyTo({destination:Cesium.Rectangle.fromDegrees(x-dx+offset,y-dy,x+dx+offset,y+dy),duration:.55})
+ viewer.camera.flyTo({destination:Cesium.Rectangle.fromDegrees(x-dx+offset,y-dy,x+dx+offset,y+dy),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.55})
 }
 function projectGlobe([x,y]){
  const C=Cesium
@@ -102,20 +149,19 @@ window.startGlobe=async function(){
   requestRenderMode:true,skyBox:false,skyAtmosphere:false})
  const instance=viewer
  viewer.scene.renderError.addEventListener(()=>setTimeout(()=>{if(viewer===instance)fallback('Renderer error')},0))
+ lineEntities.clear()
  viewer.scene.globe.baseColor=C.Color.fromCssColorString('#19394c')
  surroundings=viewer.imageryLayers.addImageryProvider(context)
  sat=viewer.imageryLayers.addImageryProvider(imagery)
  const handler=viewer.screenSpaceEventHandler,ev=C.ScreenSpaceEventType
  const controls=viewer.scene.screenSpaceCameraController
- controls.minimumZoomDistance=window.quincy?500:1800;controls.maximumZoomDistance=3000000
+ controls.minimumZoomDistance=window.quincy?240:1800;controls.maximumZoomDistance=3000000
+ controls.enableCollisionDetection=true
  controls.inertiaSpin=.55;controls.inertiaZoom=.55
  handler.setInputAction(({position:p})=>pick(p.x,p.y),ev.LEFT_CLICK)
  handler.setInputAction(({endPosition:p})=>hover(p.x,p.y),ev.MOUSE_MOVE)
- handler.setInputAction(({position:p})=>{
-  const pt=pickGlobe(p.x,p.y)
-  if(pt){closeCard();globeFocus(...pt,H*260000/viewer.camera.positionCartographic.height)}
- },ev.LEFT_DOUBLE_CLICK)
- viewer.canvas.onpointerleave=()=>$('tip').hidden=true
+ handler.setInputAction(({position:p})=>zoomTerrain(2,[p.x,p.y]),ev.LEFT_DOUBLE_CLICK)
+ viewer.canvas.onpointerleave=()=>{$('tip').hidden=true;inspection.hoverLot(null)}
  viewer.scene.postRender.addEventListener(drawMarks)
  refreshDrape();refreshLines()
  window.quincy?.attach(local=>{instance.scene.globe.terrainProvider=local?terrain(local):provider})

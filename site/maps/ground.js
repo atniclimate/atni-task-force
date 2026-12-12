@@ -92,7 +92,7 @@ window.ground=(()=>{
    return
   }
   near=resolution()<=step
-  const note=near?'□ 200 m grid · G inspects center':'Grid · zoom to 5 m/px or closer'
+  const note=near?'200 m grid · G inspects center':'Grid · zoom to 5 m/px or closer'
   if(legend.textContent!==note)legend.textContent=note
   if(!near)return
   const origin=center()
@@ -313,6 +313,7 @@ window.ground=(()=>{
  })
  $('inspectCell').onclick=inspect
  document.addEventListener('keydown',ev=>{
+  if(ev.composedPath()[0].closest('dialog'))return
   if(ev.ctrlKey||ev.metaKey||ev.altKey||ev.repeat||ev.composedPath()[0].closest('input,select,textarea,[contenteditable]'))return
   if(ev.key.toLowerCase()==='g'){ev.preventDefault();inspect()}
  })

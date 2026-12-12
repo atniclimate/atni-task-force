@@ -20,16 +20,28 @@
       if (network.tier !== 'T0' || network.state !== 'wa') throw Error('Incorrect communications set')
       window.networkWA = network
     }
-    try {
-      const sources = await fetch('evidence-sources.json',{mode:'same-origin'})
-      if (sources.ok) window.evidenceSources = await sources.json()
-    } catch {
-      window.evidenceSources = null
+    async function citations(name) {
+      try {
+        const response = await fetch(name + '-sources.json', { mode: 'same-origin' })
+        const data = response.ok && await response.json()
+        if (data?.tier === 'T0') return data
+      } catch {
+        // Optional citations have a local field guide fallback.
+      }
+      return null
     }
+    const [evidence, siting] = await Promise.all([
+      citations('evidence'), codes.includes('wa') && citations('siting')
+    ])
+    window.evidenceSources = evidence
+    window.sitingSources = siting
     const scripts = ['region.js','atlas.js','detail.js']
     if (codes.includes('or')) scripts.push('evidence-lots.js')
     if (window.evidenceSources?.tier==='T0') scripts.push('evidence.js')
-    scripts.push('structures.js','inspect.js','ground.js','map.js')
+    scripts.push('structures.js','pick-index.js','connections.js')
+    if (codes.includes('wa')) scripts.push('look.js')
+    if (codes.includes('wa')) scripts.push('places.js')
+    scripts.push('inspect.js','ground.js','map.js')
     for (const name of scripts) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script')
