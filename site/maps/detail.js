@@ -2,7 +2,7 @@
 // Local, dated context with on-demand detail. Retain the two original
 // comparison scales so a reader can isolate what each derivative contributes.
 window.quincy=(()=>{
- const terrainBounds=[-125,41,-111,50],westStrip=[-119.904,47.232,-119.855,47.242]
+ const terrainBounds=[-125,41,-111,50]
  const inBox=([x,y],[l,b,r,t])=>x>=l&&x<=r&&y>=b&&y<=t
  const hasPilot=state==='wa'||state==='nw'
  const box=[-119.85695945086519,47.22758878888443,-119.84328276228614,47.236904504982185]
@@ -23,6 +23,7 @@ window.quincy=(()=>{
   prefix:name.toLowerCase(),name,date,bounds:[x-.011,y-.0075,x+.011,y+.0075]
  }))
  function credit(level,choice){
+  if(level.s2)return 'Sentinel-2 · '+level.s2+' 2024 · '+(level.reduced?'~40 m overview':level.aerial)+' · gaps show base'
   if(level.date)return level.name+' · USDA NAIP · '+level.date+' · ~0.86 m'
   const source=choice==='aerial'?'USDA NAIP · 25 Jun 2023':'USGS 3DEP · 2021–22'
   return source+' · '+level[choice]
@@ -100,9 +101,10 @@ window.quincy=(()=>{
  $('image').parentElement.firstChild.textContent='Background imagery'
  // Bound the decoded chip cache. Other keys come from a fixed file inventory.
  function trim(cache,key){
-  if(!key.startsWith('q-'))return
-  const keys=[...cache.keys()].filter(k=>k.startsWith('q-'))
-  while(keys.length>9)cache.delete(keys.shift())
+  const group=['q-','s2/n-','s2/p-'].find(p=>key.startsWith(p))
+  if(!group)return
+  const keys=[...cache.keys()].filter(k=>k.startsWith(group))
+  while(keys.length>(group==='s2/p-'?24:9))cache.delete(keys.shift())
  }
  function load(name,folder='quincy/'){
   if(!resources.has(name)){
@@ -116,19 +118,17 @@ window.quincy=(()=>{
   }
   return resources.get(name)
  }
- async function readGround(level,name=level.prefix+'ground.png',width=1040,height=1040){
+ // Only the manual comparison uses the original paired height images.
+ async function readGround(level){
   if(level.ground)return level.ground
-  const img=await load(name,width===1040?'quincy/':'terrain/')
+  const name=level.prefix+'ground.png',width=1040,height=1040
+  const img=await load(name)
   if(img.width!==width||img.height!==height)throw Error('Incorrect ground grid')
   const c=document.createElement('canvas')
   c.width=width;c.height=height
   const g=c.getContext('2d')
   g.drawImage(img,0,0)
-  const data=g.getImageData(0,0,width,height).data
-  if(level===regional){
-   level.ground=new Int16Array(width*height)
-   for(let i=0;i<level.ground.length;i++)level.ground[i]=256*data[i*4]+data[i*4+1]-500
-  }else level.ground=data
+  level.ground=g.getImageData(0,0,width,height).data
   resources.delete(name)
   c.width=0
   return level.ground
@@ -142,19 +142,9 @@ window.quincy=(()=>{
   const at=p=>parent+((data[p]*256+data[p+1])/100-parent)*data[p+2]/255
   return (1-b)*((1-a)*at(k)+a*at(k+4))+b*((1-a)*at(k+row)+a*at(k+row+4))
  }
- const strip={}
  function sample(local,x,y,parent){
-  if(local[2]){
-   const u=(x+125)*240-.4,v=(50-y)*240-.4
-   const blend=Math.min(1,u/12,v/12,(3359-u)/12,(2159-v)/12)
-   if(blend>0){
-    const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*3360+i,d=local[2]
-    const value=(1-b)*((1-a)*d[k]+a*d[k+1])+b*((1-a)*d[k+3360]+a*d[k+3361])
-    parent+=blend*(value-parent)
-   }
-  }
   const coarse=sampleGrid(local[0],city,x,y,parent)
-  return sampleGrid(local[1],box,x,y,sampleGrid(local[3],westStrip,x,y,coarse,3720,1120))
+  return sampleGrid(local[1],box,x,y,coarse)
  }
  function attach(setTerrain){
   generation={setTerrain,active:[]}
@@ -168,7 +158,7 @@ window.quincy=(()=>{
   update()
  }
  function terrain(grids){
-  if(generation&&[0,1,2,3].some(i=>generation.active[i]!==grids[i])){
+  if(generation&&[0,1].some(i=>generation.active[i]!==grids[i])){
    generation.setTerrain(grids.some(Boolean)?grids:null)
    generation.active=grids
   }
@@ -180,14 +170,48 @@ window.quincy=(()=>{
   if(!providers.has(name)){
    providers.set(name,Cesium.SingleTileImageryProvider.fromUrl(folder+name,{
     rectangle:Cesium.Rectangle.fromDegrees(...level.bounds),credit:new Cesium.Credit(
-     level===regional?'NASA GIBS · MODIS Terra · 2 Jul 2023':credit(level,choice),true)
+     level.s2?sentinelIndex.claim.credit:level===regional?'NASA GIBS · MODIS Terra · 2 Jul 2023':credit(level,choice),true)
    }).catch(e=>{providers.delete(name);throw e}))
    trim(providers,name)
   }
   return providers.get(name)
  }
  let nearby=[]
+ let satellite=[],catalogRequested=false
  const all=[regional,...levels,...chips,...towns]
+ // Select geographically aligned chips, keeping aerial and evidence above them.
+ // The regional overview fetches neither the catalog nor close-up images.
+ function satelliteView(xy,visible){
+  if(!visible||!$('image').checked)return []
+  const bounds=viewer?footprint?.bounds:[...unproject(0,H),...unproject(W,0)]
+  if(!bounds)return []
+  const size=viewer?16640*footprint.pixels:.15*scale
+  if(size<208)return []
+  if(!window.sentinelIndex){
+   if(!catalogRequested){
+    catalogRequested=true
+    loadScript('terrain/s2/index.js').then(requestMap).catch(()=>{info.textContent='Satellite index unavailable.'})
+   }
+   return []
+  }
+  const [l,b,r,t]=bounds,candidates=[]
+  const native=size>580
+  for(let i=Math.max(0,Math.floor((b-41)/.15));i<=Math.min(55,Math.floor((t-41)/.15));i++){
+   for(let j=Math.max(0,Math.floor((l+125.2)/.2));j<=Math.min(73,Math.floor((r+125.2)/.2));j++){
+    const id=i+'-'+j, dates=sentinelIndex.tiles[id]
+    if(!dates)continue
+    const box=[(j-626)/5,(820+i*3)/20,(j-625)/5,(823+i*3)/20]
+    const view=onScreen(xy,box)
+    if(!view)continue
+    const prefix='s2/'+(native?'n-':'p-')+id
+    const level=satellite.find(s=>s.prefix===prefix)||{prefix,bounds:box,aerial:native?'10 m':'~40 m overview',
+     s2:dates.map(d=>Number(d.slice(2))+(d.startsWith('07')?' Jul':' Aug')).join(' / ')}
+    candidates.push({level,distance:view.distance})
+   }
+  }
+  return candidates.sort((a,b)=>a.distance-b.distance).slice(0,native?9:24).map(c=>c.level)
+   .sort((a,b)=>a.prefix.localeCompare(b.prefix))
+ }
  function clearImages(keep=[]){
   for(const level of all){
    if(keep.includes(level))continue
@@ -197,6 +221,7 @@ window.quincy=(()=>{
  }
  function install(level,image){
   if(!image||level.image===image)return
+  if(viewer&&level.layer&&viewer.imageryLayers.contains(level.layer))viewer.imageryLayers.remove(level.layer)
   level.image=image
   if(viewer){
    const next=all.slice(all.indexOf(level)+1).find(l=>l.layer)
@@ -204,31 +229,36 @@ window.quincy=(()=>{
   }
  }
  async function auto(id,globe){
+  if(globe)terrain(['posts'])
   const selected=local?[levels[0],...tiles]:nearby
-  const targets=$('image').checked?[...(mid?[regional]:[]),...selected]:[]
+  const targets=$('image').checked?[...(mid?[regional]:[]),...satellite,...selected]:[]
   clearImages(targets)
   if(!targets.length&&!mid&&!local){
-   // Keep already sampled ground across automatic pans and Home. The grids
-   // have geographic masks. Dropping them forces a globe-wide mesh rebuild.
+   // Retain the geographic provider across pans and Home.
    info.textContent='Automatic · Zoom in to see available local imagery.'
    return
   }
   info.textContent='Loading best available detail…'
   const pending=Promise.allSettled(targets.map(async level=>{
-   const image=await texture(level,'aerial',globe)
-   if(sequence===id&&viewer===globe){install(level,image);requestMap()}
+   let image,reduced=false
+   try{image=await texture(level,'aerial',globe)}
+   catch(error){
+    if(sequence!==id||viewer!==globe)return
+    if(!level.prefix.startsWith('s2/n-'))throw error
+    image=await texture({...level,prefix:level.prefix.replace('s2/n-','s2/p-')},'aerial',globe)
+    reduced=true
+   }
+   if(sequence===id&&viewer===globe){
+    if(level.s2)level.reduced=reduced
+    install(level,image);requestMap()
+   }
   }))
-  const grids=await Promise.allSettled(globe?[
-   local?readGround(levels[0]):null,local?readGround(levels[1]):null,
-   mid||local&&regional.ground?readGround(regional,'surface.png',3360,2160):null,
-   local?readGround(strip,'west.png',3720,1120):null
-  ]:[])
   const photos=await pending
   if(sequence!==id||viewer!==globe)return
-  terrain(grids.map((result,i)=>result.value??generation?.active[i]))
-  const missing=[...grids,...photos].some(result=>result.status==='rejected')
+  const missing=photos.some(result=>result.status==='rejected')
   info.textContent=(missing?'Some detail unavailable. ':'')+(!$('image').checked?'Imagery off. ':
    nearby.length?credit(nearby[0],'aerial'):local?'Quincy · USDA photo, June 2023. Ground surveyed 2021–22.':
+     satellite.some(s=>s.image)?sentinelIndex.claim.credit+'. Gaps show the regional base.':
      'Regional · MODIS Terra, 2 Jul 2023. Cloud possible.')
   requestMap()
  }
@@ -332,20 +362,23 @@ window.quincy=(()=>{
   const chip=automatic&&contains(levels[0])&&tiles.find(t=>t.image&&inBox(pt,t.bounds))
   const detail=chip||towns.find(t=>t.image&&pt&&inBox(pt,t.bounds))||levels.findLast(level=>level.image&&contains(level))
   const ground=levels.findLast((level,i)=>generation?.active[i]&&contains(level))
-  const surface=pt&&generation?.active[2]&&inBox(pt,terrainBounds)
-  const west=pt&&generation?.active[3]&&inBox(pt,westStrip)
+  const s2=automatic&&satellite.find(s=>s.image&&pt&&inBox(pt,s.bounds))
   const middle=pt&&regional.image&&inBox(pt,terrainBounds)
   const base=middle?'NASA Terra · 2 Jul 2023 · 250 m':$('image').checked&&marble.naturalWidth?'NASA Blue Marble · coarse':'Imagery off'
-  let caption=detail?credit(detail,automatic?'aerial':mode.value):base
+  let caption=detail?credit(detail,automatic?'aerial':mode.value):s2?credit(s2):base
   if(viewer&&pt){
    const height=viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(...pt))
-   caption+=' · '+(ground||west?'3DEP 2021–22 · '+(west?'1 m':ground.relief):surface?'Copernicus DSM · 2011–15 · ~400 m':'Regional terrain')
-   if(Number.isFinite(height)&&(ground||west||surface))caption+=' · ~'+Math.round(height)+' m ellipsoid'
+   caption+=' · '+(automatic?window.postSource?.(pt)||'Regional terrain':ground?'3DEP 2021–22 · '+ground.relief:'Regional terrain')
+   if(Number.isFinite(height)&&(ground||automatic))caption+=' · ~'+Math.round(height)+' m ellipsoid'
   }
   const units=detail?.[automatic?'aerial':mode.value]
-  const spacing=detail?.date?.length ? .86 : units ? parseFloat(units)*(units.endsWith('cm') ? .01 : 1) : middle?250:0
+  const satSpacing=s2&&!s2.reduced&&s2.prefix.startsWith('s2/n-')?10:40
+  const spacing=detail?.date?.length ? .86 : units ? parseFloat(units)*(units.endsWith('cm') ? .01 : 1) : s2?satSpacing:middle?250:0
   const pixel=viewer?1/footprint?.pixels:111200/scale
-  const text=caption+(pixel<spacing*.99?' · magnified':'')+(coverImage&&contains(levels[0])?' · NLCD '+$('coverYear').value:'')
+  const text=caption+(pixel<spacing*.99?' · magnified':'')+(coverImage&&contains(levels[0])?' · NLCD '+$('coverYear').value:'')+
+   (!viewer&&satellite.some(s=>s.image)?' · '+sentinelIndex.claim.credit:'')
+  if(s2&&!detail)badge.dataset.claim=sentinelIndex.claim.id
+  else delete badge.dataset.claim
   if(badge.textContent!==text)badge.textContent=text
  }
  let pointer=null
@@ -401,8 +434,13 @@ window.quincy=(()=>{
    .filter(({view})=>view&&view.size>Math.max(300,.45*W,.45*H)).sort((a,b)=>a.view.distance-b.view.distance)
    .slice(0,9).map(({level})=>level).sort((a,b)=>a.prefix.localeCompare(b.prefix)):[]
   const next=near?towns.filter(t=>onScreen(xy,t.bounds)?.size>85):[]
-  const key=[wantRegional,wantCity,...visibleTiles.map(t=>t.prefix),...next.map(t=>t.prefix)].join(',')
+  // The buffered imagery crosses the western and eastern DEM boundaries.
+  const sat=satelliteView(xy,near&&!interior)
+  const key=[wantRegional,wantCity,...visibleTiles.map(t=>t.prefix),...next.map(t=>t.prefix),...sat.map(t=>t.prefix)].join(',')
   if(key===signature)return near
+  clearImages(all.filter(level=>!level.s2||sat.includes(level)))
+  all.splice(1,satellite.length,...sat)
+  satellite=sat
   signature=key
   mid=wantRegional;local=wantCity;tiles=visibleTiles;nearby=next
   // Invalidate before the debounce to prevent a late request from a former

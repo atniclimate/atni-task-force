@@ -468,7 +468,10 @@ root.addEventListener('keydown',ev=>{
 const flatHelp=$('help').textContent
 function fallback(reason){
  window.structures?.detach()
- if(viewer&&!viewer.isDestroyed())viewer.destroy()
+ if(viewer&&!viewer.isDestroyed()){
+  viewer.scene.destroyForAtlas?.()
+  viewer.destroy()
+ }
  viewer=null;$('earth').hidden=true;canvas.hidden=false;$('scale').hidden=false
  window.quincy?.detach()
  $('msg').textContent='Flat terrain · '+reason

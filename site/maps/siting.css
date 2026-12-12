@@ -64,15 +64,16 @@
  .dates b {display:inline;font-size:12px}
  #map #card .lotActions button {padding:4px 6px;min-height:36px}
  #map:has(article:not([hidden])) #scale:not([hidden]) {display:flex;bottom:3px;right:7px}
- #map:has(#earth:not([hidden])) #scale:not([hidden]) {bottom:36px}
+ #map:has(#earth:not([hidden])) #scale:not([hidden]) {bottom:76px}
  #map:has(article:not([hidden])) #keyToggle {display:block;bottom:1px;padding:3px 9px;min-height:26px}
  #map:has(article:not([hidden])) #keyToggle[aria-expanded=true]~#legend {display:block;z-index:3;bottom:31px}
  #map #tip {font-size:11px;max-width:150px}
  #map #card:has(.choices[open]).lotCard {max-height:46%}
  #returnTrip {top:90px;left:6px}
- #map #earth:not([hidden])~#keyToggle {bottom:32px}
- #map:has(#earth:not([hidden])) #card {bottom:64px;max-height:40%}
- #map:has(#earth:not([hidden])) .cesium-widget-credits {max-height:55px;overflow:auto}
+ #map #earth:not([hidden])~#keyToggle {bottom:72px}
+ #map:has(#earth:not([hidden])) #keyToggle[aria-expanded=true]~#legend {bottom:104px}
+ #map:has(#earth:not([hidden])) #card {bottom:104px;max-height:calc(40% - 32px)}
+ #map:has(#earth:not([hidden])) .cesium-widget-credits {max-height:55px;overflow:auto;background:#091925da}
 }
 @media(max-width:365px){
  .dates b {display:block}
@@ -81,3 +82,7 @@
 @media(prefers-reduced-motion:reduce){
  #map *,aside * {scroll-behavior:auto;transition:none;animation:none}
 }
+#map .zoom #shadeOnly{font-size:11px;line-height:24px;padding:3px 0;width:40px;border-top:1px solid #607984}
+#map .top #shadeOnly{border:1px solid #607984}
+#map #shadeOnly[hidden]{display:none}
+#map #shadeOnly[aria-pressed=true]{background:#17595b;color:#fff}
