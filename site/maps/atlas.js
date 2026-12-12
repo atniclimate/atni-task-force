@@ -1,13 +1,38 @@
 'use strict'
-const {atlas, campusRows, campusYears, gridRows, parcels, areas, countySource, nlrSource}=window.mapRecords
+const {countySource,nlrSource}=Object.values(window.atlasSets)[0]
 const host=document.getElementById('atlas-view')
 const root=host.attachShadow({mode:'open'})
 const measureHeader=()=>host.style.setProperty('--header-size', document.querySelector('.site-header').offsetHeight+'px')
 measureHeader()
 new ResizeObserver(measureHeader).observe(document.querySelector('.site-header'))
-const {state, rings, counties}=atlas
-const rows=[...atlas.rows,...campusRows,...gridRows].sort((a,b)=>Number(b[1]==='Campus')-Number(a[1]==='Campus'))
-const states={wa:'Washington',or:'Oregon',id:'Idaho'}
+const atlas=assembleRegion(window.atlasSets,communicationRows)
+const {state,rings,counties,rows,areas,parcels,campusYears}=atlas
+// Market pairs carry no coordinates. City features are individual source segments.
+const network=window.networkWA
+const markets=new Map(network?.markets)
+function communicationRows(data){
+ if(!data)return []
+ const markets=new Map(data.markets)
+ const links=data.links.map(([a,b,date,url])=>{
+  const record=[markets.get(a)+' to '+markets.get(b),'Market link','Operating',null,'City pair only',date,url,
+   'The operator announced activation. The exact date of service, cable route, bandwidth and customers are unknown. No campus connection is implied.']
+  record.network={network_kind:'market_pair',operator:'Intermountain Infrastructure Group (IIG)',endpoint_ids:[a,b],
+   route_precision:record[4],geometry_source:null,rights:'Operator announcement, facts only',stage:'Activation announced',
+   event_date:date,in_service_date:null,claim_ids:['iig-'+a+'-'+b]}
+  return record
+ })
+ const city=data.municipal
+ const segments=city.segments.map(([id,status,installed,paths])=>{
+  const record=['Seattle DOT · segment '+id,'Municipal fiber',status,paths,'Generalized corridor',city.edition.slice(0,10),city.source,
+   'Selected municipal segment. The city does not guarantee accuracy or placement. Segments can overlap. A construction record alone cannot establish active service, a junction or a customer.']
+  record.network={network_kind:'fiber_segment',operator:null,endpoint_ids:[],route_precision:record[4],
+   geometry_source:city.credit,rights:city.terms,stage:status,event_date:null,in_service_date:null,
+   installation:installed?.trim()||null,claim_ids:['sdot-'+record[5]+'-'+id]}
+  return record
+ })
+ return [...links,...segments]
+}
+const states={nw:'WA + OR + ID',wa:'Washington',or:'Oregon',id:'Idaho'}
 const colors={Operating:'#4de3bb',Construction:'#ffc45d',Approved:'#85bcff',Proposed:'#ff8f71',Lead:'#c5acee',Mapped:'#cad7de'}
 const kinds=['Campus','Phase','Substation','Transmission','Gas corridor','Gas generation','Other generation','Storage']
 const types=['Data centers','Expansion phases','Substations','Transmission','Gas corridors','Gas generation','Other generation','Storage']
@@ -17,18 +42,42 @@ const shapes=['M6 0 12 6 6 12 0 6Z','M6 0 12 6 6 12 0 6ZM6 2 10 6 6 10 2 6Z',
  'M6 1A5 5 0 1 0 6 11A5 5 0 1 0 6 1','M6 0 12 4 10 11 2 11 0 4Z','M6 0 12 11 0 11Z'].map(symbol)
 const outgoing=symbol('M2 9 8 3H4V1H11V8H9V4L3 10Z')
 const landColors={Tribal:'#ff39bd',State:'#66baff',Commercial:'#ffc252',Solar:'#b9e368'}
-const landLabels={Tribal:'Tribal lands',State:'State-managed lands',Commercial:'Commercial parcels',Solar:'Solar arrays'}
+const landLabels={Tribal:'Tribal lands',State:'State-managed lands',Commercial:'Commercial land · merged',Solar:'Solar arrays'}
 
 const land=[...parcels,...areas.filter(a=>a.kind==='Solar'),...areas.filter(a=>a.kind==='Tribal')]
-const commercial=land.findIndex(a=>a.kind==='Commercial')
+const samples=land.filter(a=>a.kind==='Commercial')
 const notes={wa:'Grant County commercial sample. BPA lines and stations cover selected facilities.',or:'Umatilla County commercial sample. Hillsboro records describe regional growth.',id:'Ada County commercial sample. BPA coverage is limited in Idaho.'}
 const $=id=>root.getElementById(id)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag=(s)=>`<span class="tag"><i style="background:${colors[s]}"></i>${s}</span>`
 const link=(url,title)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(title)} ${outgoing}</a>`
 const options=a=>a.map(x=>'<option>'+esc(x)+'</option>').join('')
-const isLine=r=>Array.isArray(r[3][0])
-const parts=r=>r[1]==='Gas corridor'?r[3]:[r[3]]
+const sampleButtons=samples.map(a=>'<button class="text" data-area="'+land.indexOf(a)+'">'+esc(a.name.split(' · ')[0])+' sample</button>').join('')
+if(network){
+ kinds.push('Study group','Study request')
+ types.push('Study groups','Study requests')
+ shapes.push('○','◇')
+}
+const presets={
+ 'Whole system':kinds,
+ 'Data centers':['Campus','Phase'],
+ Generation:['Gas generation','Other generation','Storage'],
+ Transmission:['Transmission','Substation'],
+ Communications:['Market link','Municipal fiber']
+}
+if(network){
+ kinds.push(...presets.Communications)
+ types.push('Fiber market pairs','Municipal fiber segments')
+ shapes.push('<i class="market-symbol"></i>','<i class="fiber-symbol"></i>')
+ Object.assign(colors,{Constructed:'#62d7fa',Planned:'#ffa8e1'})
+}
+const geometryType=r=>r.network?.network_kind==='market_pair'?'schematic':!r[3]?'unknown':
+ !Array.isArray(r[3][0])?'point':Array.isArray(r[3][0][0])?'multiline':'line'
+const isLine=r=>['line','multiline'].includes(geometryType(r))
+const parts=r=>geometryType(r)==='multiline'?r[3]:geometryType(r)==='line'?[r[3]]:[]
+const isMunicipal=r=>r.network?.network_kind==='fiber_segment'
+const marketLink=r=>geometryType(r)==='schematic'&&r[1]==='Market link'&&r[3]===null
+ &&r.network.endpoint_ids?.length===2&&r.network.endpoint_ids.every(id=>markets.has(id))
 const disk=location.protocol==='file:'
 const nameOf=r=>r[17]||r[1]
 const panelButton=(id,label)=>`<button data-tab="${id}">${label}</button>`
@@ -39,28 +88,39 @@ root.innerHTML=`
 <link rel="stylesheet" href="atlas.css">
 <header>
  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 14 20 5 38 14 20 23Z" fill="#79edd2"/><path d="M2 21 20 30 38 21M2 28 20 37 38 28" stroke="currentColor" stroke-width="3" fill="none"/></svg>Northwest <b>Energy Atlas</b></div>
- <nav aria-label="Choose a state">${Object.keys(states).map(k=>`<a class="${k===state?'active':''}" href="${k==='wa'?'./':k+'.html'}"><span>${states[k]}</span><b>${k.toUpperCase()}</b></a>`).join('')}</nav>
+ <nav aria-label="Choose map">${Object.keys(states).map(k=>`<a data-state="${k}" aria-label="${states[k]}" class="${k===state?'active':''}" href="${k==='wa'?'./':k==='nw'?'./?region=nw':k+'.html'}"><span>${states[k]}</span><b>${k==='nw'?'All 3':k.toUpperCase()}</b></a>`).join('')}</nav>
  <a class="guide" href="credits.html" target="_blank" rel="noopener">Field guide ${outgoing}</a>
 </header>
 <div class="workspace">
 <aside>
  <div class="summary"><h1>${states[state]}</h1><div id="count" aria-live="polite"></div></div>
- <div id="tabs">${panelButton('sites','Records')}${panelButton('layers','Layers')}${panelButton('areas','Land areas')}</div>
+ <div class="explore">
+  <button id="detailTrip">${network?'Quincy · 60 cm':state==='or'?'Umatilla photo':'Kuna photo'}</button>
+  <button id="ground">Ground level</button>
+  <label><input type="checkbox" id="grid">Land-use grid</label>
+ </div>
+ <div id="tabs">${panelButton('sites','Records')}${panelButton('layers','Layers')}${panelButton('areas','What is here?')}</div>
  <div id="sites" class="pane">
   <div class="filters">
+   <label class="focus-control">Focus<select id="focus">${options(Object.keys(presets))}<option disabled>Custom</option></select></label>
+   <label id="fiber-date" class="focus-control" hidden>Fiber evidence by<input type="date" id="as-of" max="${network?.reviewed||''}"></label>
    <input type="search" id="search" aria-label="Find records" placeholder="Search a place, operator or plant">
    <div class="pair"><select id="status" aria-label="Status"><option value="">All stages</option>${options(Object.keys(colors))}</select>
    <select id="type" aria-label="Type"><option value="">All types</option>${options(kinds)}</select></div>
-   <div class="bar"><span id="nrecords"></span><button class="text" id="reset">Reset filters</button></div>
+   <div class="bar"><span id="nrecords" aria-live="polite"></span><button class="text" id="reset">Reset filters</button></div>
   </div>
   <div id="list" class="scroll"></div>
  </div>
  <div id="layers" class="pane scroll" hidden>
+  <div id="groundInfo"></div>
+  <div id="towns"></div>
+  <small>${network?'Quincy ground and fiber samples cover Washington only.':'Quincy imagery, annual cover and fiber records unavailable here.'} Elsewhere the regional image can appear blurred at street scale.</small>
+  ${samples.some(a=>a.state==='or')?'<label class="item">Umatilla lots · near view<input id="lots" type="checkbox" checked></label>':''}
   <h3>Land & imagery</h3>
   <label class="item">Satellite imagery<input type="checkbox" id="image" checked></label>
   <label class="item">Counties<input type="checkbox" id="county" checked></label>
   ${Object.keys(landLabels).map(areaToggle).join('')}
-  <button class="text" data-area="${commercial}">View ${esc(land[commercial].name.split(' · ')[0])} commercial sample</button>
+  <div class="samples">${sampleButtons}</div>
   <label class="bar">Area opacity <input type="range" id="opacity" min="10" max="80" value="36"></label>
   <h3>Infrastructure</h3>
   <div class="bar"><button class="text" id="all">Show all</button><button class="text" id="only">Data centers only</button></div>
@@ -68,9 +128,15 @@ root.innerHTML=`
   <p>Mapped means a GIS record with no confirmed operating stage. Leads are unverified. Select a record to see the basis for its stage.</p>
  </div>
  <div id="areas" hidden class="pane">
-  <div class="filters"><input type="search" id="areaSearch" placeholder="Search names, counties or GEOIDs" aria-label="Search land areas">
-  <p>${notes[state]} Select an area to show its layer and zoom.</p>
-  <button class="text" data-area="${commercial}">Zoom to commercial parcels</button></div>
+  <div class="filters"><input type="search" id="areaSearch" placeholder="Place, lot, project, FIPS or GEOID" aria-label="Search land and evidence">
+  <p>${notes[state]||'County samples only. Quincy imagery and communications are limited to WA.'} Merged areas cannot identify lots.</p>
+  <div class="bar"><button class="text" id="inspectCenter">Inspect map center</button>
+  <select id="browse" aria-label="Search within">
+   <option value="">All layers</option><option value="context">Projects and links</option>
+   ${network?'<option value="models">3D features</option>':''}
+   ${samples.some(a=>a.state==='or')?'<option value="lots">Lot outlines</option>':''}
+   <option value="areas">Land areas</option>
+  </select></div></div>
   <div id="areaList" class="scroll"></div>
  </div>
  <div class="note">Selected public records, including leads. Campus counts exclude phases. <a href="credits.html" target="_blank" rel="noopener">Coverage ${outgoing}</a></div>
@@ -80,7 +146,8 @@ root.innerHTML=`
  <div class="tray top"><button id="mode">3D relief</button><button id="tribal" aria-pressed="true">${swatch('Tribal')} Tribal lands</button><button id="layersBtn">Layers</button></div>
  <div class="tray zoom"><button id="home" title="State view (Home)" aria-label="State view">${symbol('M0 5 6 0 12 5H11V12H1V5ZM3 5V10H9V5L6 2Z')}</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
  <div id="tip" hidden></div>
- <div id="legend"><div id="stages">${Object.keys(colors).map(tag).join('')}</div><div id="overlayKey"></div></div>
+ <button id="keyToggle" aria-expanded="false" aria-controls="legend">Legend</button>
+ <div id="legend"><div id="stages"></div><div id="fiber-key"></div><div id="overlayKey"></div></div>
  <div id="scale"></div><div id="msg"></div>
  <article id="card" hidden aria-live="polite"></article>
 </section></div>
@@ -88,9 +155,14 @@ root.innerHTML=`
 const checks=[...root.querySelectorAll('[data-kind]')]
 const overlays=[...root.querySelectorAll('[data-overlay]')]
 const enabled=k=>overlays.find(el=>el.dataset.overlay===k).checked
+$('keyToggle').onclick=()=>{
+ $('keyToggle').setAttribute('aria-expanded',$('keyToggle').getAttribute('aria-expanded')!=='true')
+ requestMap()
+}
 const check=k=>checks[kinds.indexOf(k)]
 let visible=[], selected=null, focusArea=null, viewer=null, sat, globeLayer
 function tab(id){
+ if(id==='areas')areaList()
  for(const el of root.querySelectorAll('.pane')) el.hidden=el.id!==id
  for(const b of root.querySelectorAll('[data-tab]')) b.setAttribute('aria-pressed',b.dataset.tab===id)
 }
@@ -98,7 +170,35 @@ for(const b of root.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.
 $('layersBtn').onclick=()=>{tab('layers');if(innerWidth<=800)$('layers').scrollIntoView({block:'nearest'})}
 function button(r){
  const i=kinds.indexOf(r[1])
- return `<button class="result" data-id="${rows.indexOf(r)}"><span>${esc(r[0])}</span><small>${shapes[i]} ${esc(nameOf(r))} · ${tag(r[2])}</small></button>`
+ return `<button class="result" data-id="${rows.indexOf(r)}"><span>${esc(r[0])}</span><small>${state==='nw'?r.states.join('/').toUpperCase()+' · ':''}${shapes[i]} ${esc(nameOf(r))} · ${tag(r[2])}</small></button>`
+}
+function schematic(links){
+ if(!links.length)return ''
+ const node=id=>'<span class="market">'+esc(markets.get(id))+'</span>'
+ const chain=links.map((r,i)=>{
+  const [a,b]=r.network.endpoint_ids
+  const start=links[i-1]?.network.endpoint_ids[1]===a?'':node(a)
+  return start+'<button class="connection" data-id="'+rows.indexOf(r)+'" aria-label="'+esc(r[0])+' · activation announced '+r[5]+'" title="'+esc(r[0])+'"></button>'+node(b)
+ }).join('')
+ return '<div class="schematic"><strong>Market connections · schematic</strong><div class="chain">'+chain+'</div><small>Choose a link to read the operator’s notice. Cable paths and customers are unknown.</small></div>'
+}
+function showNetwork(r,others,locate){
+ const info=r.network
+ const city=isMunicipal(r)
+ const source=city?'Seattle DOT snapshot':'Activation announcement'
+ card(`<div class="eyebrow">${tag(r[2])} · ${r[1]}</div><h2>${esc(r[0])}</h2>
+ <strong>${esc(info.stage)} · ${esc(info.route_precision)}</strong>
+ <p>Operator · ${esc(info.operator||'Unknown')}<br>Operating age unknown</p>
+ ${city?'<div class="meta">'+esc(info.geometry_source)+'<br>Installation · '+esc(info.installation||'Unknown')+'<br>'+esc(network.municipal.generalization)+'</div>':''}
+ <p>${esc(r[7])}</p>
+ <div class="links">${link(r[6],source)} · ${r[5]}<br>
+ ${city?link(info.rights,'Seattle open data terms'):esc(info.rights)}<br>Checked ${network.reviewed} · ${esc(info.claim_ids[0])}</div>
+ ${city?'<button id="locate">Zoom to segment</button>':''}
+ ${others.length?'<h3>Overlapping records</h3><small>Map position only. No link implied.</small>'+others.map(button).join(''):''}`)
+ if(city){
+  $('locate').onclick=()=>zoomRecord(r)
+  if(locate)zoomRecord(r)
+ }
 }
 function areaButton(a){
  return `<button class="result" data-area="${land.indexOf(a)}"><span>${esc(a.name)}</span><small>${swatch(a.kind)}${landLabels[a.kind]}${a.geoid?' · '+a.geoid:''}</small></button>`
@@ -108,30 +208,41 @@ function areaList(){
  const records=land.filter(a=>(a.name+' '+a.geoid+' '+landLabels[a.kind]).toLowerCase().includes(q))
  const buttons=records.sort((a,b)=>Number(b.kind==='Tribal')-Number(a.kind==='Tribal')||a.name.localeCompare(b.name)).map(areaButton)
  counties.forEach(([name,id],i)=>{
-  if((name+' County '+id).toLowerCase().includes(q)) buttons.push(`<button class="result" data-county="${i}">${esc(name)} County <small>FIPS ${id}</small></button>`)
+  const code=({'53':'WA','41':'OR','16':'ID'})[id.slice(0,2)]
+  if((name+' County '+code+' '+id).toLowerCase().includes(q)) buttons.push(`<button class="result" data-county="${i}">${esc(name)} County · ${code} <small>FIPS ${id}</small></button>`)
  })
- $('areaList').innerHTML=buttons.join('')||'<p>No matching areas</p>'
+ const features=window.inspection?.results(q)||''
+ $('areaList').innerHTML=features+(['','areas'].includes($('browse').value)?buttons.join(''):'')||'<p>No matches in this layer.</p>'
 }
 function closeCard(){
+ window.inspection?.clear()
  selected=null;focusArea=null;$('card').hidden=true
- root.querySelector('#list .picked')?.classList.remove('picked')
+ markSelected()
  requestMap()
 }
+function markSelected(){
+ for(const el of $('list').querySelectorAll('.picked'))el.classList.remove('picked')
+ if(selected)for(const el of $('list').querySelectorAll('[data-id="'+rows.indexOf(selected)+'"]'))el.classList.add('picked')
+}
 function card(html){
+ window.inspection?.clear()
  $('tip').hidden=true
  $('card').hidden=false
  $('card').innerHTML='<button id="close" aria-label="Close">×</button>'+html
  $('card').scrollTop=0
  $('close').onclick=closeCard
+ if(selected||focusArea)window.inspection?.append(selected||focusArea)
  requestMap()
 }
 function show(r,nearby=[],locate=false){
  selected=r;focusArea=null
+ markSelected()
+ if(r.network)return showNetwork(r,nearby.filter(x=>x!==r),locate)
  const [name,kind,status,pos,precision,date,url,note,relation,key,value,unit,measure]=r
  const extra=kind==='Campus'?campusYears[key]:null
  const year=r[15]||extra?.[0]
  const age=year?`Since ${year} · ${year===2026?'opened in 2026':'about '+(2026-year)+' years in 2026'}`:status==='Operating'||status==='Mapped'?'Operating year unknown':'Operating age unconfirmed'
- const related=key?rows.filter(x=>x!==r&&key===x[9]):[]
+ const related=key?visible.filter(x=>x!==r&&key===x[9]):[]
  const shared=visible.filter(x=>x!==r&&!related.includes(x)&&!isLine(x)&&!isLine(r)&&String(x[3])===String(pos))
  const others=[...new Set([...nearby,...shared])].filter(x=>x!==r&&!related.includes(x))
  const arrays=r[16]?land.filter(a=>a.eia===r[16]):[]
@@ -150,14 +261,13 @@ function show(r,nearby=[],locate=false){
  ${kind==='Campus'?'<p>'+link(nlrSource,'NLR grid research')+' · May 2026<br>Facilities may use shared or dedicated infrastructure. The national study does not identify this site’s utility.</p>':''}`)
  $('locate').onclick=()=>zoomRecord(r)
  if(locate)zoomRecord(r)
- root.querySelector('#list .picked')?.classList.remove('picked')
- root.querySelector('#list [data-id="'+rows.indexOf(r)+'"]')?.classList.add('picked')
 }
 function showArea(a,locate=false){
  selected=null;focusArea=a
+ markSelected()
  const toggle=overlays.find(el=>el.dataset.overlay===a.kind)
- if(toggle&&!toggle.checked){toggle.checked=true;updateLand()}
- const units=a.eia?rows.filter(r=>r[16]===a.eia):[]
+ if(toggle&&!toggle.checked){toggle.checked=true;if(a.kind==='Solar')$('focus').value='Custom';updateLand()}
+ const units=a.eia?visible.filter(r=>r[16]===a.eia):[]
  card(`<div class="eyebrow">${swatch(a.kind)}${landLabels[a.kind]}</div><h2>${esc(a.name)}</h2>
  ${a.geoid?'<strong>GEOID '+a.geoid+' · '+(a.geoid.endsWith('T')?'Off-reservation trust land':'Reservation')+'</strong>':''}
  <p>${esc(a.note)}</p>${link(a.url,'Source record')} · ${esc(a.date)}
@@ -170,41 +280,72 @@ function showArea(a,locate=false){
 root.addEventListener('click',ev=>{
  const d=ev.target.closest('button')?.dataset
  if(!d)return
- if(d.id!==undefined)show(rows[d.id],[],!!ev.target.closest('#list'))
+ if(d.id!==undefined)show(rows[d.id],[],!!ev.target.closest('#list,#areaList'))
  if(d.area!==undefined)showArea(land[d.area],true)
  if(d.county!==undefined){
   const [name,id,start,end]=counties[d.county]
   $('county').checked=true;updateLand()
   selected=focusArea=null
+  markSelected()
   card(`<h2>${esc(name)} County</h2>County FIPS ${id}<p>Generalized outline for orientation. Commercial coverage is limited to selected counties.</p>${link(countySource,'County source')}`)
   fit(rings.slice(start,end).flat())
  }
 })
 function filter(){
- closeCard()
  const q=$('search').value.toLowerCase().trim()
+ const cutoff=$('as-of').value,focus=$('focus').value
+ $('fiber-date').hidden=!network||(!cutoff&&focus!=='Communications'&&!presets.Communications.includes($('type').value))
  visible=rows.filter(r=>check(r[1]).checked&&(!$('status').value||$('status').value===r[2])&&
  (!$('type').value||$('type').value===r[1])&&
- [r[0],r[1],r[7],r[8],r[16],r[17]].join(' ').toLowerCase().includes(q))
+ (!r.network||!cutoff||r[5]<=cutoff)&&
+ [r[0],r[1],r[7],r[8],r[16],r[17],r.network?.operator,r.network?.geometry_source,...r.states.map(k=>states[k])].join(' ').toLowerCase().includes(q))
  const count=kind=>visible.filter(r=>r[1]===kind).length
  const campus=count('Campus'),phase=count('Phase')
  $('count').textContent=campus+' campus record'+(campus===1?'':'s')+' · '+phase+' phase'+(phase===1?'':'s')
+ const links=visible.filter(marketLink),segments=visible.filter(isMunicipal)
+ const operating=links.filter(r=>r[2]==='Operating').length
+ if(focus==='Communications'||(visible.length&&visible.every(r=>r.network))){
+  $('count').textContent=operating+' reported link'+(operating===1?'':'s')+' · '+segments.length+' city segment'+(segments.length===1?'':'s')
+ }else if(!campus&&!phase)$('count').textContent=visible.length+' matching records'
  $('nrecords').textContent=visible.length+' of '+rows.length+' records'
- $('list').innerHTML=visible.map(button).join('')||'<p>No matches. Try resetting filters.</p>'
+ const empty=!network&&focus==='Communications'?'No communications records in this state sample.':'No matches. Check the focus, date and filters.'
+ const hint=segments.length?'<p class="fiber-hint">Zoom to Seattle or choose a segment to see generalized municipal fiber. Overlapping records can describe the same corridor.</p>':''
+ const group=schematic(links)+links.map(button).join('')+hint+segments.map(button).join('')
+ const records=visible.filter(r=>!r.network).map(button).join('')
+ $('list').innerHTML=records+group||'<p>'+empty+' Try Reset filters.</p>'
+ $('list').scrollTop=0
+ $('stages').innerHTML=Object.keys(colors).filter(stage=>visible.some(r=>r[2]===stage&&!r.network)).map(tag).join('')
+ $('fiber-key').innerHTML=['Constructed','Planned'].filter(k=>segments.some(r=>r[2]===k))
+  .map(k=>'<i class="fiber-symbol '+k+'"></i> '+k+' fiber').join(' ')+
+  (segments.length?'<span> · Seattle detail</span>':'')
+ $('tip').hidden=true
+ if(selected&&visible.includes(selected))show(selected)
+ else if(selected)closeCard()
+ if(focusArea&&enabled(focusArea.kind))showArea(focusArea)
  if(viewer)refreshLines()
  requestMap()
 }
-function reset(only=false){
- for(const el of checks)el.checked=!only||['Campus','Phase'].includes(el.dataset.kind)
- for(const id of ['search','status','type'])$(id).value=''
+function applyFocus(name){
+ $('focus').value=name
+ $('type').value=''
+ for(const el of checks)el.checked=presets[name].includes(el.dataset.kind)
+ overlays.find(el=>el.dataset.overlay==='Solar').checked=presets[name].includes('Other generation')
+ updateLand()
  filter()
 }
+function reset(only=false){
+ for(const id of ['search','status','as-of'])$(id).value=''
+ applyFocus(only?'Data centers':'Whole system')
+}
+$('focus').onchange=()=>applyFocus($('focus').value)
+$('as-of').onchange=filter
 $('search').oninput=filter;$('status').onchange=filter
-$('type').onchange=()=>{if($('type').value)check($('type').value).checked=true;filter()}
-for(const el of checks)el.onchange=()=>{$('type').value='';filter()}
+$('type').onchange=()=>{if($('type').value)check($('type').value).checked=true;$('focus').value='Custom';filter()}
+for(const el of checks)el.onchange=()=>{$('focus').value='Custom';$('type').value='';filter()}
 $('areaSearch').oninput=areaList
-$('only').onclick=()=>reset(true)
-$('all').onclick=$('reset').onclick=()=>reset()
+$('only').onclick=()=>applyFocus('Data centers')
+$('all').onclick=()=>applyFocus('Whole system')
+$('reset').onclick=()=>reset()
 function updateLand(){
  $('tribal').setAttribute('aria-pressed',enabled('Tribal'))
  $('overlayKey').innerHTML=Object.keys(landLabels).filter(enabled).map(k=>swatch(k)+landLabels[k]).join(' ')
@@ -213,6 +354,7 @@ function updateLand(){
  requestMap()
 }
 for(const el of [...overlays,$('county'),$('image')])el.onchange=updateLand
+overlays.find(el=>el.dataset.overlay==='Solar').onchange=()=>{$('focus').value='Custom';updateLand();filter()}
 $('opacity').oninput=()=>{if(!viewer)requestMap()}
 $('opacity').onchange=updateLand
 $('tribal').onclick=()=>overlays[0].click()

@@ -1,0 +1,145 @@
+{
+  "tier": "T0",
+  "sources": {
+    "kuna-plan": {
+      "label": "Kuna · 25-24-DR, pp. 48, 51, 63",
+      "date": "2025-07-22",
+      "url": "https://kunacity.id.gov/Archive/ViewFile/Item/3936#page=48"
+    },
+    "kuna-order": {
+      "label": "Kuna · 25-24-DR decision, pp. 5, 7, 16–19",
+      "date": "2025-08-12",
+      "url": "https://kunacity.id.gov/ArchiveCenter/ViewFile/Item/3944#page=16"
+    },
+    "kuna-open": {
+      "label": "Meta · Kuna operating announcement",
+      "date": "2026-09-03",
+      "url": "https://datacenters.atmeta.com/2026/09/kuna-we-are-online/"
+    },
+    "brisbie": {
+      "label": "Idaho PUC · owner and service announcement, p. 1",
+      "date": "2023-05-12",
+      "url": "https://puc.idaho.gov/Fileroom/PublicFiles/Press/20230512Idaho%20Power%20Brisbie%20Press%20Release.pdf#page=1"
+    },
+    "power": {
+      "label": "Idaho PUC · order 35777, p. 1 and ordering clauses",
+      "date": "2023-05-11",
+      "url": "https://puc.idaho.gov/Fileroom/PublicFiles/ELEC/IPC/IPCE2142/OrdNotc/20230511Final_Order_No_35777.pdf#page=1"
+    },
+    "parent": {
+      "label": "IDACORP and Idaho Power · 2024 Form 10-K, Large Customer Rate Proceedings",
+      "date": "2024 fiscal year",
+      "url": "https://www.sec.gov/Archives/edgar/data/49648/000105787725000014/ida-20241231.htm"
+    },
+    "solar": {
+      "label": "Idaho PUC · order 36197, pp. 1–4",
+      "date": "2024-05-28",
+      "url": "https://puc.idaho.gov/Fileroom/PublicFiles/ELEC/IPC/IPCE2401/OrdNotc/20240528Final_Order_No_36197.pdf#page=1"
+    },
+    "pvs-operating": {
+      "label": "EIA · October 2026 inventory, Operating sheet row 27090",
+      "date": "2026-11-24",
+      "url": "https://www.eia.gov/electricity/data/eia860m/xls/october_generator2026.xlsx"
+    },
+    "pvs-operator": {
+      "label": "EIA · Electric Power Monthly table 6.3, plant 68487",
+      "date": "2026-11-24 release",
+      "url": "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_6_03"
+    },
+    "solar-change": {
+      "label": "Idaho PUC · order 36322, first amendment and order",
+      "date": "2024-09-13",
+      "url": "https://puc.idaho.gov/Fileroom/PublicFiles/ELEC/IPC/IPCE2420/OrdNotc/20240913Final_Order_No_36322.pdf"
+    },
+    "malaga": {
+      "label": "Chelan PUD · agreement summary, p. 1",
+      "date": "2025-06",
+      "url": "https://www.chelanpud.org/docs/default-source/commission/summary-of-contracts-final.pdf#page=1"
+    },
+    "vote": {
+      "label": "Chelan PUD · approval notice, opening",
+      "date": "2025-06-17",
+      "url": "https://www.chelanpud.org/about-us/news/2025/06/17/pud-commissioners-approve-power-contract-for-microsoft-data-center"
+    },
+    "supply": {
+      "label": "Chelan PUD · third quarter report, Microsoft power supply contract section",
+      "date": "2026 Q3",
+      "url": "https://www.chelanpud.org/docs/default-source/default-document-library/q3_2026.pdf"
+    },
+    "quincy-air": {
+      "label": "Washington Ecology · 26AQ-E016, pp. 1, 3",
+      "date": "2026-04-06",
+      "url": "https://ecology.wa.gov/20260406sabeyinternoctsd#page=3"
+    },
+    "quincy-sabey": {
+      "label": "Sabey · SDC Quincy, campus overview",
+      "date": null,
+      "url": "https://sabeydatacenters.com/locations/quincy-data-center"
+    },
+    "umatilla": {
+      "label": "Umatilla County · Enterprise Zone Agreement, minutes pp. 2–3",
+      "date": "2023-08-16",
+      "url": "https://www.umatillacounty.gov/fileadmin/user_upload/BCC/Archived_Minutes/2023/08-16-2023_Commissioners_Meeting.pdf#page=2"
+    },
+    "sdc": {
+      "label": "Sabey · SDC Umatilla, construction announcement",
+      "date": "2026-07-22",
+      "url": "https://sabeydatacenters.com/news/sabey-data-centers-celebrates-going-vertical-milestone-at-sdc-umatilla"
+    },
+    "mwh-sepa": {
+      "label": "Quincy · SEPA 202403581, proposal and location",
+      "date": "2024-08-19",
+      "url": "https://apps.ecology.wa.gov/separ/Main/SEPA/Record.aspx?SEPANumber=202403581"
+    },
+    "mwh-water": {
+      "label": "Ecology · WAR313961 v2, facility and permits",
+      "date": "2025-11-19",
+      "url": "https://apps.ecology.wa.gov/paris/FacilityDetails.aspx?FacilityId=100002672"
+    },
+    "agro": {
+      "label": "Richland · SEPA 202401710, proposal description",
+      "date": "2024-04-18",
+      "url": "https://apps.ecology.wa.gov/separ/Main/SEPA/Record.aspx?SEPANumber=202401710"
+    },
+    "queue": {
+      "label": "BPA · queue sheet 1, L0647 and L0657",
+      "date": "2026-12-12 snapshot",
+      "url": "https://www.bpa.gov/-/media/Aep/transmission-media-documents/InterconnectionQueueOutput.xlsx"
+    },
+    "attalia": {
+      "label": "Walla Walla County · SDP26-01, SEPA26-05 document index",
+      "date": "2026-10-15",
+      "url": "https://www.wwcowa.gov/government/community_development/amazon_data_center.php"
+    },
+    "attalia-notice": {
+      "label": "Walla Walla County · Notice of Application, site work summary",
+      "date": "2026-09-12",
+      "url": "https://www.wwcowa.gov/government/community_development/amazon_data_center.php#:~:text=a%20pad%20for%20the%20construction%20of%20a%20substation"
+    },
+    "bpa": {
+      "label": "BPA · South of Tri-Cities, final EA p. 9",
+      "date": "2026-03",
+      "url": "https://www.bpa.gov/-/media/Aep/efw/nepa/active/south-of-tri-cities/SOTC-Final-EA-508-new.pdf#page=9"
+    },
+    "grant": {
+      "label": "Grant County · Parcels, description and terms",
+      "date": "reviewed 2026-12-12",
+      "url": "https://www.arcgis.com/home/item.html?id=a93185c4bb754c15b6af05d9d0d6bc04"
+    },
+    "ada": {
+      "label": "Ada County · GIS user guide, restrictions on use",
+      "date": "reviewed 2026-12-12",
+      "url": "https://adacounty.id.gov/assessor/wp-content/uploads/sites/34/GISUserGuide_PUBLICac.pdf#page=1"
+    },
+    "lots": {
+      "label": "Umatilla County GIS · Tax Lots, layer 0 and terms",
+      "date": "2026-12-12 UTC layer edit",
+      "url": "https://www.arcgis.com/home/item.html?id=37cf486b6fb742fd86dc45cbda131a0b"
+    },
+    "classes": {
+      "label": "Oregon DOR · Assessor Ratio Procedures Manual, pp. 20, 163",
+      "date": "2017",
+      "url": "https://www.oregon.gov/dor/programs/property/Documents/2017-ratio-manual.pdf#page=20"
+    }
+  }
+}

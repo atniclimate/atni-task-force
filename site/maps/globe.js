@@ -24,7 +24,8 @@ function refreshDrape(){
 function refreshLines(){
  const C=Cesium
  viewer.entities.removeAll()
- for(const r of visible.filter(isLine))for(const geometry of parts(r)){
+ // The shared marks canvas draws and picks generalized municipal segments.
+ for(const r of visible.filter(r=>isLine(r)&&!isMunicipal(r)))for(const geometry of parts(r)){
   const gas=r[1]==='Gas corridor',mapped=r[2]==='Mapped'
   const color=C.Color.fromCssColorString(colors[r[2]]).withAlpha(mapped?.52:.94)
   const item=viewer.entities.add({polyline:{positions:C.Cartesian3.fromDegreesArray(geometry.flat()),
@@ -62,22 +63,34 @@ window.startGlobe=async function(){
  const dem=new Int16Array(Uint8Array.from(atob(heights),x=>x.charCodeAt(0)).buffer)
  if(dem.length!==1260*1080)throw Error('Incomplete relief')
  const scheme=new C.GeographicTilingScheme()
- const provider=new C.CustomHeightmapTerrainProvider({
+ // The regional elevation raster stores cell centers, not grid corners.
+ function regionalHeight(x,y){
+  const u=Math.min(1259,Math.max(0,(x-west)*1260/(east-west)-.5))
+  const v=Math.min(1079,Math.max(0,(north-y)*120-.5))
+  const i=Math.min(Math.floor(u),1258),j=Math.min(Math.floor(v),1078)
+  const blend=k=>dem[k]+(dem[k+1]-dem[k])*(u-i)
+  return blend(j*1260+i)*(1-v+j)+blend((j+1)*1260+i)*(v-j)
+ }
+ const terrain=local=>new C.CustomHeightmapTerrainProvider({
   width:65,height:65,tilingScheme:scheme,credit:'Mapzen terrain via AWS',
   callback(x,y,z){
    const rect=scheme.tileXYToRectangle(x,y,z)
    const data=new Float32Array(65*65)
+   const detailed=local&&intersects(quincy.terrainBounds||quincy.box,[rect.west,rect.south,rect.east,rect.north].map(a=>C.Math.toDegrees(a)))
    for(let j=0;j<=64;j++){
-    const v=Math.floor((north-C.Math.toDegrees(rect.north-j*rect.height/64))*120)
-    if(v<0||v>=1080)continue
+    const lat=C.Math.toDegrees(rect.north-j*rect.height/64)
+    if(lat>north||lat<south)continue
     for(let i=0;i<=64;i++){
-     const u=Math.floor((C.Math.toDegrees(rect.west+i*rect.width/64)-west)*1260/(east-west))
-     if(u>=0&&u<1260)data[j*65+i]=dem[v*1260+u]
+     const lon=C.Math.toDegrees(rect.west+i*rect.width/64)
+     if(lon<west||lon>east)continue
+     const parent=regionalHeight(lon,lat)
+     data[j*65+i]=detailed?quincy.sample(local,lon,lat,parent):parent
     }
    }
    return data
   }
  })
+ const provider=terrain(null)
  const imagery=await C.SingleTileImageryProvider.fromUrl('marble.jpg',{
   rectangle:C.Rectangle.fromDegrees(west,south,east,north),credit:new C.Credit('NASA GIBS Blue Marble',true)})
  const context=await C.SingleTileImageryProvider.fromUrl('region.jpg',{
@@ -94,7 +107,7 @@ window.startGlobe=async function(){
  sat=viewer.imageryLayers.addImageryProvider(imagery)
  const handler=viewer.screenSpaceEventHandler,ev=C.ScreenSpaceEventType
  const controls=viewer.scene.screenSpaceCameraController
- controls.minimumZoomDistance=1800;controls.maximumZoomDistance=3000000
+ controls.minimumZoomDistance=window.quincy?500:1800;controls.maximumZoomDistance=3000000
  controls.inertiaSpin=.55;controls.inertiaZoom=.55
  handler.setInputAction(({position:p})=>pick(p.x,p.y),ev.LEFT_CLICK)
  handler.setInputAction(({endPosition:p})=>hover(p.x,p.y),ev.MOUSE_MOVE)
@@ -105,7 +118,16 @@ window.startGlobe=async function(){
  viewer.canvas.onpointerleave=()=>$('tip').hidden=true
  viewer.scene.postRender.addEventListener(drawMarks)
  refreshDrape();refreshLines()
- if(scale>base*1.1)globeFocus(cx,cy,scale)
+ window.quincy?.attach(local=>{instance.scene.globe.terrainProvider=local?terrain(local):provider})
+ window.structures?.attach(viewer)
+ viewer.canvas.addEventListener('webglcontextlost',()=>setTimeout(()=>{
+  if(viewer===instance)fallback('WebGL context lost')
+ },0),{once:true})
+ if(window.quincy&&scale>base*20){
+  const half=W/(2*scale*aspect),rise=H/(2*scale)
+  viewer.camera.setView({destination:C.Rectangle.fromDegrees(cx-half,cy-rise,cx+half,cy+rise)})
+ }
+ else if(scale>base*1.1)globeFocus(cx,cy,scale)
  else globeHome()
  $('mode').textContent='2D map'
  $('msg').textContent='Regional DEM · flat beyond region'

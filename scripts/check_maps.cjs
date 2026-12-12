@@ -21,8 +21,8 @@ async function check(browser, base) {
   page.setDefaultTimeout(18000)
   await page.goto(root.href)
   await page.locator('.site-nav a', {hasText:/^Maps$/}).click()
-  for (const code of ['wa','or','id']) {
-    if (code !== 'wa') await page.locator('#atlas-view nav a[href="'+code+'.html"]').click()
+  for (const code of ['wa','or','id','nw']) {
+    if (code !== 'wa') await page.locator('#atlas-view nav a[data-state="'+code+'"]').click()
     await ready()
     assert.equal(await page.evaluate(()=>state),code)
     assert.equal(await page.locator('.site-nav a[aria-current]').textContent(),'Maps')
@@ -39,8 +39,8 @@ async function check(browser, base) {
     assert.equal(await page.getAttribute('#tribal','aria-pressed'),'false')
     await page.click('#tribal')
     await page.click('[data-tab=areas]')
-    await page.fill('#areaSearch', {wa:'4690R',or:'4545R',id:'2445R'}[code])
-    await page.locator('#areaList button').first().click()
+    await page.fill('#areaSearch', {wa:'4690R',or:'4545R',id:'2445R',nw:'4405T'}[code])
+    await page.locator('#areaList [data-area]').first().click()
     assert.match(await page.innerText('#card'),/GEOID/)
     await page.click('#home')
     await page.click('[data-tab=sites]')
@@ -56,6 +56,7 @@ async function check(browser, base) {
       return [b.left+p.x,b.top+p.y]
     })
     if (code === 'wa') await shot('globe')
+    if (code === 'nw') await shot('region-globe')
     await page.mouse.click(...pos)
     assert.match(await page.innerText('#card'),/Campus/)
     await page.click('#close')

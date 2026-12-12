@@ -1,19 +1,40 @@
 'use strict'
-// Keep record links in a data file and load only the selected state.
+// Load only the requested states. Retain separate inputs through normalization.
 ;(async () => {
   try {
-    const state = document.getElementById('atlas-view').dataset.state
-    if (!['wa', 'or', 'id'].includes(state)) throw Error('Unknown state')
-    const response = await fetch(state + '.json', { mode: 'same-origin' })
-    if (!response.ok) throw Error('Cannot load records')
-    const data = await response.json()
-    if (data.tier !== 'T0' || data.atlas.state !== state) throw Error('Incorrect record set')
-    window.mapRecords = data
-    for (const name of ['atlas.js', 'map.js']) {
+    const region = new URLSearchParams(location.search).get('region') === 'nw'
+    const codes = region ? ['wa','or','id'] : [document.getElementById('atlas-view').dataset.state]
+    window.atlasSets = Object.fromEntries(await Promise.all(codes.map(async state => {
+      if (!['wa', 'or', 'id'].includes(state)) throw Error('Unknown state')
+      const response = await fetch(state + '.json', { mode: 'same-origin' })
+      if (!response.ok) throw Error('Cannot load records')
+      const data = await response.json()
+      if (data.tier !== 'T0' || data.atlas.state !== state) throw Error('Incorrect record set')
+      return [state,data]
+    })))
+    if (region) document.title = 'Northwest energy map | ATNI Energy Task Forces'
+    if (codes.includes('wa')) {
+      const response = await fetch('network-wa.json', { mode: 'same-origin' })
+      if (!response.ok) throw Error('Cannot load communications records')
+      const network = await response.json()
+      if (network.tier !== 'T0' || network.state !== 'wa') throw Error('Incorrect communications set')
+      window.networkWA = network
+    }
+    try {
+      const sources = await fetch('evidence-sources.json',{mode:'same-origin'})
+      if (sources.ok) window.evidenceSources = await sources.json()
+    } catch {
+      window.evidenceSources = null
+    }
+    const scripts = ['region.js','atlas.js','detail.js']
+    if (codes.includes('or')) scripts.push('evidence-lots.js')
+    if (window.evidenceSources?.tier==='T0') scripts.push('evidence.js')
+    scripts.push('structures.js','inspect.js','ground.js','map.js')
+    for (const name of scripts) {
       await new Promise((resolve, reject) => {
         const script = document.createElement('script')
         script.onload = resolve
-        script.onerror = reject
+        script.onerror = ['evidence-lots.js','evidence.js'].includes(name) ? resolve : reject
         script.src = name
         document.head.append(script)
       })

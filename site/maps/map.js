@@ -30,6 +30,7 @@ for(const a of land){
 }
 const intersects=([l,b,r,t],[x,y,z,v])=>l<=z&&r>=x&&b<=v&&t>=y
 function drawLand(c,bounds,scaleY){
+ window.quincy?.cover(c,bounds)
  if($('county').checked){
   c.strokeStyle='#bfd7e078';c.lineWidth=.72/scaleY;c.stroke(outlines)
  }
@@ -59,8 +60,9 @@ function drawFlat(){
   ctx.fillStyle='#09223840';ctx.fillRect(backdrop[0],-backdrop[3],45,22)
  }
  ctx.fillStyle='#19374b42';ctx.fill(outlines)
+ window.quincy?.draw(ctx)
  drawLand(ctx,[...unproject(0,H),...unproject(W,0)],scale)
- for(const r of visible.filter(isLine).sort((a,b)=>Number(b[2]==='Mapped')-Number(a[2]==='Mapped'))){
+ for(const r of visible.filter(r=>isLine(r)&&!isMunicipal(r)).sort((a,b)=>Number(b[2]==='Mapped')-Number(a[2]==='Mapped'))){
   const gas=r[1]==='Gas corridor',mapped=r[2]==='Mapped'
   ctx.setLineDash(gas?[6/scale,4/scale]:[])
   ctx.lineWidth=(selected===r?5:mapped?1.25:2.5)/scale
@@ -122,26 +124,65 @@ function point(c,r,x,y){
  c.fillStyle=colors[r[2]];c.fill()
  c.strokeStyle=selected===r?'white':'#0a1b26';c.lineWidth=selected===r?2:1.15;c.stroke()
 }
+// Municipal paths are already generalized at source. Use the same projected
+// strokes for the flat map and globe, with a fresh hit path on every render.
+const fiberPaths=new Map()
+function drawFiber(c,xy){
+ fiberPaths.clear()
+ if(viewer?viewer.camera.positionCartographic.height>135000:scale<600)return
+ c.save()
+ const segments=visible.filter(isMunicipal).sort((a,b)=>Number(a===selected)-Number(b===selected))
+ for(const r of segments){
+  const path=new Path2D()
+  for(const line of parts(r)){
+   let previousPixel=null
+   for(const p of line){
+    const [x,y]=xy(p)
+    if(!Number.isFinite(x+y)){previousPixel=null;continue}
+    // Drop subpixel interior vertices only. Never join separate paths.
+    if(previousPixel&&p!==line.at(-1)&&Math.hypot(x-previousPixel[0],y-previousPixel[1])<.75)continue
+    if(previousPixel)path.lineTo(x,y)
+    else path.moveTo(x,y)
+    previousPixel=[x,y]
+   }
+  }
+  fiberPaths.set(r,path)
+  c.setLineDash([])
+  c.strokeStyle=selected===r?'#fff':'#08202f'
+  c.lineWidth=selected===r?7:5
+  c.stroke(path)
+  c.setLineDash(r[2]==='Planned'?[3,5]:[10,3,2,3])
+  c.strokeStyle=colors[r[2]]
+  c.lineWidth=3
+  c.stroke(path)
+ }
+ c.restore()
+}
 function drawMarks(){
  const c=marks
  c.setTransform(dpi,0,0,dpi,0,0);c.clearRect(0,0,W,H)
  hits=[]
  const cities=[]
  const xy=viewer?projectGlobe:project
+ window.ground?.draw(c,xy,[])
+ inspection.draw(c,xy)
+ drawFiber(c,xy)
  for(const r of visible.slice().reverse()){
-  if(isLine(r))continue
-  const [x,y]=xy(r[3])
+  if(geometryType(r)!=='point')continue
+  const anchor=window.quincy?.anchor(r)
+  const [x,y]=xy(anchor||r[3])
   if(!(x>=-20&&x<W+20&&y>=-15&&y<H+45))continue
   if(r[1]==='Campus'){
-   const group=cities.find(g=>Math.abs(g.x-x)<36&&Math.abs(g.y-y)<36)
+   const group=cities.find(g=>g.anchor===anchor&&Math.abs(g.x-x)<36&&Math.abs(g.y-y)<36)
    if(group)group.records.unshift(r)
-   else cities.push({x,y,records:[r]})
+   else cities.push({x,y,records:[r],anchor})
   }else{
    point(c,r,x,y)
    hits.push({x,y,records:[r],radius:7})
   }
  }
  const boxes=cities.map(g=>[g.x-21,g.y-42,g.x+21,g.y+3])
+ window.structures?.draw(c,xy,boxes)
  function label(text,x,y,size,area=false){
   c.font='600 '+size+'px "Segoe UI",sans-serif'
   c.textAlign='center'
@@ -158,6 +199,7 @@ function drawMarks(){
  for(const g of cities){
   const {x,y,records}=g
   const r=records.includes(selected)?selected:records[0]
+  if(window.quincy?.approximate(c,r,x,y,records,boxes))continue
   if(r===selected){
    c.beginPath();c.arc(x,y-18,23,0,2*Math.PI);c.fillStyle='#63ebd452';c.fill()
    c.lineWidth=2;c.strokeStyle='#fff';c.stroke()
@@ -177,6 +219,7 @@ function drawMarks(){
   const [x,y]=xy(a.anchor)
   if(Math.abs(xy([r,t])[0]-xy([l,b])[0])>56&&isFinite(x+y))label(a.name.replace(/ Indian Reservation$| Reservation$/,''),x,y,12,true)
  }
+ window.quincy?.marks(xy,label,boxes)
  if($('county').checked&&(viewer?viewer.camera.positionCartographic.height<420000:scale>base*1.8)){
   for(const [name,p] of countyLabels){
    const [x,y]=xy(p)
@@ -203,6 +246,7 @@ function resize(){
  requestMap()
 }
 function home(){
+ if(window.ground?.active)ground.exit()
  closeCard()
  if(viewer){globeHome();return}
  scale=base;cx=(w+e)/2;cy=(s+n)/2-(H>480?8:0)/scale
@@ -218,40 +262,54 @@ function fit(points){
 }
 function zoomArea(a){fit(a.polys.flat(2))}
 function zoomRecord(r){
+ if(marketLink(r))return
  if(isLine(r))return fit(parts(r).flat())
+ if(r[1]==='Campus'&&r[4]==='City'&&quincy.townZoom(r[0].split(' · ')[0]))return
+ if(r.state==='wa'&&r[1]==='Campus'&&r[0].startsWith('Quincy · ')){
+  quincy.autoZoom(true)
+  return
+ }
  const [x,y]=r[3],radius=r[16]?.08:.2
  fit([[x-radius,y-radius],[x+radius,y+radius]])
 }
 function zoomBy(k,x=W/2,y=H/2){
  if(viewer){viewer.camera.zoomIn(viewer.camera.positionCartographic.height*(1-1/k));return}
  const before=unproject(x,y)
- scale=Math.max(base*.75,Math.min(base*160,scale*k))
+ const close=quincy.boundsFor(before)||quincy.towns.some(t=>intersects(t.bounds,[...before,...before]))
+ // Keep sub-metre zoom for the air photo. Outside it allow lot and grid inspection.
+ const lots=samples.some(a=>a.state==='or'&&intersects(a.bounds,[...before,...before]))
+ const cap=close?185000:lots||ground.active||$('grid').checked?90000:12000
+ scale=Math.max(base*.75,Math.min(cap,scale*k))
  const after=unproject(x,y)
  cx+=before[0]-after[0];cy+=before[1]-after[1]
  requestMap()
 }
 function findAt(x,y){
- const nearby=hits.filter(h=>Math.hypot(h.x-x,h.y-y)<=h.radius)
+ const nearby=hits.filter(h=>h.half?Math.abs(h.x-x)<=h.half&&Math.abs(h.y-y)<=h.radius:Math.hypot(h.x-x,h.y-y)<=h.radius)
  nearby.sort((a,b)=>Number(b.radius>a.radius)-Number(b.radius<a.radius)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))
- if(nearby.length)return {records:nearby.flatMap(h=>h.records)}
+ const records=nearby.flatMap(h=>h.records)
+ tester.lineWidth=10
+ for(const [r,path] of fiberPaths)if(visible.includes(r)&&tester.isPointInStroke(path,x,y))records.push(r)
  const pt=viewer?pickGlobe(x,y):unproject(x,y)
- if(!pt)return {}
+ if(!pt)return {records}
  const [lon,lat]=pt
  tester.lineWidth=viewer?8*viewer.camera.positionCartographic.height/(H*111200):9/scale
- const picked=visible.filter(r=>isLine(r)&&tester.isPointInStroke(lines.get(r),lon,-lat))
- const a=land.slice().reverse().find(a=>enabled(a.kind)&&a.pieces.some(p=>intersects(p.bounds,[lon,lat,lon,lat])&&tester.isPointInPath(p.path,lon,-lat,'evenodd')))
- return {records:picked,area:a}
+ const picked=visible.filter(r=>isLine(r)&&!isMunicipal(r)&&tester.isPointInStroke(lines.get(r),lon,-lat))
+ const areasHere=land.filter(a=>enabled(a.kind)&&intersects(a.bounds,[lon,lat,lon,lat])&&
+  a.pieces.some(p=>intersects(p.bounds,[lon,lat,lon,lat])&&tester.isPointInPath(p.path,lon,-lat,'evenodd'))).reverse()
+ const features=inspection.at(pt,x,y)
+ return {records:[...records,...picked],area:areasHere[0],areasHere,features}
 }
 function pick(x,y){
- const {records,area}=findAt(x,y)
- if(records?.length){
-  show(records[0],records)
-  if(area)$('card').insertAdjacentHTML('beforeend','<h3>Also at cursor</h3>'+areaButton(area))
- }else if(area)showArea(area)
- else closeCard()
+ const {records,areasHere=[],features=[]}=findAt(x,y)
+ if(records.length)show(records[0],records)
+ else if(features.length)openFeature(features[0])
+ else if(areasHere.length)showArea(areasHere[0])
+ else return closeCard()
+ inspection.overlap(areasHere,features)
 }
 function hover(x,y){
- const {records,area}=findAt(x,y),r=records?.[0],tip=$('tip')
+ const {records,area:a,features}=findAt(x,y),r=records?.[0],tip=$('tip'),area=features?.[0]||a
  tip.hidden=!r&&!area
  ;(viewer?viewer.canvas:canvas).style.cursor=tip.hidden?'grab':'pointer'
  if(tip.hidden)return
@@ -304,6 +362,7 @@ $('minus').onclick=()=>zoomBy(1/1.55)
 root.addEventListener('keydown',ev=>{
  if(ev.key==='Escape')closeCard()
  if(ev.target.closest('input,select,button'))return
+ if(ev.key==='Enter'&&ev.target===$('map'))pick(W/2,H/2)
  if(ev.key==='Home')home()
  if(ev.key==='+'||ev.key==='=')zoomBy(1.5)
  if(ev.key==='-')zoomBy(1/1.5)
@@ -316,8 +375,10 @@ root.addEventListener('keydown',ev=>{
 })
 const flatHelp=$('help').textContent
 function fallback(reason){
+ window.structures?.detach()
  if(viewer&&!viewer.isDestroyed())viewer.destroy()
  viewer=null;$('earth').hidden=true;canvas.hidden=false;$('scale').hidden=false
+ window.quincy?.detach()
  $('msg').textContent='Flat terrain · '+reason
  $('mode').textContent='3D relief';$('help').textContent=flatHelp
  requestMap()
@@ -349,3 +410,4 @@ marble.onerror=()=>{$('image').checked=false;$('msg').textContent='Flat terrain 
 region.src='region.jpg';marble.src='marble.jpg'
 resize();home();new ResizeObserver(resize).observe($('map'))
 filter();updateLand()
+inspection.start()

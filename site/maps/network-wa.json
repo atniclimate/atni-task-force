@@ -1,0 +1,127 @@
+{
+  "tier": "T0",
+  "state": "wa",
+  "reviewed": "2026-12-11",
+  "markets": [
+    [
+      "east-wenatchee",
+      "East Wenatchee"
+    ],
+    [
+      "quincy",
+      "Quincy"
+    ],
+    [
+      "spokane",
+      "Spokane"
+    ]
+  ],
+  "links": [
+    [
+      "east-wenatchee",
+      "quincy",
+      "2025-08-27",
+      "https://intermountainig.com/east-wenatchee-to-quincy/"
+    ],
+    [
+      "quincy",
+      "spokane",
+      "2025-09-23",
+      "https://intermountainig.com/network-completion-announcement-quincy-to-spokane/"
+    ]
+  ],
+  "municipal": {
+    "credit": "City of Seattle, Seattle Department of Transportation",
+    "source": "https://www.arcgis.com/home/item.html?id=57d2039245864a56a696eb23e9ebbb22",
+    "portal": "https://data-seattlecitygis.opendata.arcgis.com/",
+    "terms": "https://data.seattle.gov/stories/s/Data-Policy/6ukr-wvup/",
+    "edition": "2026-12-11T14:35:56.148Z",
+    "generalization": "WGS84, maximum offset 0.001 degree, rounded to three decimals",
+    "segments": [
+      [
+        930314,
+        "Constructed",
+        " ",
+        [
+          [
+            [-122.339,47.614],
+            [-122.342,47.617],
+            [-122.34,47.619],
+            [-122.339,47.626],
+            [-122.335,47.626],
+            [-122.333,47.627],
+            [-122.329,47.627],
+            [-122.329,47.629],
+            [-122.326,47.632],
+            [-122.326,47.646],
+            [-122.321,47.652],
+            [-122.321,47.669],
+            [-122.307,47.669],
+            [-122.307,47.683],
+            [-122.312,47.683],
+            [-122.312,47.693],
+            [-122.317,47.694]
+          ]
+        ]
+      ],
+      [
+        930361,
+        "Constructed",
+        " ",
+        [
+          [
+            [-122.345,47.733],
+            [-122.345,47.681],
+            [-122.347,47.675],
+            [-122.347,47.644],
+            [-122.344,47.636],
+            [-122.344,47.621],
+            [-122.343,47.621],
+            [-122.342,47.617],
+            [-122.339,47.614]
+          ]
+        ]
+      ],
+      [
+        931161,
+        "Constructed",
+        null,
+        [
+          [
+            [-122.345,47.733],
+            [-122.345,47.681],
+            [-122.347,47.675],
+            [-122.347,47.644],
+            [-122.344,47.636],
+            [-122.344,47.621],
+            [-122.343,47.621],
+            [-122.342,47.617],
+            [-122.339,47.614]
+          ]
+        ]
+      ],
+      [
+        931285,
+        "Planned",
+        null,
+        [
+          [
+            [-122.357,47.625],
+            [-122.348,47.625]
+          ]
+        ]
+      ],
+      [
+        931286,
+        "Planned",
+        null,
+        [
+          [
+            [-122.354,47.625],
+            [-122.337,47.625]
+          ]
+        ]
+      ]
+    ]
+  }
+}
