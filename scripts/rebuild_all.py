@@ -85,7 +85,7 @@ def main():
     args = parser.parse_args()
     if args.public_pages:
         # Exact commands only. In particular, never run build_plates --export-claims.
-        pages = ("build_plates", "build_explorer", "build_home", "build_index",
+        pages = ("build_plates", "build_explorer", "build_home", "build_library_strip", "build_index",
                  "pour_claim_refs", "build_briefing", "add_page_meta")
         build([(name, [f"scripts/{name}.py"], None, False) for name in pages])
     elif args.check:

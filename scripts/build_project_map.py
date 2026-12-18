@@ -448,7 +448,7 @@ def atlas_html(proj, counties, climate_keys):
 <div class="plate-plot dc-atlas-map"><div class="dc-field"><div class="dc-sheet" style="{view}"><svg class="dc-sheet-svg" width="100%" height="100%" aria-hidden="true" focusable="false"><g class="dc-names">{"".join(labels)}</g><g class="dc-marks">{"".join(marks)}</g></svg></div></div></div>
 <div class="plate-detail dc-atlas-side">
 <fieldset class="segmented" data-atlas-kind data-js><legend>Kind</legend><label><input type="radio" name="atlas-kind" value="all" checked><span>All</span></label><label><input type="radio" name="atlas-kind" value="dc"><span>Data centers</span></label><label><input type="radio" name="atlas-kind" value="gs"><span>Generation and storage</span></label><label><input type="radio" name="atlas-kind" value="tx"><span>Transmission</span></label></fieldset>
-<p class="caption dc-atlas-key"><span class="dc-key-sq" aria-hidden="true"></span>Choose a county to see the proposals that name it.</p>
+<p class="caption dc-atlas-key"><span class="dc-key-sq" aria-hidden="true"></span>One square for each county a proposal names. Choose a county for details.</p>
 <p class="dc-atlas-pick" data-js><label for="dc-atlas-county">County</label><select id="dc-atlas-county" data-atlas-county data-first="{first["fips"]}">{"".join(options)}</select></p>
 <div class="dc-atlas-card" data-atlas-card aria-live="polite"></div>
 <p class="caption dc-off">{" ".join(off)} <a href="#land-records">Every record, by state</a></p>
