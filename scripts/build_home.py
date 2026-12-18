@@ -42,7 +42,7 @@ WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "
 PAGE_NAMES = {"ai": "AI", "data-centers": "Data Centers", "energy": "Tribal Energy"}
 TAB = re.compile(r"\bon the ([A-Z][\w-]*(?: [A-Z][\w-]*)*) tab\b")
 # A face's answer must stay plain text, so its caption carries the term's first use on home: linked to the hub's glossary as pour_claim_refs.py links a
-# page's own terms, and that script gives a copy's terms to the prose tip (DIRECTION-R2 3.9; critic-system 13). A caption that no longer holds the word,
+# page's own terms. A caption that no longer holds the word,
 # or already marks a term, is left as its page built it.
 CAPTION_TERMS = {"ai-hour": ("wh", "Watt-hours"), "dc-project": ("amw", "aMW")}
 SUBTITLE = re.compile(r'<p class="caption">(.*?)</p>', re.S)

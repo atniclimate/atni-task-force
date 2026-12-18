@@ -13,7 +13,12 @@ const listed = read('site/explorer/sources/index.html');
 const onSources = receiptsOn('site/explorer/sources/index.html');
 const receipt = (id) => (onSources(id) ?? '').replace(/\s+/g, ' ').trim();
 const claimOf = (a) => a.getAttribute('href').split('#src-')[1];
-const oracle = JSON.parse(fixture('work/site-refresh/tmp/explorer-oracle.json', 'Rebuild it with python scripts/resource_model.py --oracle.'));
+// Public controls and static markup can be checked without the local model fixture.
+let reference;
+const oracle = new Proxy({}, { get(_, key) {
+  reference ??= JSON.parse(fixture('work/site-refresh/tmp/explorer-oracle.json', 'Rebuild it with python scripts/resource_model.py --oracle.'));
+  return reference[key];
+} });
 const near = (a, b, message) => { count(); assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1e-6, Math.abs(b)) + 1e-12, `${message}: ${a} against ${b}`); };
 // The same shape as Python's answer, every number within the tolerance and every word exact.
 const deepNear = (a, b, message) => {
@@ -129,14 +134,15 @@ function noScript() {
   eq([...document.querySelectorAll('section.panel')].map((n) => n.id).join(), PANELS.join(), 'and so do the panels');
   ok(document.querySelector('.section-strip a.strip-out[data-not-tab][href="sources/"]'), 'and the Sources page is the strip\'s last link');
   const brief = document.querySelector('header.brief');
-  ok(brief && /^Run your own numbers$/.test(text(brief.querySelector('h1'))), 'the brief states what the page settles');
-  ok(/These are modeled estimates, not measurements/.test(text(brief.querySelector('.brief-lead'))) && /open-book model checked against published figures/.test(text(brief.querySelector('.brief-lead'))), 'the brief says modeled, and names the model as the owner ruled');
+  eq(text(brief.querySelector('h1')), 'What does digital activity cost?', 'the brief states what the page settles');
+  ok(/estimate electricity, water, emissions and cost/.test(text(brief.querySelector('.brief-lead'))), 'the lead identifies all four estimates');
   ok(!document.querySelector('.page-band-figures, .x-band, .x-facts') && !brief.querySelector('a[href^="sources/#src-"]'), 'no figures or claim ids in the opener (explorer-28)');
-  ok(/Sources checked/.test(text(brief.querySelector('.brief-meta'))) && brief.querySelector('.brief-meta a[data-sources][href="sources/"]') && brief.querySelector('.brief-meta a[href="sources/#method"]'), 'the brief links the Sources page and the method');
+  const links = document.querySelector('#all-sources .brief-meta');
+  ok(/Sources checked/.test(text(links)) && links.querySelector('a[data-sources][href="sources/"]') && links.querySelector('a[href="sources/#method"]'), 'the closing notes link the Sources page and the method');
   const bar = document.getElementById('scenario');
   ok(!brief.querySelector('.x-presets') && waits(bar.querySelector('.x-presets')) && bar.querySelectorAll('.x-presets [data-preset-x]').length === 2, 'two starting points, at the bar\'s left end (a scenario choice), which wait on a script');
   ok(bar && !bar.closest('[role="tabpanel"], section.panel'), 'the scenario bar stands on every tab');
-  ok([...document.querySelectorAll('.wall-key-spread, .x-ruler + .wall-key')].every((n) => /Spread, not a confidence interval\. To test a limit/.test(text(n))) && document.querySelectorAll('.wall-key-spread').length > 10, 'every plot with spreads says what a spread is, beside its key, so the bar is one line');
+  ok([...document.querySelectorAll('.wall-key-spread, .x-ruler + .wall-key')].every((n) => /The range shows how results change at the lowest and highest input values/.test(text(n))) && document.querySelectorAll('.wall-key-spread').length > 10, 'every plot with spreads says what a spread is, beside its key, so the bar is one line');
   ok(waits(bar.querySelector('.x-measure')) && waits(bar.querySelector('[data-open-settings]')), 'its measure and Fine-tune wait on a script');
   ok(['gf-001', 'gf-007', 'gf-062'].every((id) => src.querySelector(`#project-scale a[href="#src-${id}"]`)) && [...document.querySelectorAll('#p-grid option:not([value=""])')].every((o) => o.dataset.claims),
     'every feed the proposal lists carries its grid factor\'s claims, and its Sources section lists them (explorer-03 hard line)');
@@ -171,9 +177,9 @@ function noScript() {
   for (const r of document.querySelectorAll('.plate-plot [data-row]')) ok(text(r.querySelector('.ladder-value')).length > 0, `${r.dataset.row} shows a value without scripts`);
   ok(document.querySelectorAll('.wall-row .w:not([hidden])').length > 40, 'the Wall is drawn without scripts');
   ok(document.querySelector('#your-use .wall-track .w-rou:not([hidden])'), 'the router sits left of the wall');
-  eq([...document.querySelectorAll('#your-use .wall-key li')].map(text).join('|'), 'Your side: device, router|Beyond the wall: network, data center or node|Another boundary: a reading beside the row, never added to it|Spread, not a confidence interval. To test a limit, such as a budget or a line\'s capacity, read the high end.', 'the key sets each swatch beside its own word, by side (explorer-26, -27), and names the hollow bracket (12/02/2026)');
+  eq([...document.querySelectorAll('#your-use .wall-key li')].map(text).join('|'), 'Your side: device, router|Beyond the wall: network, data center or node|Another boundary: a reading beside the row, never added to it|The range shows how results change at the lowest and highest input values. It does not measure probability.', 'the key sets each swatch beside its own word, by side (explorer-26, -27), and names the hollow bracket (12/02/2026)');
   eq([...document.querySelectorAll('#your-use .wall-key li .plate-square')].map((c) => c.className.replace('plate-square w-key-', '')).join(), 'dev,rou,net,dc', 'one swatch to a word');
-  ok(/^The wall is zero; one scale runs out both ways\.$/.test(text(document.querySelector('#your-use .wall-words'))) && document.querySelector('#your-use .wall-words').nextElementSibling.matches('.wall-rows'), 'and says once how to read the Wall, over its first row (explorer-34)');
+  ok(/^Bars start at zero on the vertical line\. The thin band shows the range of estimates\.$/.test(text(document.querySelector('#your-use .wall-words'))) && document.querySelector('#your-use .wall-words').nextElementSibling.matches('.wall-rows'), 'and says once how to read the Wall, over its first row (explorer-34)');
   ok(!/wall-key[^{]*\{[^}]*--w-on/.test(read('site/assets/css/explorer.css')), 'the key is never repainted by the selection (explorer-26)');
   eq([...document.querySelectorAll('#your-use .wall-axis .wall-zero')].map(text).join(), '0', 'its zero is printed once, at the wall (explorer-16)');
   ok(!/your side/.test(text(document.querySelector('[data-board="where.prompt"] .wall-axis'))), 'and no left tick names its side again');
@@ -183,7 +189,7 @@ function noScript() {
     ok(cell, `${tr.dataset.tr}: its table row has a claims cell`);
     for (const a of cell.querySelectorAll('a[data-claim]')) ok(receipt(`src-${a.dataset.claim}`) && /^(verified|partly verified)$/.test(a.nextSibling.textContent.trim()) && a.parentElement.querySelector('.st'), `${tr.dataset.tr}: ${a.dataset.claim} links its receipt, with its status in a word and a square`);
   }
-  ok(document.querySelectorAll('[data-setting-list] li').length === 27, 'the settings read as a list'); // 21, and the six of 12/02/2026: the image model and its attempts, the short-video boundary, and stored data's building, redundancy and plan list
+  eq(document.querySelectorAll('[data-setting-list] li').length, 28, 'the settings include weekly coding workload');
   ok(document.getElementById('settings').tagName === 'DIALOG' && !document.getElementById('settings').open, 'Fine-tune is a modal, closed until opened (explorer-04)');
   ok(document.querySelectorAll('#settings input[data-setting]').length >= 60, 'every option stands in it');
   eq([...document.querySelectorAll('#settings .x-fine-group > h3')].map(text).join('|'), 'Your Side|Rates|Stored Data|Grids|Money|Node Already On|Files', 'in headed groups');
@@ -212,10 +218,10 @@ function noScript() {
   eq(document.querySelector('input[data-field="screen"]').max, '168', 'a week holds 168 screen hours (explorer-10)');
   ok([...document.querySelectorAll('.x-plate .x-modeled')].every((n) => n.open), 'and How this is modeled too');
   ok(!/Model default/.test(text(document.getElementById('your-use'))), 'no default under each field');
-  eq(text(document.querySelector('#your-use .x-start')), 'A starting point: one hour of each activity in a week at the model\'s rates. Change any count in its row.', 'what the counts start from prints once, over the rows');
+  eq(text(document.querySelector('#your-use .x-start')), 'Enter weekly hours or counts in each row. Set an activity to zero to leave it out.', 'the weekly input instructions appear above the rows');
   ok(document.querySelector('[data-d="week"]').closest('#your-use .plate-controls'), 'the week across the rows stands apart from the window, under the plot it adds up');
   ok(/7 hours/.test(text(row(document, 'use.screen'))), 'the screen row');
-  ok(/coding hour/.test(text(document.querySelector('[data-title="use"]'))), 'the answer is poured');
+  ok(/largest activity share comes from agentic coding/.test(text(document.querySelector('[data-title="use"]'))), 'the answer names the largest activity');
   for (const n of document.querySelectorAll('main [data-m]')) ok(text(n) !== 'x' && text(n) !== '', `poured ${n.dataset.m}`);
   for (const n of src.querySelectorAll('main [data-m]')) ok(text(n) !== 'x' && text(n) !== '', `poured on the Sources page ${n.dataset.m}`);
   ok(!/\bFor scale\b/.test(text(document.getElementById('project-scale'))), 'project scale fills in no sentence for scale');
@@ -233,7 +239,7 @@ function noScript() {
   eq(example.dataset.load, String(demand.value * 8760), 'the load is the region\'s, in the field\'s MWh a year');
   const exampleNote = text(document.querySelector('#project-scale .plate-plot .x-start'));
   ok(exampleNote.includes(`${demand.value.toLocaleString('en-US')} aMW`) && exampleNote.includes(`${(demand.value * 8760).toLocaleString('en-US')} MWh`) && /dem-058: verified against the source/.test(exampleNote) && demand.status === 'verified', 'its sentence shows the arithmetic, the claim, and its status');
-  ok(/not a proposal/.test(exampleNote) && /picks no feed/.test(exampleNote), 'and says it is no proposal and picks no feed');
+  ok(/hypothetical project/.test(exampleNote) && /picks no feed/.test(exampleNote), 'the example is hypothetical and selects no electricity supply');
   ok(document.querySelector('#project-scale .x-start a[href="sources/#src-dem-058"]') && /Verified against the source/.test(receipt('src-dem-058')), 'with its receipt');
   // Method: the first sentence is the bold one, and the words stay the model's.
   eq(text(src.querySelector('.x-disclaimer')), model.disclaimer.replace(/\s+/g, ' ').trim(), 'the disclaimer is word for word');
@@ -293,7 +299,7 @@ function noScript() {
   ok(/Illustrative Carbon Damage, Off by Default/.test(text(src.getElementById('method'))) && /not a damage estimate/.test(text(src.getElementById('method'))), 'the damage families print in Method, each saying what it is');
   ok(waits(document.querySelector('[data-damage]')) && document.querySelector('[data-d="damage"]').hidden, 'and the control and its line wait on a script');
   ok(receipt('src-mv-001') && receipt('src-ex-002') && receipt('src-mv-005'), 'the second version\'s receipts ship');
-  ok(document.querySelector('a[href="sources/#src-mv-004"]') && /sf-035/.test(text(document.querySelector('#not-the-building .x-picture:last-child'))), 'the spread of a session and the cloud share name their claims');
+  ok(document.querySelector('details a[href="sources/#src-au-043"]') && /sf-035/.test(text(document.querySelector('#not-the-building .x-picture:last-child'))), 'the coding workload and cloud share explanations cite their sources');
   ok(!/twenty watts|a hundred watts|about three times|doubles the coding/.test(text(src.getElementById('method'))), 'the sentences the rerun overturned are gone');
   ok(/halves at 19 W and doubles at 82 W/.test(text(src.getElementById('method'))) && /misses by 3\.2 times/.test(text(src.getElementById('method'))) && /1\.9 times and the coding hour's 1\.7 times/.test(text(src.getElementById('method'))), 'and their replacements are poured');
   ok(/vendor's app sends its readings to that vendor/.test(text(src.getElementById('method'))), 'and the smart plug says a vendor\'s app sends the readings on');
@@ -443,6 +449,13 @@ async function everyOption() {
       }
     }
   }
+  for (const profile of ['median', 'mean']) {
+    const { tree } = new ex.Run(D, { coding_profile: profile }, {});
+    const unit = profile === 'median' ? tree.catalog.coding_session.wh / tree.p.coding_turns
+      : tree.catalog.coding_hour.layers.data_center / tree.p.turns_per_hour;
+    near(tree.use.coding.by.dc.wh, unit * tree.p.turns_per_hour, profile + ' coding workload');
+    options += 1;
+  }
   ok(options === Object.values(D.sel).reduce((n, s) => n + Object.keys(s.opts).length, 0) && options > 41, 'every option of every setting ran');
   ok(exit > 0, 'and comparison E moved with them');
   console.log(JSON.stringify({ options, rows_compared: rows, exit_rows: exit }));
@@ -556,7 +569,7 @@ async function behavior() {
   const screenParts = V0.parts('use.screen', 'wh');
   const codingParts = V0.parts('use.coding', 'wh');
   near((useLay.items['use.screen'].dev[1] + useLay.items['use.screen'].rou[1]) / (screenParts.dev + screenParts.rou), (useLay.items['use.coding'].net[1] + useLay.items['use.coding'].dc[1]) / (codingParts.net + codingParts.dc), 'one scale on both sides of the wall');
-  ok(!document.querySelector('[data-board="use"] .wall-axis-left span'), 'at one step no tick stands under the screen bar');
+  eq(text(document.querySelector('[data-board="use"] .wall-axis-left span')), '50', 'the smaller weekly coding estimate leaves room for the screen tick');
   eq(text(document.querySelector('[data-board="use"] .wall-axis-left i')), 'One scale, both ways', 'and the axis says the left side reads on the same ruler');
   const whereLay = V0.layout(V0.boardKeys('where.prompt', 'wh'), 'wh', false, V0.boardScale('where.prompt', 'wh'));
   const whereLeft = whereLay.ticks.filter((t) => t.left);
@@ -749,7 +762,12 @@ async function behavior() {
   setField(window, prompts, 10);
   near(chatWh, 2 * ex.view.val('use.chat', 'wh'), 'twice the prompts, twice the row');
   near(ex.view.val('use.chat', 'wh'), ex.view.t.same_hour.chat.activity_added, 'at the defaults a row equals the model\'s activity term');
-  near(ex.view.val('use.coding', 'wh'), ex.view.t.catalog.coding_hour.wh - ex.view.t.catalog.coding_hour.layers.router - ex.view.t.catalog.coding_hour.layers.device, 'the coding row is the hour less the screen and router');
+  const smaller = ex.view.val('use.coding', 'wh');
+  setRadio(window, document.querySelector('#your-use input[data-setting="coding_profile"][value="mean"]'));
+  near(ex.view.val('use.coding', 'wh'), ex.view.t.catalog.coding_hour.wh - ex.view.t.catalog.coding_hour.layers.router - ex.view.t.catalog.coding_hour.layers.device, 'mean turns reproduce the catalog less the screen and router');
+  ok(smaller < ex.view.val('use.coding', 'wh'), 'a median-sized turn uses fewer tokens');
+  setRadio(window, setting(document, 'coding_profile', 'median'));
+  near(ex.view.val('use.coding', 'wh'), smaller, 'the two controls agree');
   const week = document.querySelector('[data-d="week"]');
   ok(/At API list/.test(text(week)) && /revenue, not a cost/.test(text(week)), 'price in lines by basis');
   ok(!/total/i.test(text(week)), 'no total in the week');
@@ -1168,7 +1186,7 @@ async function behavior() {
   ok(!warnTop.hidden && warnTop.closest('[role="tabpanel"]') === null && /does not match the model/.test(text(warnTop)), 'a warning does not wait in a plate: it stands over every panel');
 
   // Print: the open tab, its plates whole, and the settings.
-  ok(document.querySelectorAll('[data-setting-list] li').length === 27, 'the settings list prints');
+  eq(document.querySelectorAll('[data-setting-list] li').length, Object.keys(ex.data.sel).length, 'the settings list prints');
   ok(document.querySelector('.wall-row .w-dc[style]'), 'print has the Wall');
 }
 // The screen-reader report, R2 to R4, and the platform report's finding 4, on the Explorer -------------------------------------------------
@@ -1487,7 +1505,7 @@ async function secondVersion() {
   compare('C');
   rule('node');
   const cBlock = document.querySelector('.x-custody-block[data-group="comparison:C"]');
-  ok(/Lowest figure against lowest figure, the rows that stay run higher on idle watts, paid hours, price, and energy\. A vendor's figure may count fewer items than a node's; the plate's boundary note says what each row counts\./.test(text(cBlock)), 'it names where the rows that stay run higher, and that the two sides may count different things');
+  ok(/At the low end of each range, retained workloads run higher on idle watts, paid hours, price, and energy\. A vendor estimate may cover fewer costs than running a local server\. Check what each row includes\./.test(text(cBlock)), 'it names where the rows that stay run higher, and that the two sides may count different things');
   ok(/^Rows that leave, each with why it does not meet the rule$/.test(text(cBlock.querySelector('.label'))), 'and labels the rows that leave');
   key(window, plot, 'Home');
   key(window, plot, 'End');
@@ -1533,9 +1551,9 @@ async function secondVersion() {
   eq(text(foot('arch')), want.line, 'the foot of the plate holds Python\'s sentence');
   for (const name of ['where', 'lever', 'cross', 'catalog']) {
     const holds = [...document.querySelectorAll(`[data-plate-x="${name}"] .plate-plot [data-row]`)].some((n) => V.isMoved(n.dataset.row));
-    ok(!foot(name).hidden && text(foot(name)) === (holds ? want.line : `${want.line_unused} No row on this plate uses it.`), `the foot of ${name} holds it, in the form for ${holds ? 'a plate it moved' : 'a plate it did not move'}`);
+    ok(!foot(name).hidden && text(foot(name)) === (holds ? want.line : `${want.line_unused} No row in this chart uses it.`), `the foot of ${name} holds it, in the form for ${holds ? 'a plate it moved' : 'a plate it did not move'}`);
   }
-  eq(text(foot('use')), `${want.line_unused} No row on this plate uses it.`, 'and a plate with no moved row names the reading without saying it includes it');
+  eq(text(foot('use')), `${want.line_unused} No row in this chart uses it.`, 'and a plate with no moved row names the reading without saying it includes it');
   ok(/Includes your measurement, not verified by ATNI/.test(text(document.querySelector('[data-measured-why]'))), 'Settings confirms it');
   await settle(); // the address follows the redraw
   noTyped(window, 'it stays off the address');

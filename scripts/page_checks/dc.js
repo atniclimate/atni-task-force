@@ -95,8 +95,8 @@ async function tabs() {
   const qs = [...agenda.querySelectorAll('.agenda-q > a[role="tab"]')];
   eq(qs.map((a) => a.getAttribute('aria-controls')).join(), 'face-load,face-project,face-asks', 'three faces');
   eq(agenda.querySelector('[role="tablist"]').getAttribute('aria-orientation'), 'vertical', 'a vertical tablist');
-  eq(agenda.querySelector('[data-answer="dc-pnw-load"]').textContent, "The Council's mid input for data centers and chip fabs is 2,475.1 aMW in 2030, about 11 percent of the region's 22,000 aMW today.", 'the load answer, its year ungrouped');
-  eq(agenda.querySelector('[data-answer="dc-project"]').textContent, "A 125 MW project at a 0.8 load factor averages 100 aMW, about 0.45 percent of the region's load today.", 'the proposal answer');
+  eq(agenda.querySelector('[data-answer="dc-pnw-load"]').textContent, "2030 demand in the mid scenario equals 11 percent of today’s regional demand.", 'the load answer, its year ungrouped');
+  eq(agenda.querySelector('[data-answer="dc-project"]').textContent, "A 125 MW project would average 100 megawatts at the selected load factor.", 'the proposal answer');
   const adds = [...document.querySelectorAll('#face-asks [data-sheet-add]')];
   eq(adds.length, 8, 'eight sets on the third face');
   for (const b of adds) {
@@ -132,9 +132,9 @@ async function deepLinks() {
   ok(!checklists.document.getElementById('questions').hidden, '#checklists opens Questions');
   ok(checklists.document.getElementById('q-consent').closest('form.asks[data-sheet]#checklists'), 'where every set is one fieldset of the page form');
   eq(checklists.errors.join(), '', '#checklists no errors');
-  // The brief carries no figure (data-centers-22); its Sources link leads the page's receipts, and an old link to a receipt here goes on to the same id there.
-  eq([...document.querySelectorAll('.brief .figure-num')].map((n) => n.textContent).join(), '11/04/2026', 'the brief holds only the date its sources were checked');
-  eq(document.querySelector('.brief a[data-sources]').getAttribute('href'), 'sources/', 'the brief links the Sources page');
+  // The resources section links the page's receipts, and an old link to a receipt here goes on to the same id there.
+  eq([...document.querySelectorAll('.dc-resources .figure-num')].map((n) => n.textContent).join(), '11/04/2026', 'the supporting links include a review date');
+  eq(document.querySelector('.dc-resources a[data-sources]').getAttribute('href'), 'sources/', 'further reading links the Sources page');
   ok(document.querySelector('.brief-meta a[href$="atni-res-2026-034-tiered-sovereign-data-framework.pdf"]') && document.querySelector('.brief-meta a[href="resource-use/"]'), 'the resolution and the companion page sit in its meta line (data-centers-32)');
   for (const id of ['dem-058', 'dem-073']) {
     ok(receipt(`dc-pnw-load-source-${id}`), `${id}: its receipt is on the Sources page`);
@@ -160,8 +160,17 @@ async function council() {
   eq(p.plot.querySelectorAll('.plate-svg').length, 1, 'one svg');
   eq(p.plot.querySelectorAll('.m-band').length, 1, 'a band');
   eq(p.plot.querySelectorAll('.dc-ctx, .m-count').length, 0, 'Lines is one picture, with the squares in the second view');
-  eq(row(p.root, '2030').getAttribute('aria-selected'), 'true', 'default year');
-  ok(leads(p.reading.textContent, ['2030', '2,475.1 aMW', '11 percent', '22,000 aMW', '1,512.8', '4,988.7', '2,020.4 aMW']), 'default Reading');
+  const yearButton = (year) => p.root.querySelector(`.dc-years button[data-year="${year}"]`);
+  const checkYear = (year) => {
+    const mark = row(p.plot, year);
+    eq(mark.getAttribute('aria-selected'), 'true', `selected year ${year}`);
+    eq(p.plot.getAttribute('aria-activedescendant'), mark.id, 'the active option is on the chart');
+    eq(p.plot.style.getPropertyValue('--at'), `${mark.dataset.nx}px`, 'the needle follows the year');
+    eq(yearButton(year).getAttribute('aria-pressed'), 'true', 'the same year button is pressed');
+    eq(p.root.querySelectorAll('.dc-years button[aria-pressed="true"]').length, 1, 'only one year pressed');
+  };
+  checkYear('2030');
+  ok(leads(p.reading.textContent, ['2030', '2,475.1 aMW', '11 percent', '22,000 aMW']), 'default Reading');
   eq(p.reading.textContent.split('2,475.1').length, 2, 'the Reading states the figure once');
   ok(/#dc-pnw-load \.plate-values \{ display: none/.test(read('site/assets/css/dc.css')), 'and no list under it repeats it');
   ok(p.facts.textContent.includes('2,020.4 (1,301.9 to 4,429.3) aMW'), 'data centers only keeps its range in how this is modeled');
@@ -186,29 +195,34 @@ async function council() {
   // The strip: the region's load today as the whole bar, the chosen input filled, the three inputs ticked with their shares.
   const strip = () => p.plot.querySelector('.dc-strip');
   const shares = () => [...strip().querySelectorAll('.dc-strip-ticks text')].map((n) => n.textContent).join('|');
-  eq(shares(), 'Low 6.9|Mid 11|High 23', 'each share the plate prints');
+  eq(shares(), 'Low 6.9%|Mid 11%|High 23%', 'each share carries a percent sign');
   const whole = +strip().querySelector('.dc-strip-all').getAttribute('width');
   near(parseFloat(strip().querySelector('.dc-strip-fill').style.width) / whole, 2475.1 / 22000, 'the fill is the input over the region');
   setRadio(window, p.radio('pnw_case', 'high'));
   ok(leads(p.reading.textContent, ['2030', '4,988.7 aMW', '23 percent']), 'the case moves the Reading');
   near(parseFloat(strip().querySelector('.dc-strip-fill').style.width) / whole, 4988.7 / 22000, 'and the fill');
-  eq(p.root.querySelector('.plate-title').textContent, "The Council's high input puts data centers and chip fabs at 4,988.7 aMW in 2030, in a region using 22,000 today", 'and the title');
+  eq(p.root.querySelector('.plate-title').textContent, "Power demand from data centers and chip factories", 'the subject stays visible when switching scenario');
   eq(p.root.querySelectorAll('.plate-table tbody tr').length, 6, 'the Table holds all six, each with its claim');
   eq([...p.root.querySelectorAll('.plate-table [data-cell*="|share"]')].map((n) => n.textContent).join('|'), '23|31|11|13|6.9|7.2', 'each with its own share, never its year\'s first');
   fire(window, p.root.querySelector('[data-reset]'), 'click');
   key(window, p.plot, 'ArrowRight');
-  eq(row(p.root, '2046').getAttribute('aria-selected'), 'true', 'arrow moves the year');
+  checkYear('2046');
   ok(leads(p.reading.textContent, ['2046', '2,958.4']), 'Reading follows');
-  eq(document.querySelector('[data-answer="dc-pnw-load"]').textContent, "The Council's mid input for data centers and chip fabs is 2,958.4 aMW in 2046, about 13 percent of the region's 22,000 aMW today.", 'and the agenda answer with it');
+  eq(document.querySelector('[data-answer="dc-pnw-load"]').textContent, "2046 demand in the mid scenario equals 13 percent of today’s regional demand.", 'and the agenda answer with it');
   ok(p.facts.textContent.includes('29,600 to 39,800 aMW') && p.facts.textContent.includes('Limit:'), 'the region in 2046 with its limit');
   ok(p.chips().some((c) => c.dataset.claim === 'dem-092'), 'its receipt');
   ok(!p.chips().some((c) => c.dataset.claim === 'dem-070'), 'only what the panel shows');
   key(window, p.plot, 'Home');
-  eq(row(p.root, '2030').getAttribute('aria-selected'), 'true', 'Home');
+  checkYear('2030');
   ok(leads(p.reading.textContent, ['2030', '2,475.1']), 'Reading');
-  fire(window, row(p.root, '2046').querySelector('.m-hit'), 'click');
-  eq(row(p.root, '2046').getAttribute('aria-selected'), 'true', 'a click selects');
-  fire(window, row(p.root, '2030').querySelector('.m-hit'), 'click');
+  fire(window, row(p.plot, '2046').querySelector('.m-hit'), 'click');
+  checkYear('2046');
+  const firstYear = yearButton('2030');
+  firstYear.focus();
+  firstYear.click();
+  checkYear('2030');
+  eq(document.activeElement, firstYear, 'year button keeps focus');
+  ok(leads(p.reading.textContent, ['2030', '2,475.1']), 'year button changes the reading');
   ok(p.root.querySelector('[data-copy]') && p.root.querySelector('[data-reset]'), 'copy and reset');
   eq(errors.join(), '', 'no script errors');
 }
@@ -461,7 +475,7 @@ async function tradeoffs() {
   key(window, m.plot, 'ArrowDown');
   ok(leads(m.reading.textContent, ['1.45']), 'down moves a row');
   key(window, m.plot, 'ArrowRight');
-  ok(/Workload/.test(m.reading.textContent), 'a word cell');
+  ok(/computing, cooling and other operations/.test(m.reading.textContent), 'a question about local power use');
   eq(m.chips().length, 0, 'no receipt on words');
   fire(window, row(m.root, 'heat--national').querySelector('.matrix-figure'), 'click');
   ok(holds(m.reading.textContent, ['+2 degrees C']) && m.reading.textContent.includes('Limit:'), 'a partly figure keeps its limit');
@@ -523,35 +537,33 @@ async function tradeoffs() {
 async function jobs() {
   const { window, document, errors } = await load('#jobs');
   const p = parts(document, 'dc-jobs-per-mw');
-  // One ruler: each end is its figure over the ruler's top, so the bars' lengths compare, and the needle stands at the reader's megawatts on the same numbers.
+  // The scale compares on-site work only, with project capacity as the input.
   const spot = (k, name) => place(row(p.root, k), name);
-  const ticks = (k = 'other') => [...row(p.root, k).querySelectorAll('.instrument-ends span')].map((n) => n.textContent).join('|');
+  const ticks = () => [...row(p.root, 'ops').querySelectorAll('.instrument-ends span')].map((n) => n.textContent).join('|');
   const onRuler = (top, mw, message) => {
-    near(spot('mw', 'x'), mw / top, `${message}: the project`);
-    near(+p.plot.style.getPropertyValue('--at'), mw / top, `${message}: the needle stands there`);
+    eq(Number(p.typed('j_mw').value), mw, `${message}: capacity input`);
+    ok(p.plot.classList.contains('no-needle') && !row(p.plot, 'mw'), `${message}: no MW comparison on the employment axis`);
     near(spot('build', 'lo'), (mw * 0.7) / top, `${message}: construction, low`);
     near(spot('build', 'hi'), (mw * 2) / top, `${message}: construction, high`);
     near(spot('ops', 'lo'), (mw * 0.15) / top, `${message}: operations, low`);
     near(spot('ops', 'hi'), (mw * 0.35) / top, `${message}: operations, high`);
-    near(spot('other', 'x'), (mw * 2.7) / top, `${message}: other local jobs`);
+    eq(row(p.plot, 'other').querySelector('.ladder-value').textContent, `${(mw * 2.7).toLocaleString('en-US')} jobs`, `${message}: separate county figure`);
   };
-  ok(leads(p.reading.textContent, ['100 MW', '70', '200', '15', '35', '270']), 'default');
+  ok(leads(p.reading.textContent, ['100 MW', '70', '200']) && p.reading.textContent.includes('temporary'), 'peak staffing is temporary');
   eq(row(p.root, 'build').getAttribute('aria-selected'), 'true', 'construction is selected first');
   // The claim zone holds the title, one short paragraph, and the controls. The rest moved under the plate, with the county figure poured and its limit printed.
   eq([...p.root.querySelectorAll('.plate-claim > p')].filter((n) => !/eyebrow|plate-foot/.test(n.className)).length, 1, 'one paragraph beside the plot');
   const how = document.getElementById('jobs-how-long').closest('.dc-after');
-  ok(!how.closest('details') && how.querySelector('p').textContent.startsWith('A data center brings many jobs while it is built and few once it runs.'), 'its one short section reads as prose, its finding first (data-centers-21)');
+  ok(!how.closest('details') && how.querySelector('p').textContent.startsWith('One study of counties'), 'the county estimate and its scope are visible');
   eq(how.querySelector('[data-pour="jb-035"][data-field="text"]').textContent, '2.7', 'the county figure, poured per MW');
   eq(how.querySelector('[data-pour="jb-035"][data-field="status"]').textContent, 'partly verified', 'with its status');
   ok(how.textContent.includes('(jb-035, partly verified)') && how.querySelector('[data-pour="jb-035"][data-field="limit"]').textContent.includes('association rather than cause'), 'its id and its limit');
-  ok(how.textContent.includes('The record shows what tax preferences bought in Washington and Georgia.'), 'and the sentence on the record');
+  ok(how.textContent.includes('audits of tax exemptions in Washington and Georgia'), 'and the sentence on the record');
   const sheet = read('site/assets/css/dc.css');
   ok(/\.dc-work-links \.bench-ruler \{ display: none; \}/.test(sheet) && /\.dc-work-links \.bench-link \{ font-size: 0\.9375rem; \}/.test(sheet), 'the two AI figures print no empty ruler, and their link is 0.9375rem');
-  onRuler(500, 100, 'at 100 MW');
-  eq(ticks(), '0|100|200|300|400|500', 'the ruler prints its numbers');
-  eq(ticks('mw'), ticks(), 'and repeats them under the first row');
-  eq(p.root.querySelector('.instrument > .needle .needle-label'), null, 'the needle is named by the row it stands on, not twice');
-  eq(row(p.root, 'mw').querySelector('.ladder-value').textContent, '100 MW', 'the project row');
+  onRuler(200, 100, 'at 100 MW');
+  eq(ticks(), '0|40|80|120|160|200', 'the ruler prints its numbers');
+  ok(p.root.querySelector('[data-param="j_mw"] label').textContent.includes('Project capacity (MW)'), 'capacity input names the unit');
   eq(row(p.root, 'build').querySelector('.ladder-value').textContent, '70 to 200 workers', 'construction');
   eq(row(p.root, 'ops').querySelector('.ladder-value').textContent, '15 to 35 FTE', 'operations');
   eq(row(p.root, 'other').querySelector('.ladder-value').textContent, '270 jobs', 'other local jobs');
@@ -560,20 +572,23 @@ async function jobs() {
   eq(record.querySelector('summary').textContent, 'The record', 'named so');
   ok(!record.open, 'and closed, so the first screen is the number and the sentence');
   eq(p.plot.getAttribute('aria-owns'), record.querySelector('.dc-fixed').id, 'and the plot still owns its rows');
-  eq(p.plot.querySelectorAll('.instrument-row').length, 4, 'the project and three ratios fill the plot');
+  eq(p.plot.querySelectorAll('.instrument-row').length, 3, 'employment rows only');
+  key(window, p.plot, 'ArrowDown');
+  ok(holds(p.reading.textContent, ['15 to 35 FTE', 'Full-time equivalents']), 'operations explains FTE');
+  key(window, p.plot, 'ArrowDown');
+  ok(holds(p.reading.textContent, ['270 jobs', 'Do not add']) && row(p.plot, 'other').textContent.includes('does not isolate indirect jobs'), 'county association is not an indirect job count');
+  key(window, p.plot, 'Home');
   eq(row(p.root, 'montana').querySelector('.ladder-num').textContent, '168', 'a fixed figure stands apart from its words');
   moves(window, p, () => setValue(window, p.slider('j_mw'), 500), (t) => leads(t, ['500 MW', '350', '1,000']), 'MW');
-  onRuler(2000, 500, 'at 500 MW');
-  eq(ticks(), '0|400|800|1,200|1,600|2,000', 'the ruler follows');
-  eq(ticks('mw'), ticks(), 'under the first row too');
+  onRuler(1000, 500, 'at 500 MW');
+  eq(ticks(), '0|200|400|600|800|1,000', 'the ruler follows');
   setValue(window, p.typed('j_mw'), 2000);
-  onRuler(10000, 2000, 'at the top of the range');
-  eq(ticks(), '0|2,000|4,000|6,000|8,000|10,000', 'the ruler at the top of the range');
+  onRuler(5000, 2000, 'at the top of the range');
+  eq(ticks(), '0|1,000|2,000|3,000|4,000|5,000', 'the ruler at the top of the range');
   window.size = { w: 280, h: 520 }; // the Table view narrows the plot
   window.observers.forEach((notify) => notify());
   await wait(40);
-  eq(ticks(), '0|10,000', 'a narrow plot keeps only the ruler\'s ends, so its numbers cannot run together');
-  eq(ticks('mw'), ticks(), 'under the first row too');
+  eq(ticks(), '0|5,000', 'a narrow plot keeps only the ruler\'s ends, so its numbers cannot run together');
   window.size = { w: 980, h: 520 };
   window.observers.forEach((notify) => notify());
   await wait(40);
@@ -607,9 +622,11 @@ async function jobs() {
   ok(p.reading.textContent.includes('Limit:'), 'a partly figure keeps its limit');
   ok(holds(row(p.root, 'wa-cost').textContent, ['0']), 'zero prints');
   key(window, p.plot, 'Home');
-  eq(row(p.root, 'mw').getAttribute('aria-selected'), 'true', 'keys reach the project row');
+  eq(row(p.root, 'build').getAttribute('aria-selected'), 'true', 'Home returns to construction');
   key(window, p.plot, 'ArrowDown');
-  eq(row(p.root, 'build').getAttribute('aria-selected'), 'true', 'keys move through rows');
+  eq(row(p.root, 'ops').getAttribute('aria-selected'), 'true', 'keys reach permanent employment');
+  key(window, p.plot, 'ArrowUp');
+  eq(row(p.root, 'build').getAttribute('aria-selected'), 'true', 'keys return to the first estimate');
   ok(holds(p.facts.textContent, ['0.7', '2.0']), 'the equation');
   eq(p.chips().filter((c) => c.dataset.claim === 'jb-023').length, 1, 'its receipt');
   fire(window, p.chips().find((c) => c.dataset.claim === 'jb-023').chip, 'click');
@@ -629,7 +646,7 @@ async function policy() {
   ok(climate.querySelector('a[href*="policy-sentinel"]') && climate.querySelector('[data-policy-checked]'), 'on the source line, which names Policy Sentinel and its date');
   ok(!document.querySelector('figure .climate-voice, [role="tablist"] .climate-voice'), 'and never on a plate or a tab');
   const watch = document.getElementById('policy-watch');
-  ok(watch.compareDocumentPosition(document.getElementById('policy-grid')) & 4, 'Policy Watch leads the tab (data-centers-34)');
+  ok(document.getElementById('policy-grid').compareDocumentPosition(watch) & 4, 'the decision grid precedes the policy searches');
   ok(html.includes('<!-- policy:watch -->') && html.includes('<!-- /policy:watch -->'), 'its list sits in the region build_energy_pages.py writes');
   ok(!/Import followed list/.test(document.getElementById('policy-landscape').textContent) && /Import followed list/.test(receipt('policy-sentinel') || ''), 'its import steps are on the Sources page');
   eq(document.querySelectorAll('#policy-landscape .dc-details > details').length, 4, 'Tribal, State, Federal, Alternatives');
@@ -653,8 +670,8 @@ async function project() {
   ok(['dem-058', 'dem-073'].every((id) => first.document.querySelector(`#dc-project .plate-table a[data-claim="${id}"]`)), 'and each figure has its claim in the Table');
   setValue(first.window, f.slider('p_mw'), 1000);
   eq(n('.dc-lit'), 8, 'eight orange squares at 1,000 MW');
-  eq(f.root.querySelector('.plate-title').textContent, "A 1,000 MW project at a 0.8 load factor would average 800 aMW, 3.6 percent of the region's load today", 'the title follows the settings (data-centers-07)');
-  eq(first.document.querySelector('[data-answer="dc-project"]').textContent, "A 1,000 MW project at a 0.8 load factor averages 800 aMW, about 3.6 percent of the region's load today.", 'and the agenda answer');
+  eq(f.root.querySelector('.plate-title').textContent, "How much power would a 1,000 MW facility use?", 'the title follows the settings (data-centers-07)');
+  eq(first.document.querySelector('[data-answer="dc-project"]').textContent, "A 1,000 MW project would average 800 megawatts at the selected load factor.", 'and the agenda answer');
   fire(first.window, f.root.querySelector('[data-preset="0.95"]'), 'click');
   ok(leads(f.reading.textContent, ['1,000 MW', '0.95', '950 aMW']), 'a load factor preset');
   ok(!/water|liters/i.test(f.reading.textContent), `Count reads the load and its share alone: ${f.reading.textContent}`);
@@ -793,9 +810,9 @@ async function atlas() {
   const dc = fig.querySelector('[data-atlas-kind] input[value="tx"]');
   setRadio(window, dc);
   ok([...fig.querySelectorAll('.dc-m')].every((m) => m.classList.contains('is-dim') === (m.dataset.kind !== 'tx')), 'a kind dims the others');
-  ok(/^\d+ of the 11 named proposals here (is|are) this kind\.$/.test(card.querySelector('.caption').textContent), `and the card says how many: ${card.querySelector('.caption').textContent}`);
+  ok(/^Showing \d+ of 11 proposals in this county\.$/.test(card.querySelector('.caption').textContent), `and the card says how many: ${card.querySelector('.caption').textContent}`);
   ok(fig.querySelector('.dc-off').textContent.startsWith('Off this sheet to the south: 7 in Nevada and northern California. Off this sheet to the east: 2 in eastern Montana.'), 'what lies off the sheet, in proposals, as words');
-  ok(holds(fig.querySelector('.plate-claim').textContent, ['83', 'A count of a curated public list on its date']), 'the title is the count, with its limit');
+  ok(holds(fig.querySelector('.plate-claim').textContent, ['83', 'Squares mark counties', 'selected data center']), 'the count and coverage limits precede the map');
   ok(fig.querySelector('.plate-title a.cr[data-claim="ld-001"]') && receipt('src-ld-001'), 'and its claim');
   // The title counts what the map places and what it cannot (r2-scripts-1): every one of its figures a claim mark, and the two parts add to the whole.
   const heads = [...fig.querySelectorAll('.plate-title a.cr')].map((a) => +a.textContent);
@@ -823,7 +840,7 @@ async function noScripts() {
   }
   ok(holds(document.querySelector('#dc-project .plate-setting').textContent, ['125']), 'the setting named');
   ok(document.querySelector('#dc-jobs-per-mw .plate-plot [data-row="naics"]'), 'without scripts the fixed record stays in the plot');
-  ok(document.querySelector('.brief-meta a[href="resource-use/"]') && !document.querySelector('header .subnav'), 'the other page of the family is a link in the brief');
+  ok(document.querySelector('.brief-meta a[href="resource-use/"]') && !document.querySelector('header .subnav'), 'the other page of the family is a link under further reading');
   eq(document.querySelector('.brief-meta a[href="resource-use/"]').textContent, 'Energy and Water Use', 'by the name the footer gives it');
   eq(document.querySelector('.brief-meta a[href="primer/"]').textContent, 'Kinds of Data Centers', 'the primer sits in the meta line');
   eq(document.querySelector('#perception #dc-ballots [data-row="oh"]')?.textContent.includes('21'), true, 'the ballots plate draws without scripts');
@@ -834,7 +851,7 @@ async function noScripts() {
   eq(document.querySelectorAll('#dc-tradeoff-matrix td[data-row="power--national"] .matrix-bar').length, 0, 'a lone figure has nothing to compare');
   eq(document.querySelectorAll('#dc-tradeoff-matrix td[data-row="emissions--national"] .matrix-bar').length, 0, 'nor figures in different units');
   eq(document.querySelector('[data-pour="dem-067"][data-field="text"]').textContent, '29', 'a poured figure');
-  eq(document.querySelector('[data-answer="dc-pnw-load"]').textContent.includes('2,475.1 aMW in 2030'), true, 'the built answer carries the starting figure');
+  eq(document.querySelector('[data-answer="dc-pnw-load"]').textContent.includes('2030 demand in the mid scenario equals 11 percent'), true, 'the built answer carries the starting figure');
   ok(!document.querySelector('.key-facts, .page-hero, .dc-fact, .page-band'), 'with no raised box and no band of figures');
   for (const id of ['purpose', 'why-now', 'environmental-impacts', 'policy-landscape', 'alternatives', 'questions', 'policy-watch', 'land', 'climate', 'dc-atlas', 'land-records', 'checklists']) ok(document.getElementById(id), `${id} survives`);
   const slots = html.match(/<!-- SLOT:data-centers:[a-z-]+ -->/g);
@@ -855,7 +872,7 @@ async function perception() {
   const b = parts(document, 'dc-ballots');
   // holds, not leads: each label names a date or a quarter before its figure.
   ok(holds(b.reading.textContent, ['Ohio', '21', 'decided toward limits']), `ballots default: ${b.reading.textContent}`);
-  ok(holds(b.root.querySelector('.plate-title').textContent, ['53', '52']), 'its title, from the claims');
+  ok(holds(b.root.querySelector('.plate-title').textContent, ['52', '53']) && b.root.querySelector('.eyebrow').textContent.includes('November 14, 2026'), 'its decision count and reporting date');
   key(window, b.plot, 'End');
   ok(holds(b.reading.textContent, ['Nevada', '2026: 1.']) && !/\b1 measures\b/.test(b.root.textContent), `a single measure never reads as measures: ${b.reading.textContent}`);
   ok(b.facts.textContent.includes('29.3 percent yes'), 'and its vote share follows the row');

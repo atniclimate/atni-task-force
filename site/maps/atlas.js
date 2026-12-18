@@ -8,6 +8,7 @@ new ResizeObserver(measureHeader).observe(document.querySelector('.site-header')
 const atlas=assembleRegion(window.atlasSets,communicationRows)
 const {state,rings,counties,rows,areas,parcels,campusYears}=atlas
 // Market pairs carry no coordinates. City features are individual source segments.
+const hasWashington=Boolean(window.atlasSets.wa)
 const network=window.networkWA
 const markets=new Map(network?.markets)
 function communicationRows(data){
@@ -58,7 +59,7 @@ const tag=(s)=>`<span class="tag"><i style="background:${colors[s]}"></i>${s}</s
 const link=(url,title)=>`<a target="_blank" rel="noopener noreferrer" href="${esc(url)}">${esc(title)} ${outgoing}</a>`
 const options=a=>a.map(x=>'<option>'+esc(x)+'</option>').join('')
 const sampleButtons=samples.map(a=>'<button class="text" data-area="'+land.indexOf(a)+'">'+esc(a.name.split(' · ')[0])+' sample</button>').join('')
-if(network){
+if(hasWashington){
  kinds.push('Study group','Study request')
  types.push('Study groups','Study requests')
  shapes.push(symbol('M6 1A5 5 0 1 0 6 11A5 5 0 1 0 6 1M6 2.5A3.5 3.5 0 1 0 6 9.5A3.5 3.5 0 1 0 6 2.5'),shapes[1])
@@ -85,14 +86,14 @@ const marketLink=r=>geometryType(r)==='schematic'&&r[1]==='Market link'&&r[3]===
  &&r.network.endpoint_ids?.length===2&&r.network.endpoint_ids.every(id=>markets.has(id))
 const disk=location.protocol==='file:'
 const nameOf=r=>r[17]||r[1]
-const panelButton=(id,label)=>`<button data-tab="${id}">${label}</button>`
+const panelButton=(id,label)=>`<button data-tab="${id}" aria-controls="${id}">${label}</button>`
 const swatch=k=>`<i class="swatch" style="--c:${landColors[k]}"></i>`
 const areaToggle=k=>`<label class="item">${swatch(k)}${landLabels[k]}<input type="checkbox" data-overlay="${k}" ${['Tribal','Solar'].includes(k)?'checked':''}></label>`
 root.innerHTML=`
 <link rel="stylesheet" href="cesium/Widgets/widgets.css">
 <link rel="stylesheet" href="atlas.css">
-${network?'<link rel="stylesheet" href="look.css">':''}
-${network?'<link rel="stylesheet" href="places.css">':''}
+${hasWashington?'<link rel="stylesheet" href="look.css">':''}
+${hasWashington?'<link rel="stylesheet" href="places.css">':''}
 <link rel="stylesheet" href="siting.css">
 <header>
  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 14 20 5 38 14 20 23Z" fill="#79edd2"/><path d="M2 21 20 30 38 21M2 28 20 37 38 28" stroke="currentColor" stroke-width="3" fill="none"/></svg>Northwest <b>Energy Atlas</b></div>
@@ -101,17 +102,21 @@ ${network?'<link rel="stylesheet" href="places.css">':''}
 </header>
 <div class="workspace">
 <aside>
+ ${hasWashington&&!network?'<strong class="coverageWarning" role="status">Washington communications records could not load.</strong>':''}
  <div class="summary"><h1>${states[state]}</h1><div id="count" aria-live="polite"></div></div>
- <div class="explore">
-  <button id="detailTrip">${network?'Quincy · 60 cm':state==='or'?'Umatilla photo':'Kuna photo'}</button>
-  <button id="ground">Ground level</button>
-  <label><input type="checkbox" id="grid">Land-use grid</label>
- </div>
- <div id="placeControls"></div>
+ <details class="localViews" ${innerWidth>800 && innerHeight>=850?'open':''}>
+  <summary>${hasWashington?'Places, imagery and land use':'Imagery and land use'}</summary>
+  <div class="explore">
+   <button id="detailTrip">${hasWashington?'Quincy · 60 cm':state==='or'?'Umatilla photo':'Kuna photo'}</button>
+   <button id="ground">Ground level</button>
+   <label><input type="checkbox" id="grid">Land-use grid</label>
+  </div>
+  <div id="placeControls"></div>
+ </details>
  <div id="tabs">${panelButton('sites','Records')}${panelButton('layers','Layers')}${panelButton('areas','What is here?')}</div>
  <div id="sites" class="pane">
   <div class="filters">
-   <label class="focus-control">Focus<select id="focus">${options(Object.keys(presets))}<option disabled>Custom</option></select></label>
+   <label class="focus-control">Focus<select id="focus">${options(Object.keys(presets).filter(name=>network||name!=='Communications'))}<option disabled>Custom</option></select></label>
    <label id="fiber-date" class="focus-control" hidden>Fiber evidence by<input type="date" id="as-of" max="${network?.reviewed||''}"></label>
    <input type="search" id="search" aria-label="Find records" placeholder="Search a place, operator or plant">
    <div class="pair"><select id="status" aria-label="Status"><option value="">All stages</option>${options(Object.keys(colors))}</select>
@@ -123,7 +128,7 @@ ${network?'<link rel="stylesheet" href="places.css">':''}
  <div id="layers" class="pane scroll" hidden>
   <div id="groundInfo"></div>
   <div id="towns"></div>
-  <small>${network?'Quincy ground and fiber samples cover Washington only.':'Quincy imagery, annual cover and fiber records unavailable here.'} Elsewhere the regional image can appear blurred at street scale.</small>
+  <small>${network?'Quincy ground and fiber samples cover Washington only.':hasWashington?'Quincy ground samples cover Washington only. Fiber records could not load.':'Quincy imagery, annual cover and fiber records unavailable here.'} Elsewhere the regional image can appear blurred at street scale.</small>
   ${samples.some(a=>a.state==='or')?'<label class="item">Umatilla lots · near view<input id="lots" type="checkbox" checked></label>':''}
   <h3>Land & imagery</h3>
   <label class="item">Satellite imagery<input type="checkbox" id="image" checked></label>
@@ -142,7 +147,7 @@ ${network?'<link rel="stylesheet" href="places.css">':''}
   <div class="bar"><button class="text" id="inspectCenter">Inspect map center</button>
   <select id="browse" aria-label="Search within">
    <option value="">All layers</option><option value="context">Projects and links</option>
-   ${network?'<option value="models">3D features</option>':''}
+   ${hasWashington?'<option value="models">3D features</option>':''}
    ${samples.some(a=>a.state==='or')?'<option value="lots">Lot outlines</option>':''}
    <option value="areas">Land areas</option>
   </select></div></div>

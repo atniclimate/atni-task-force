@@ -187,7 +187,7 @@ window.inspection=(()=>{
   const near=local()&&view
   const candidates=near?index.inView(view):[]
   const lots=near&&$('lots')?.checked&&candidates.some(f=>f.kind==='Lot')
-  const roofs=near&&network&&[...models].some(f=>intersects([...f.point,...f.point],view))
+  const roofs=near&&hasWashington&&[...models].some(f=>intersects([...f.point,...f.point],view))
   const summary=[lots?'Gray lots · white selection · dashed hover':'',roofs?'Unlinked models · lavender roof, peach cylinders':''].filter(Boolean).join(' · ')
   if(legend.textContent!==summary)legend.textContent=summary
   if(!near)return
@@ -268,7 +268,7 @@ window.inspection=(()=>{
   if(p.has('layers'))for(const el of overlays)el.checked=p.get('layers').split(',').includes(el.dataset.overlay)
   for(const id of ['image','county','cover','lots'])if($(id)&&p.has(id))$(id).checked=p.get(id)==='1'
   // Oregon and Idaho have local windows but no Quincy comparison controls.
-  if(!network){$('detail').value='auto';$('cover').checked=false}
+  if(!hasWashington){$('detail').value='auto';$('cover').checked=false}
   filter();updateLand();areaList()
   if($('coverYear'))$('coverYear').dispatchEvent(new Event('change'))
   if($('detail')&&$('detail').value!=='auto')$('detail').dispatchEvent(new Event('change'))
@@ -301,7 +301,7 @@ window.inspection=(()=>{
    if(ground.active)ground.exit()
    closeCard()
    tab('layers')
-   if(network)quincy.autoZoom(true)
+   if(hasWashington)quincy.autoZoom(true)
    else quincy.townZoom(quincy.towns[0].name)
   }
   ui.addEventListener('click',ev=>{

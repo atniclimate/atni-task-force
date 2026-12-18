@@ -8,10 +8,10 @@
  "by": "boundary",
  "default": "chat",
  "eyebrow": "The same hour, modeled 11/2026",
- "title": "An hour of chat and an hour of video overlap, at about {now[chat][total]:.0f} and {now[video][total]:.0f} Wh; {fixed} Wh of each is your own screen and router",
- "subtitle": "Energy for one hour, in watt-hours, one boundary at a time.",
+ "title": "Chat and video estimates overlap at {now[chat][total]:.0f} and {now[video][total]:.0f} Wh per hour. The phone and router use {fixed} Wh in both.",
+ "subtitle": "Electricity use in watt-hours (Wh) for one hour of each activity.",
  "text": [
-  "This is the hour from the first question at the top of the page, with every assumption open to change. It compares one hour of chat, video, and a short-video feed on the same phone, each segment labeled measured or modeled."
+  "Choose which parts to count. Whole hour includes the device and any router use. Select an activity to see its energy breakdown and sources."
  ],
  "inputs": {
   "now": {

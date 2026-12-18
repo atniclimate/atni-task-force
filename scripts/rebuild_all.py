@@ -1,9 +1,10 @@
-"""Rebuilds every generated file in site/ in the one order that works, or checks that none is stale. CLAUDE.md names the order; this file runs it.
+"""Rebuild generated files in dependency order, or check their freshness.
 
   python scripts/rebuild_all.py           run each step in order; stop at the first that fails, with its exit code
+  python scripts/rebuild_all.py --public-pages   rebuild page markup from shipped claims and model only
   python scripts/rebuild_all.py --check   write nothing: run every builder's own check, then exit 1 naming each stale output
 
-The claim generators come first, where the data products table in CLAUDE.md places them. site_count_claims.py runs twice: before the plates and
+The claim generators come first. site_count_claims.py runs twice: before the plates and
 the home page read its library and policy counts (build_home.py stops if those differ from the data files), and after build_whats_new.py,
 whose rows it counts and whose page mark pour_claim_refs.py checks. The relief images (they need numpy and the inputs in H:/raw-data/relief), the
 project map, the share cards (they need VectorCraft), and the Briefing PDF (it needs Chrome) are rebuilt only when their own --check says stale. In --check mode the freshness tests stand in for the claims export,
@@ -57,15 +58,15 @@ def run(args):
     return subprocess.run([sys.executable, *args], cwd=ROOT).returncode
 
 
-def build():
-    for name, make, check, stale_only in STEPS:
+def build(steps=STEPS):
+    for name, make, check, stale_only in steps:
         if stale_only and run(check) == 0:
             continue
         code = run(make)
         if code:
             print(f"rebuild_all: stopped at {name}: python {' '.join(make)} exited {code}", file=sys.stderr)
             sys.exit(code)
-    print("rebuild_all: every step ran")
+    print("rebuild_all: selected steps complete")
 
 
 def check():
@@ -78,8 +79,19 @@ def check():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--check", action="store_true", help="write nothing; exit 1 naming each stale output")
-    (check if parser.parse_args().check else build)()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="write nothing; exit 1 naming each stale output")
+    mode.add_argument("--public-pages", action="store_true", help="use published inputs only, without local evidence, PDF or image generation")
+    args = parser.parse_args()
+    if args.public_pages:
+        # Exact commands only. In particular, never run build_plates --export-claims.
+        pages = ("build_plates", "build_explorer", "build_home", "build_index",
+                 "pour_claim_refs", "build_briefing", "add_page_meta")
+        build([(name, [f"scripts/{name}.py"], None, False) for name in pages])
+    elif args.check:
+        check()
+    else:
+        build()
 
 
 if __name__ == "__main__":

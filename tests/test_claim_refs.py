@@ -151,16 +151,15 @@ def test_the_check_reads_a_page_and_its_sources_page_together(tmp_path):
     assert cr.check_page("x/sources/index.html", listed, CLAIMS) != [], "without the site, a Sources page is checked as a plain page"
 
 
-def test_a_site_page_carries_the_tips_data_and_links_its_terms():
+def test_a_site_page_links_to_sources_and_glossary_without_duplicate_records():
     body = page(mark("fp-200", "45%"), '<span class="term" data-term="amw">aMW</span>').replace("<html>", '<html><head><link rel="stylesheet" href="../assets/css/site.css"></head>')
     out, problems = cr.pour(body, CLAIMS, "sources/")
     assert problems == []
-    data = json.loads(re.search(r'<script type="application/json" id="cr-data">(.*?)</script>', out).group(1))
-    assert data["claims"]["fp-200"] == {"title": "Title of fp-200", "url": "https://example.org/fp-200", "publisher": "A Publisher", "date": "01/01/2026",
-                                        "status": "partly verified", "limit": "One survey, not a census."}, "a mark's source, date, status, and limit"
-    assert data["terms"]["amw"]["name"] == "aMW" and data["terms"]["amw"]["words"] == cr.GLOSSARY["amw"][1], "and a term's definition"
-    assert 'href="../sources/#term-amw"' in out and '<script defer src="../assets/js/cite.js"></script>' in out, "from the page's own depth"
-    assert out.index("<!-- /cr-data -->") < out.index("</body>")
+    assert 'href="../sources/#term-amw"' in out
+    assert 'href="sources/#src-fp-200"' in out
+    assert "cr-data" not in out and "cite.js" not in out
+    legacy = out.replace("</body>", '<!-- cr-data --><script src="cite.js"></script><!-- /cr-data --></body>')
+    assert cr.pour(legacy, CLAIMS, "sources/") == (out, [])
     assert cr.pour(out, CLAIMS, "sources/") == (out, []), "and pouring again changes nothing"
     assert "has no definition" in cr.pour(body.replace('data-term="amw"', 'data-term="nope"'), CLAIMS, "sources/")[1][0]
     plain = page("no marks").replace("<html>", '<html><head><link rel="stylesheet" href="assets/css/site.css"></head>')
@@ -174,8 +173,7 @@ def test_a_copy_keeps_its_own_pages_marks_and_is_never_this_pages():  # data-cop
     out, problems = cr.pour(body, CLAIMS, "sources/")
     assert problems == [] and theirs in out, "the copy is left as its own page poured it, links and all"
     assert cr.cited(out, CLAIMS) == ["fp-200"], "so it is never listed or counted as this page's (the hub's row and Figures in the Text)"
-    data = json.loads(re.search(r'<script type="application/json" id="cr-data">(.*?)</script>', out).group(1))
-    assert set(data["claims"]) == {"fp-200", "fp-141"} and set(data["terms"]) == {"mw"}, "but the tip serves its marks too"
+    assert "cr-data" not in out
     assert cr.pour(out, CLAIMS, "sources/") == (out, [])
     assert cr.without_copies(out).count("data-copy-of") == 0 and "fp-200" in cr.without_copies(out)
     assert "never closes" in cr.pour(body.replace("</div></div>", "</div>"), CLAIMS, "sources/")[1][0], "a copy that never closes is a problem, not a skipped page"

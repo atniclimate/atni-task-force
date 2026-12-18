@@ -89,12 +89,20 @@
 
 /* The hub: a row for each page, what the marks mean, the terms, and the files. */
 .sources-hub .table-scroll { max-width: 84rem; } /* the counts stay near the names they count at 2560 */
-.hub-pages { min-width: 44rem; max-width: 70rem; } /* a row's figures stay near its page's name at 1440 and up (home critic 15) */
-.hub-pages tbody th { min-width: 18rem; }
+.hub-pages { list-style: none; padding: 0; max-width: 48rem; margin: 24px 0; }
+.hub-entry { display: grid; gap: 8px 28px; border-top: 1px solid var(--rule); padding: 18px 0; margin: 0; }
+.hub-entry > details, .hub-entry > .caption { grid-column: 1 / -1; }
+.hub-entry summary { cursor: pointer; font-family: var(--display); padding: 10px 0; }
+.hub-entry summary:hover { text-decoration: underline; }
+.hub-counts { font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+@media (min-width: 700px) {
+  .hub-entry { grid-template-columns: 1fr 1.1fr; }
+}
 .hub-page { font-family: var(--display); font-weight: 600; font-size: 1.0625rem; color: var(--atni-text-heading); }
-.census-bar.is-row { width: min(100%, 14rem); height: 6px; margin: 6px 0 4px; }
+.census-bar.is-row { height: 8px; margin: 6px 0 4px; }
 .hub-pages .caption { margin: 0 0 4px; font-size: 0.8125rem; }
-.hub-plates { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; font-size: 0.8125rem; }
+.hub-plates { list-style: none; display: grid; gap: 0 28px; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); margin: 0; padding: 0; font-size: 0.9rem; max-width: none; }
+.hub-plates a { display: block; padding: 10px 0; }
 .hub-plates li { margin: 0; }
 .hub-marks { list-style: none; margin: 0 0 12px; padding: 0; max-width: var(--measure-wide); }
 .hub-marks li { display: flex; align-items: baseline; gap: 10px; }

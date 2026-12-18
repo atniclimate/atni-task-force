@@ -130,7 +130,7 @@ async function structure() {
   eq(document.querySelectorAll('.paper').length, 1, 'one paper button on the page\'s first screen');
   // Without scripts the rail is a jump list and nothing that needs a script shows; the cover lists every section.
   ok([...document.querySelectorAll('.rail-item')].every((n) => n.querySelector('a[href^="#"]') && n.querySelector('input').matches('[data-js]:not([hidden])')), 'jump links, with ticks for scripts only');
-  ok([...document.querySelectorAll('.rail-group')].every((g) => g.matches('details:not([open])') && /^\d+ (plates|checklists)$/.test(g.querySelector('[data-count]').textContent)), 'groups fold to a name and a count, so none hides in a scroll (briefing-plates-01)');
+  ok([...document.querySelectorAll('.rail-group')].every((g) => g.matches('details:not([open])') && /^(1 (chart|checklist)|([2-9]|\d{2,}) (charts|checklists))$/.test(g.querySelector('[data-count]').textContent)), 'groups fold to a name and a count, so none hides in a scroll (briefing-plates-01)');
   ok(document.querySelector('.packet-bar').matches('[data-js]'), 'the bar needs scripts');
   eq(document.querySelector('.brief-meta .figure-num').textContent, offered.map((p) => p.checked).sort((a, b) => a.slice(6).localeCompare(b.slice(6)) || a.localeCompare(b)).at(-1), 'the brief dates the latest check');
 }
@@ -152,12 +152,12 @@ async function rail() {
   eq(shown(document).join(), 'packet-cover,packet-dc-project,packet-sources', 'the plate and the appendix');
   ok(document.getElementById('dc-project').classList.contains('is-live'), 'the plate starts when it is ticked');
   ok(cover.classList.contains('is-filled'), 'the cover lists it');
-  ok(/^1 plate, about \d+ pages$/.test(document.querySelector('[data-packet-count]').textContent), `the bar counts it: ${document.querySelector('[data-packet-count]').textContent}`);
+  ok(/^1 chart, about \d+ pages$/.test(document.querySelector('[data-packet-count]').textContent), `the bar counts it: ${document.querySelector('[data-packet-count]').textContent}`);
   ok(document.querySelector('[data-packet-count]').closest('.packet-bar'), 'beside the actions');
   eq(document.getElementById('pick-dc-project').closest('.rail-group').querySelector('[data-count]').textContent, `1 of ${offered.filter((p) => p.page === 'data-centers/index.html').length}`, 'and so does its group');
   const section = document.getElementById('packet-dc-project');
   ok(section.querySelector('.packet-settings').hidden, 'at the defaults a plate prints no settings line; the guard line says so (critic 14)');
-  eq(cover.querySelector('[data-chosen]').textContent, 'Every plate at its default settings.', 'the cover lists no default as a choice');
+  eq(cover.querySelector('[data-chosen]').textContent, 'Default settings.', 'the cover lists no default as a choice');
   const claims = claimsOf(document, 'dc-project');
   ok(cover.querySelector('[data-measured]').textContent.startsWith(`${new Set(claims).size} figures read from a source`), 'and counts its figures');
   ok(/formula rows\.$/.test(cover.querySelector('[data-modeled]').textContent), `and what is modeled: ${cover.querySelector('[data-modeled]').textContent}`);

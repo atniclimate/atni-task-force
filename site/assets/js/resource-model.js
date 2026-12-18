@@ -530,13 +530,25 @@ function pick(row, factor, tags, usd) {
   return out;
 }
 function yourUnits(p, cat, hour, L) {
+  // Reuse the catalog network and router layers. Replace only inference
+  // and token charges, keeping the same pace for both turn sizes.
+  const agent = cat.coding_hour;
+  // Keep the chosen token counts fixed when sweeping cache and energy
+  // assumptions. The high end of the session inputs is a different workload.
+  const tokens = p.turn_tokens ?? (p.coding_profile === 'mean'
+    ? [p.coding_fresh_mean, p.coding_out_mean, p.coding_cached_mean]
+    : [p.coding_fresh, p.coding_out, p.coding_cached]);
+  const coding = {
+    by: { ...agent.by, dc: four([L.dc(tokensWh(...tokens, p) * p.turns_per_hour)]).by.dc },
+    usd: tokensUsd(...tokens, p.p_in, p.p_out, p.p_cache) * p.turns_per_hour,
+  };
   const counted = p.router_allocation === 'by_data' ? ['net', 'dc', 'rou'] : ['net', 'dc'];
   const timed = p.router_allocation === 'by_time' ? ['dev', 'rou'] : ['dev'];
   const weekOfMonths = WEEK * 12 / HOURS;
   return {
     screen: pick(cat.video_hour, 1, timed, null),
     chat: pick(cat.chat_hour, 1 / p.prompts_per_hour, counted, cat.chat_hour.usd / p.prompts_per_hour),
-    coding: pick(cat.coding_hour, 1, counted, cat.coding_hour.usd),
+    coding: pick(coding, 1, counted, coding.usd),
     images: pick(hour.image, 1 / p.images_per_hour, counted, cat.image.usd * p.image_attempts), // one image kept: its share of the hour, so the images made for it are inside
     clips: pick(hour.clip, 1 / p.clips_per_hour, counted, cat.clip.usd),
     searches: pick(hour.search, 1 / p.searches_per_hour, counted, cat.search_ai.usd),
@@ -1306,20 +1318,21 @@ function Views(D) {
   };
   V.title = () => {
     const w = V.week();
-    const who = V.S.mode === 'office' ? `for ${grouped(V.S.seats)} seats ` : '';
-    const largest = w.largest ? `${w.share > 0.5 ? 'most of it' : 'the largest share'} ${D.rows[w.largest].lower}` : 'none of it yet';
-    return `In a week ${who}with ${grouped(V.S.fields.screen)} screen hours: screen and router ${plainFig(w.screen, 'wh')}, activities ${plainFig(w.added, 'wh')}, ${largest}.`;
+    const who = V.S.mode === 'office' ? ` per person across ${grouped(V.S.seats)} seats` : '';
+    const duration = `${grouped(V.S.fields.screen)} screen hour${V.S.fields.screen === 1 ? '' : 's'}`;
+    const largest = w.largest ? ` The largest activity share comes from ${D.rows[w.largest].lower}.` : '';
+    return `With ${duration} a week${who}, devices and routers use ${plainFig(w.screen, 'wh')}. Online activities add ${plainFig(w.added, 'wh')}.${largest}`;
   };
   // Each Explorer tab's answer to its question, in the measure shown and at the settings shown (DIRECTION-R2, the Explorer). Every figure is one the tab's plates
   // print at that state: the week's lines, a crossover's count, a lever's two figures.
   V.answer = (tab, m = V.S.m) => {
     if (tab === 'use') {
       const w = V.week();
-      const head = `In a week ${V.S.mode === 'office' ? `for ${grouped(V.S.seats)} seats ` : ''}with ${grouped(V.S.fields.screen)} screen hours`;
+      const head = `This week${V.S.mode === 'office' ? ` for ${grouped(V.S.seats)} staff` : ''}`;
       if (m === 'wh') return V.title();
-      if (m === 'g') return `${head}: ${plainFig(w.g, 'g')} across the rows, location-based.`;
-      if (m === 'ml') return w.noWater ? `${head}: no water figure, because one feed has none in the record.` : `${head}: water ${plainFig(w.water.home, 'ml')} in the home basin and ${plainFig(w.water.cloud, 'ml')} in the data center's, never summed.`;
-      return `${head}: ${usd(w.list)} of work at API list${w.seat ? `, ${usd(w.seat)} at seat and storage list` : ''}${w.plan ? `, ${usd(w.plan)} for a storage plan at list` : ''}, and ${usd(w.earned)} that platforms earn in those hours, which is revenue, not a cost.`;
+      if (m === 'g') return `${head}, estimated emissions total ${plainFig(w.g, 'g')} using the selected electricity grids.`;
+      if (m === 'ml') return w.noWater ? 'A water estimate is unavailable for one of the selected activities.' : `${head}, estimated water use is ${plainFig(w.water.home, 'ml')} in your local watershed and ${plainFig(w.water.cloud, 'ml')} in the data center’s watershed. The two locations are reported separately.`;
+      return `${head}, usage at published API rates costs ${usd(w.list)}.${w.seat ? ` Staff subscriptions and storage add ${usd(w.seat)}.` : ''}${w.plan ? ` The storage plan adds ${usd(w.plan)}.` : ''} Platforms earn an estimated ${usd(w.earned)} separately. Your bill depends on your plan.`;
     }
     if (tab === 'where') { // read off the lead plate beside it, in the measure shown; the crossover, from Crossovers, is counted in energy and said so (explorer-36)
       const w = V.S.opts.workload;
@@ -1423,7 +1436,7 @@ function Views(D) {
         return { label: D.custody.cost_labels[f], kept: [spanWords(l.kept, COST_FIGURE[f]), basis[0]].filter(Boolean).join(', '), left: [spanWords(l.left, COST_FIGURE[f]), basis[1]].filter(Boolean).join(', ') };
       });
       const parts = [higher.length && `higher on ${listed(higher.map((f) => COST_WORDS[f]))}`, lower.length && `lower on ${listed(lower.map((f) => COST_WORDS[f]))}`].filter(Boolean);
-      out.said = parts.length ? `Lowest figure against lowest figure, the rows that stay run ${parts.join(', and ')}. A vendor's figure may count fewer items than a node's; the plate's boundary note says what each row counts.` : '';
+      out.said = parts.length ? `At the low end of each range, retained workloads run ${parts.join(', and ')}. A vendor estimate may cover fewer costs than running a local server. Check what each row includes.` : '';
     }
     if (view.one_time) out.oneTime = `The move itself, one time and never added to a year: ${spanWords(view.one_time.usd, usd)}, ${spanWords(view.one_time.wh, (x) => plainFig(x, 'wh'))}, ${spanWords(view.one_time.admin_h, COST_FIGURE.admin_h)}.`;
     return out;

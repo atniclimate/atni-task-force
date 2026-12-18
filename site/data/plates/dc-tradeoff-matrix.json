@@ -4,11 +4,11 @@
  "id": "dc-tradeoff-matrix",
  "page": "data-centers/index.html",
  "fit": true,
- "eyebrow": "Seven tradeoffs",
- "title": "Power, water, and carbon have agency figures; land, heat, and materials have one or two modeled ones",
- "subtitle": "The agency figures are at national scale. A filled square is an agency, measured, or company figure. A hollow square is modeled, a preprint, or a vendor's own model. A bar compares two figures in one cell, where they share a unit.",
+ "eyebrow": "Environmental impacts",
+ "title": "Seven questions for a proposed site",
+ "subtitle": "Select a figure to check its source and limits. Compare bar lengths only within the same cell, where units match.",
  "text": [
-  "A data center's tradeoffs are a set, not a list: cooling that saves water uses more power, and more power means more water and carbon at the plant. Set a project's size, cooling, and grid in the instrument below."
+  "Cooling systems that save water on site can use more electricity. The power plants that supply it may also use water. Compare cooling options below."
  ],
  "default": "water--national",
  "reading": "{label}, {column}: {display}. {evidence}",
@@ -21,11 +21,11 @@
    },
    {
     "id": "unit",
-    "label": "Per unit, or one site"
+    "label": "Per unit or site"
    },
    {
     "id": "open",
-    "label": "Open question"
+    "label": "Ask the developer"
    }
   ],
   "units": {
@@ -78,7 +78,7 @@
       "say": "{display} at the plant, {year}"
      }
     ],
-    "open": "Watershed and season"
+    "open": "Which watershed supplies the site? How much water would it use in the driest months?"
    }
   },
   {
@@ -97,7 +97,7 @@
       "say": "PUE {display}, all facilities, {year}"
      }
     ],
-    "open": "Workload split: no operator discloses it"
+    "open": "How much electricity would go to computing, cooling and other operations?"
    }
   },
   {
@@ -132,7 +132,7 @@
       "say": "against {display}, national average, eGRID {year}"
      }
     ],
-    "open": "Embodied carbon per rack"
+    "open": "What emissions come from making each rack of servers?"
    }
   },
   {
@@ -156,7 +156,7 @@
       "modeled": true
      }
     ],
-    "open": "Regional monitoring"
+    "open": "Who will monitor local air quality when backup generators run?"
    }
   },
   {
@@ -179,7 +179,7 @@
       "modeled": true
      }
     ],
-    "open": "Land per MW"
+    "open": "How much land would the project need, including power lines and substations?"
    }
   },
   {
@@ -200,7 +200,7 @@
       "modeled": true
      }
     ],
-    "open": "Air temperature"
+    "open": "How would heat from the site affect nearby air temperatures?"
    }
   },
   {
@@ -224,7 +224,7 @@
       "say": "{display} of e-waste by 2030"
      }
     ],
-    "open": "Embodied impacts upstream"
+    "open": "Where do the materials come from, and what impacts would their production have?"
    }
   }
  ]

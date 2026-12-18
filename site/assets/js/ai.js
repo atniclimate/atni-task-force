@@ -176,7 +176,7 @@ function countKey(plot, unit) {
     li.append(el('span', `count-sample ${cls}`), text);
     key.append(li);
   };
-  key.append(el('li', 'count-key-unit', `One square is one ${figure(unit)} Wh text prompt. A row too long to draw prints its count instead.`));
+  key.append(el('li', 'count-key-unit', `Each square represents the energy of one text prompt (${figure(unit)} Wh). Large totals appear as numbers.`));
   sample('seg-dc', 'Data center');
   sample('', 'Network');
   sample('seg-band', 'Router and device, on every row');
@@ -185,11 +185,20 @@ function countKey(plot, unit) {
 }
 function markRows(ctx) {
   const { plot, state, inputs, data } = ctx;
+  const root = plot.closest('.plate');
+  let guide = root.querySelector('.hour-guide');
+  if (!guide) {
+    guide = el('div', 'hour-guide');
+    guide.append(el('span', 'hour-estimate', 'Estimate'), el('span', 'hour-range', 'Modeled range'),
+      el('span', 'hour-overlap', 'Where ranges overlap'), el('span', '', 'Each step right on the scale means ten times the energy.'));
+    root.querySelector('.plate-bar').append(guide);
+  }
+  guide.hidden = state['ai-same-hour-plot'] === 'count';
   for (const node of plot.querySelectorAll('.ladder-label')) node.firstChild.nodeValue = data.rows.find((x) => x.key === node.parentElement.dataset.row).label;
   for (const key of ACTIVITY) {
     const tag = plot.querySelector(`.ladder-row[data-row="${key}"] .ladder-tag`);
-    tag.textContent = `Adds ${figure(inputs.now[key].activity_added)} Wh`;
-    tag.hidden = state.boundary === 'adds'; // the value says it here
+    tag.textContent = `Data center + network: ${figure(inputs.now[key].activity_added)} Wh`;
+    tag.hidden = state.boundary !== 'whole';
   }
   (plot.querySelector('.count-key') || countKey(plot, inputs.prompt)).hidden = state['ai-same-hour-plot'] !== 'count';
 }
@@ -213,8 +222,8 @@ plate.register('ai-same-hour', {
       const left = PARTS.slice(COUNTED[st.boundary]).map(([name, part]) => `${name} ${figure(seg[part])}`).join(', ');
       const own = `${figure(seg.router + seg.device)} Wh of that is your own ${seg.router ? 'screen and router' : 'screen'}.`;
       // The parts print in the list under it, and the kit adds a third sentence where ranges overlap.
-      ctx.reading(`Counting ${COUNTING[st.boundary]} on ${DEVICE[st.device]}, ${thing} uses about ${figure(row.value)} Wh, or ${figure(row.low)} to ${figure(row.high)} Wh (modeled, 11/2026). ${left ? `Not counted at this boundary: ${left}.` : own}`);
-      ctx.fact(`What this activity adds, the data center plus the network: ${figure(seg.activity_added)} Wh. The router and device add ${figure(seg.router + seg.device)} Wh to every row.`);
+      ctx.reading(`Counting ${COUNTING[st.boundary]} on ${DEVICE[st.device]}, ${thing} uses about ${figure(row.value)} Wh. The modeled range is ${figure(row.low)} to ${figure(row.high)} Wh (11/2026). ${left ? `Excluded (Wh): ${left}.` : own}`);
+      if (!left) ctx.fact(`The data center and network use ${figure(seg.activity_added)} Wh. The remaining ${figure(seg.router + seg.device)} Wh covers the device and any router use.`);
       if (row.key === 'chat') {
         ctx.fact(`${prompts(st.prompts)} at ${figure(s.chat_wh_per_prompt, 3)} Wh each.`);
         if (!short) ctx.fact('This kind of chat sets its own energy per prompt, so the Wh per short text prompt setting does not move this row.');
@@ -380,7 +389,7 @@ plate.register('ai-capex-cash', {
     const [a, b] = ctx.rows;
     if (a && !b && a.series === ctx.data.plot.pair_names[1]) {
       ctx.readout(a.text, `${a.unit} of cash`);
-      ctx.reading(`${a.label}, fiscal ${a.year} (ends ${a.end}): ${a.text} billion of cash and marketable securities, with no capital spending figure on this plate. SEC filings, cash basis.`);
+      ctx.reading(`${a.label}, fiscal ${a.year} (ends ${a.end}): ${a.text} billion of cash and marketable securities, with no capital spending figure on this chart. SEC filings, cash basis.`);
     }
     if (a && b && b.value) ctx.fact(`${a.text} / ${b.text} = ${figure(a.value / b.value, 3)}, capital spending as a multiple of cash and securities at that year's end.`);
   },

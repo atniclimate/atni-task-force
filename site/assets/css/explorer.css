@@ -22,12 +22,13 @@
 }
 .x-presets { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 .x-presets > span { font-family: var(--display); font-weight: 500; font-size: 0.875rem; color: var(--atni-text-secondary); white-space: nowrap; }
-.x-presets .button { min-height: 40px; padding: 8px 14px; white-space: nowrap; }
+.x-presets .button { min-height: 40px; padding: 8px 14px; white-space: normal; text-wrap: balance; }
 .x-presets .button[aria-pressed="true"] { color: var(--atni-text-heading); background: var(--control-on); border-color: var(--atni-text-heading); }
 .x-measure { flex-wrap: nowrap; gap: 0; }
 .x-measure legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .x-measure label { min-height: 40px; }
 .x-measure label + label { margin-left: -1px; }
+.x-measure input:checked + span, .x-presets .button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--atni-text-heading); }
 .x-measure span { min-width: 4.5rem; justify-content: center; font-size: 1rem; }
 .x-summary p { max-width: none; margin: 0; }
 @media screen and (min-width: 1100px) { .x-summary { display: grid; align-content: center; min-height: 2.6rem; } } /* two lines, whatever it says, so a tab change moves nothing under it */
@@ -158,6 +159,15 @@ main .disclosure > summary::marker { color: var(--atni-text-muted); }
 /* Over the rows, one line: what the counts start from, until a focused or refused count speaks in its place. In Office mode, the seats that multiply them. */
 .x-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-height: 1.5rem; margin: 0 0 8px; }
 .x-counts > p { max-width: none; margin: 0; }
+.x-counts > .x-code-settings {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 10px 24px;
+  grid-column: 1 / -1; padding-block: 10px; border-block: 1px solid var(--rule);
+}
+.x-code-settings p { margin: 0; flex: 1 1 17rem; max-width: 52ch; }
+.x-code-settings fieldset.segmented { display: flex; flex-wrap: wrap; min-width: 0; }
+.x-code-settings fieldset.segmented legend { position: static; width: auto; height: auto; clip-path: none; margin: 0 0 5px; }
+.x-code-settings fieldset.segmented label { min-height: 44px; }
+.x-code-settings fieldset.segmented label > span { min-width: 44px; justify-content: center; }
 .x-counts:has(> .x-why:not(:empty), > .x-clamp:not([hidden])) > .x-start { display: none; }
 .x-seats { grid-template-columns: auto 5.5rem minmax(0, auto); gap: 4px 12px; align-items: center; }
 .x-seats[hidden] { display: none; }
@@ -320,6 +330,7 @@ html:not(.js) .x-plot > [data-group="scale:unit"] { margin-top: 24px; } /* one v
 @media screen and (min-width: 720px) {
   .x-counts { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; }
   .x-counts > :not(fieldset) { grid-column: 1; }
+  .x-counts > .x-code-settings { grid-column: 1 / -1; }
   .x-counts > fieldset.segmented { grid-area: 1 / 2 / span 3; align-self: center; }
 }
 .x-counts > fieldset.segmented { flex-wrap: nowrap; align-items: center; gap: 0; }
@@ -634,6 +645,31 @@ html:not(.js) .x-settings-now { display: block; } /* keyed on theme.js's class i
 @media (forced-colors: active) { .w, .wall-range, .wall-needle, .plate-square, .x-chip, .wall-track::before, .wall-sides::before, .wall-axis::before, .wall-key-range, .x-ruler .ladder-range, .x-ruler .ladder-mark, .x-ruler .ladder-track::after { forced-color-adjust: none; } .x-plot [data-row].is-on { outline: 2px solid Highlight; outline-offset: -2px; }
   /* the brackets, the readers' side and the reference lines keep their shapes in the system's ink: hollow against filled still reads, and the words say the rest */
   :is(.x-brace, .x-brace-r, .x-key-brace) { border-color: CanvasText; } .x-brace.is-off::after { border-left-color: CanvasText; } :is(.x-side-mark, .x-key-side, .x-side-range, .x-scale .ladder-grid .x-ref, .x-key-ref) { forced-color-adjust: none; background: CanvasText; } .ladder-row.is-on .x-side-mark { background: Canvas; box-shadow: inset 0 0 0 2px Highlight; } .x-ref-label { border-right-color: CanvasText; } }
+.x-reading-link { display: none; }
+@media screen and (max-width: 719px) {
+  .x-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 0; }
+  .x-presets > span, .x-presets .x-week-button { grid-column: 1 / -1; }
+  .x-presets .button { height: 100%; min-height: 44px; padding-inline: 6px; }
+  .x-presets .x-week-button { border-style: dashed; }
+  .x-presets .x-week-button[aria-pressed="true"] { border-style: solid; }
+  .x-measure label { flex: 1 0 auto; min-height: 44px; }
+  .x-measure label span { width: 100%; padding-inline: 4px; }
+  .x-fine-open { min-height: 44px; }
+
+  /* Keep the directions even when the full axis no longer fits. */
+  .wall[data-board="use"]:not([data-measure="usd"]) .wall-head { display: block; margin-bottom: 4px; }
+  .wall-sides { display: flex; justify-content: space-between; gap: 12px; min-height: 0; }
+  .wall-sides::before, .wall-sides .wall-needle-label { display: none; }
+  .wall-sides > span:not(.wall-needle-label) { position: static; white-space: normal; text-align: start; }
+  .wall-sides > span:last-child:not(.wall-needle-label) { text-align: end; }
+
+  .wall-row.is-on .x-count { display: contents; }
+  .wall-row.is-on .x-count input { grid-area: 2 / 1 / 3 / 3; }
+  .wall-row.is-on .x-reading-link, .plate-detail > .x-reading-link {
+    display: inline-flex; align-items: center; min-height: 44px; grid-area: 3 / 1 / 4 / -1;
+    justify-self: start; font-size: 0.9375rem;
+  }
+}
 @media (max-width: 719px) {
   .x-plot .ladder-row { grid-template-columns: minmax(0, 1fr) fit-content(55%); } /* an auto column takes the whole row for a long value, and the label breaks letter by letter */
   /* A row in two lines: its icon, its name and its figure; then its count and its bar. A rule between rows, so a bar never reads as the next row's. */

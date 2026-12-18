@@ -96,7 +96,7 @@ const record = jobs && moveRecord(jobs);
 
 const stopNeedle = (list, y) => { list.querySelector('.needle').style.bottom = `${list.clientHeight - y}px`; };
 
-// One ruler for the project and its jobs, so lengths compare and a bar past the needle is more than one job per MW. Its top is the next 1, 2, or 5 above the longest bar.
+// Scale only the two on-site staffing ranges. Countywide job growth is a separate estimate.
 const niceTop = (v) => {
   const decade = 10 ** Math.floor(Math.log10(v));
   return [1, 2, 5, 10].find((n) => n * decade >= v) * decade;
@@ -106,21 +106,18 @@ register('dc-jobs-per-mw', {
     ctx.auto();
     if ((ctx.reason === 'select' || ctx.reason === 'init') && ctx.rows[0]?.group === 'ctx') record.open = true; // arrows or a link reached a record row, so it must show
     if (ctx.reason === 'select') return;
-    const rows = ctx.data.rows.filter((r) => r.f);
-    const top = niceTop(Math.max(...rows.map((r) => r.high ?? r.value)));
+    const rows = ctx.data.rows.filter((r) => r.key === 'build' || r.key === 'ops');
+    const top = niceTop(Math.max(...rows.map((r) => r.high)));
     for (const r of rows) r.axis.domain = [0, top];
     ctx.auto();
-    const last = rowNode(ctx.plot, 'other');
+    const last = rowNode(ctx.plot, 'ops');
     const steps = trackOf(last).clientWidth < 300 ? 1 : 5; // the Table view narrows the plot, and five steps would run together
-    for (const node of [rowNode(ctx.plot, 'mw'), last]) {
-      node.querySelector('.instrument-ends').replaceChildren(...Array.from({ length: steps + 1 }, (_, i) => {
-        const tick = document.createElement('span');
-        tick.style.setProperty('--t', i / steps);
-        tick.textContent = num((top * i) / steps);
-        return tick;
-      }));
-    }
-    stopNeedle(last.parentElement, last.offsetTop + last.offsetHeight / 2 + 14); // at the last bar's foot, clear of the ruler's numbers
+    last.querySelector('.instrument-ends').replaceChildren(...Array.from({ length: steps + 1 }, (_, i) => {
+      const tick = document.createElement('span');
+      tick.style.setProperty('--t', i / steps);
+      tick.textContent = num((top * i) / steps);
+      return tick;
+    }));
   },
 });
 
@@ -225,7 +222,7 @@ register('dc-project', {
     if (!counting && ctx.rows[0]?.f) ctx.reading(rulersReading(ctx));
     ctx.plot.classList.toggle('dc-is-count', counting);
     if (counting) ctx.plot.querySelector('.dc-unit')?.remove();
-    else unitNote(ctx.plot, 'Rulers: logarithmic, of one span, under one needle.');
+    else unitNote(ctx.plot, 'Each row uses a different unit. Equal steps along a row show equal ratios.');
     if (ctx.reason === 'select' || !ctx.plot.clientWidth) return;
     if (counting) {
       drawCount(ctx);
@@ -280,7 +277,7 @@ function drawStrip(ctx) {
   let g = svg.querySelector('.dc-strip');
   if (!g) {
     g = add(svg, 'g', { class: 'dc-strip', 'aria-hidden': 'true' });
-    add(g, 'text', { class: 'm-label is-lead', x: 0, y: top - 9, text: `Percent of the region's load today, ${num(region)} aMW` });
+    add(g, 'text', { class: 'm-label is-lead', x: 0, y: top - 9, text: 'Compared with current regional demand' });
     add(g, 'rect', { class: 'dc-strip-all', x: 1, y: top, width: W - 2, height: 18 });
     add(g, 'rect', { class: 'dc-strip-span', x: 0, y: top, height: 18 });
     add(g, 'rect', { class: 'dc-strip-fill', x: 1, y: top, height: 18 });
@@ -298,13 +295,33 @@ function drawStrip(ctx) {
     from = label + step;
     const on = r === chosen;
     add(ticks, 'path', { class: `m-join ${on ? 'is-on' : 'is-hue'}`, d: `M${at} ${top}V${top + 21}L${label} ${top + 26}` });
-    add(ticks, 'text', { class: on ? 'm-value' : 'm-label', x: label, y: top + 39, 'text-anchor': 'middle', text: `${r.series[0].toUpperCase()}${r.series.slice(1)} ${r.fields.share}` });
+    add(ticks, 'text', { class: on ? 'm-value' : 'm-label', x: label, y: top + 39, 'text-anchor': 'middle', text: `${r.series[0].toUpperCase()}${r.series.slice(1)} ${r.fields.share}%` });
   }
 }
 register('dc-pnw-load', {
   render(ctx) {
     ctx.auto();
     drawStrip(ctx);
+    // Only the SVG rows are plot options. Keep the buttons in place so focus
+    // survives a redraw, and forward each press to the current year's mark.
+    const bar = ctx.plot.closest('.plate').querySelector('.plate-bar');
+    let years = bar.querySelector('.dc-years');
+    if (!years) {
+      years = el('div', 'dc-years');
+      years.setAttribute('role', 'group');
+      years.setAttribute('aria-label', 'Projection year');
+      for (const key of new Set(ctx.data.rows.map((r) => r.key))) {
+        const button = el('button', '', key);
+        button.type = 'button';
+        button.dataset.year = key;
+        button.addEventListener('click', () => {
+          rowNode(ctx.plot, key)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+        years.append(button);
+      }
+      bar.querySelector('.plate-switch').after(years);
+    }
+    for (const button of years.children) button.setAttribute('aria-pressed', String(button.dataset.year === ctx.key));
   },
 });
 
@@ -425,7 +442,7 @@ register('dc-climate-counties', {
     const list = all.filter((li) => kind === 'all' || li.dataset.kind === kind);
     const words = all.length === 1 ? 'one named proposal' : `${all.length} named proposals`;
     const kids = [el('h4', null, option.textContent.replace(/ \(\d+\)$/, '')),
-      el('p', 'caption', kind === 'all' ? `The filings read name ${words} here.` : `${list.length} of the ${words} here ${list.length === 1 ? 'is' : 'are'} this kind.`)];
+      el('p', 'caption', kind === 'all' ? `Filings identify ${words} in this county.` : `Showing ${list.length} of ${all.length} proposals in this county.`)];
     const ol = el('ol', 'dc-card-records', ...list.slice(0, 2).map(recordOf));
     kids.push(ol);
     if (list.length > 2) {

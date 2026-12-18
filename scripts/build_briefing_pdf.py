@@ -53,8 +53,8 @@ def pdf_path(site=SITE):
 def note():
     """What the cover says of the packet, which the Briefing's own cover cannot, since on the page nothing is chosen until the reader ticks it; and where the claim ids are."""
     pages = list(bb.PAGES.values())
-    return (f"This is the default packet: the lead plate from each of the {', '.join(pages[:-1])}, and {pages[-1]} pages, and every checklist, all at their default settings. "
-            "Its last pages list each claim id under its source document, with its status and limit.")
+    return (f"This packet includes every checklist and the first chart from each of the {', '.join(pages[:-1])} and {pages[-1]} pages. "
+            "Charts use their default settings. The appendix lists claim IDs, verification status and limits by source document.")
 
 
 def sections(site=SITE):
@@ -158,7 +158,7 @@ def stamp(path, digest, date):
 
     with fitz.open(path) as doc:
         doc.set_metadata({**doc.metadata, "author": AUTHOR, "creator": CREATOR,
-                          "subject": f"The Council Briefing's default packet: the first plate each page lists and every checklist, at default settings. Built {date}.",
+                          "subject": f"Council Briefing with one chart from each page and every checklist at default settings. Built {date}.",
                           "keywords": f"ATNI Energy Task Forces, Council Briefing, default packet, packet-sha256={digest}"})
         doc.saveIncr()
 

@@ -16,9 +16,9 @@ window.connections=(()=>{
   rights:facts,claim:'WA-Q-REUSE',limits:limit}
  const cooling={from:reuse,to:campus,role:'Treats and returns cooling water',date:'2021-06-30',
   evidence:epa,claim:'WA-Q-COOLING',status:'Reported operating since June 2021',limits:limit}
- const features=network?[utility]:[]
+ const features=hasWashington?[utility]:[]
  const edges=[...(window.evidence?.edges||[]).filter(e=>state==='nw'||e.from.startsWith(state+':'))
-  .map(e=>({...e,role:e.verb,evidence:e.source,limits:e.limit})),...(network?[cooling]:[])]
+  .map(e=>({...e,role:e.verb,evidence:e.source,limits:e.limit})),...(hasWashington?[cooling]:[])]
  function layer(r){
   const row=Array.isArray(r)
   const purpose=row?(marketLink(r)?'Schematic endpoints':isLine(r)?(/^Schematic/.test(r[4])?'Schematic corridor':'Generalized path'):r[1]==='Campus'?'Symbolic campus':'Point'):r.purpose||'Area'
@@ -65,7 +65,7 @@ window.connections=(()=>{
     for(const el of checks)el.checked=false
     $('focus').value='Custom'
     filter()
-    card('<h2>Water systems</h2>'+(network?
+    card('<h2>Water systems</h2>'+(hasWashington?
      '<p>Choose a documented relationship or inspect public water context. No pipe network is available.</p>'+
      '<div class="waterKey"><b>Quincy</b>'+button('reuse',cycle+' Cooling water reuse')+
      '<b>Puyallup</b>'+button('drainage','Water systems<br>'+shapes[5]+' Drinking water<br>'+sewer+' Sanitary sewer<br>'+rain+' Stormwater')+'</div>':
@@ -130,7 +130,7 @@ window.connections=(()=>{
    '<small>'+esc(m.status+' · '+m.date+' · '+m.claim)+'</small><p>'+link(m.source,'Source')+'</p>'+
    '<h3>Explore separate systems</h3>'+choices()+
    '<small>These samples are independent of this selection. No service territory or last mile is established.</small>'+
-   (network?'<p>Grant PUD · reviewed December 12, 2026<br>'+link(sources.plan||'credits.html#cooling','Quincy transmission plan')+
+   (hasWashington?'<p>Grant PUD · reviewed December 12, 2026<br>'+link(sources.plan||'credits.html#cooling','Quincy transmission plan')+
     ' · Planned improvements, no alignment reproduced.<br>'+link(sources.fiber||'credits.html#cooling','Fiber program')+' · Availability cannot locate a cable. <small>WA-Q-PUD</small></p>':'')
   card(body,true)
   $('card').focus({preventScroll:true})

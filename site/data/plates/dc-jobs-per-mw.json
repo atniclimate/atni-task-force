@@ -3,14 +3,12 @@
  "tier": "T0",
  "id": "dc-jobs-per-mw",
  "page": "data-centers/index.html",
- "eyebrow": "Jobs",
- "title": "A {j_mw} MW site implies about {build[text]} construction workers at peak and {ops[text]} permanent staff",
- "subtitle": "All three are modeled, each with its own boundary. The fill reaches the low figure and the outline the high one.",
- "boundary": "Each row has its own boundary, on its receipt.",
+ "eyebrow": "Modeled employment",
+ "title": "How many jobs last after construction?",
+ "subtitle": "The fill shows the low estimate. The outline extends to the high estimate. Select a row for its assumptions.",
  "default": "build",
  "plot": {
   "type": "instrument",
-  "needle": "mw",
   "units": {
    "million USD": "million dollars",
    "million USD per job": "million dollars per job",
@@ -19,7 +17,7 @@
   "groups": [
    {
     "id": "ctx",
-    "label": "What the record shows, fixed"
+    "label": "Published estimates and audits"
    }
   ]
  },
@@ -48,36 +46,19 @@
   {
    "type": "range",
    "name": "j_mw",
-   "label": "Project size, MW",
+   "label": "Project capacity (MW)",
    "min": 10,
    "max": 2000,
    "step": 10,
    "default": 100
   }
  ],
- "reading": "At {j_mw} MW: {build[text]} construction workers at peak, {ops[text]} operating staff, and about {other[text]} other local jobs eventually, on three modeled ratios with different boundaries. Sources checked 11/04/2026.",
+ "reading": "{label} at {j_mw} MW comes to an estimated {display}. {boundary}",
  "rows": [
   {
-   "id": "mw",
-   "label": "Project size",
-   "tag": "One ruler for all four rows: a bar past the needle is more than one job per MW",
-   "unit": "MW",
-   "modeled": false,
-   "formula": {
-    "value": "j_mw"
-   },
-   "domain": [
-    0,
-    500
-   ],
-   "cols": {
-    "per_mw": "",
-    "scope": "The reader's setting"
-   }
-  },
-  {
    "id": "build",
-   "label": "Construction, at peak",
+   "label": "Peak construction",
+   "boundary": "This counts people working on site at the busiest point of the build. These jobs are temporary.",
    "unit": "workers",
    "formula": {
     "low": "j_mw * cl",
@@ -85,10 +66,9 @@
    },
    "domain": [
     0,
-    500
+    200
    ],
    "equation": "Workers = MW x 0.7 to 2.0",
-   "detail": "Direct on-site workers on a modeled range; the work lasts as long as the build.",
    "cols": {
     "per_mw": "0.7 to 2.0",
     "scope": "Direct, on site, modeled"
@@ -96,7 +76,8 @@
   },
   {
    "id": "ops",
-   "label": "Operating staff, permanent",
+   "label": "Permanent operations",
+   "boundary": "Full-time equivalents (FTE) measure ongoing staffing by hours worked. Several part-time workers can fill one FTE.",
    "unit": "FTE",
    "formula": {
     "low": "j_mw * ol",
@@ -104,10 +85,9 @@
    },
    "domain": [
     0,
-    500
+    200
    ],
    "equation": "FTE = MW x 0.15 to 0.35",
-   "detail": "Direct permanent staff only.",
    "cols": {
     "per_mw": "0.15 to 0.35",
     "scope": "Direct, permanent, modeled"
@@ -115,7 +95,9 @@
   },
   {
    "id": "other",
-   "label": "Other local jobs, eventually",
+   "label": "County job growth",
+   "tag": "All local nonconstruction jobs over time. The study does not isolate indirect jobs.",
+   "boundary": "This countywide association cannot establish how many jobs a project creates. Do not add it to the on-site figures.",
    "unit": "jobs",
    "formula": {
     "value": "j_mw * county"
@@ -125,7 +107,6 @@
     500
    ],
    "equation": "Jobs = MW x 2.7",
-   "detail": "A county-level association across all local nonconstruction jobs, not data center staff.",
    "cols": {
     "per_mw": "2.7",
     "scope": "County, all nonconstruction, an association"
@@ -369,6 +350,5 @@
     "field": "claims"
    }
   ]
- },
- "title_template": "A {j_mw} MW site implies about {build[text]} construction workers at peak and {ops[text]} permanent staff"
+ }
 }

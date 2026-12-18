@@ -37,6 +37,7 @@ NAMES = {"index.html": "Home", "ai/index.html": "AI", "data-centers/index.html":
 EXPLORER_PLATE = re.compile(r'<section class="sources-plate" id="(?P<id>[\w-]+)"[^>]*>(?:<p class="eyebrow">[^<]*</p>)?<h3[^>]*>(?P<title>.*?)</h3>', re.S)
 PAGE_ORDER = ["ai/index.html", "ai/markets/index.html", "data-centers/index.html", "energy/index.html"]  # the order a council reads them; other pages follow by name
 BAND_CHECKED = re.compile(r'<span class="figure-num">([^<]*)</span>\s*<span class="figure-label">Sources checked</span>')
+INLINE_CHECKED = re.compile(r'Sources checked\s+<span class="figure-num">(\d{2}/\d{2}/\d{4})</span>')
 BUILT_BY = {
     "library.json": "scripts/merge_library.py", "energy-potential.json": "scripts/energy_potential.py", "energy-potential.csv": "scripts/energy_potential.py",
     "energy-funding.json": "scripts/energy_funding.py", "policy-watch.json": "scripts/policy_watch.py", "comparison-model.json": "a local evidence file, copied here by hand",
@@ -60,7 +61,7 @@ def plate_block(page, plate_id):
 
 
 def checked_of(page, claim_ids, claims):
-    band = BAND_CHECKED.search(page)
+    band = BAND_CHECKED.search(page) or INLINE_CHECKED.search(page)
     if band:
         return band[1].strip()
     days = [claims[c]["source"].get("published") or "" for c in claim_ids if c in claims]
@@ -120,9 +121,8 @@ def text_of(data):
 
 MARKS = ("Every figure on this site carries a claim id and one of two statuses.",
          (("v", "Verified, a full square: the figure was checked against its source."),
-          ("p", "Partly verified, a half-filled square: the source supports the figure with a limit, and the limit goes with the figure, in the plate's Reading, "
-                "its card, and its Sources page.")),
-         "On a plate, a filled mark is measured or reported and a hollow one is modeled; a hatched bar runs past the plate's scale, with its figure printed.")
+          ("p", "Partly verified, a half-filled square. The source supports the figure with a limit explained in its source record.")),
+         "Chart symbols describe how a value was obtained. A filled mark means measured or reported. A hollow mark means modeled.")
 
 
 def status_bar(verified, partly, cls="census-bar"):
@@ -152,7 +152,6 @@ def hub_html(site, data):
         own = re.search(r"<!-- explorer:sources -->(.*?)<!-- /explorer:sources -->", (site / posixpath.dirname(rel) / "sources" / "index.html").read_text(encoding="utf-8"), re.S) if rel != "index.html" else None
         listed = sorted(set(re.findall(r'id="src-([a-z]{2,3}-\d{3})"', own[1]))) if own else []  # the Explorer's receipts, which build_explorer.py writes before this runs
         cites = [c for c in cr.cited(body, claims) if c in claims]
-        figures = sum(len(p["claim_ids"]) for p in plates) + len(cites) + (len(listed) if not plates else 0)
         distinct = {c for p in plates for c in p["claim_ids"]} | set(cites) | set(listed)
         if not distinct:
             continue
@@ -160,31 +159,32 @@ def hub_html(site, data):
         verified = sum(claims[c]["status"] == "verified" for c in distinct)
         docs = len({bp.doc_key(receipt(c)) for c in distinct})
         name = NAMES.get(rel) or (unescape(TITLE.search(body)[1]) if TITLE.search(body) else rel)
-        # A plate is named by its title to the first comma or semicolon, not by an eyebrow such as "Jobs" (system critic 10); the Explorer's plates are its own
-        # Sources page's sections, which build_explorer.py writes (system critic 15).
+        # Keep complete titles so similar topics can be distinguished.
         named = [(p["id"], p["title"]) for p in plates] or ([(m["id"], unescape(re.sub(r"<[^>]+>", "", m["title"]))) for m in EXPLORER_PLATE.finditer(own.string)] if own else [])
         asked = {m["plate"]: " ".join(unescape(re.sub(r"<[^>]+>", "", m["q"])).split()) for m in bp.QUESTION.finditer(body)}  # a face's agenda question, as its Sources rail says it
-        items = "".join(f'<li><a href="{here}#{plate}">{escape(asked.get(plate) or re.split(r"[,;:] ", title, maxsplit=1)[0])}</a></li>' for plate, title in named)
-        items = f'<ul class="hub-plates">{items}</ul>' if items else ""
+        items = "".join(f'<li><a href="{here}#{plate}">{escape(asked.get(plate) or title)}</a></li>' for plate, title in named)
+        items = f'<details><summary>Browse by topic ({len(named)})</summary><ul class="hub-plates">{items}</ul></details>' if items else ""
         copies = len({c for c in re.findall(r'data-copy-of="[^"#]*#([\w-]+)"', (site / rel).read_text(encoding="utf-8")) if any(p["id"] == c for p in data["plates"])}) if rel == "index.html" else 0
         if copies:  # home shows copies of other pages' plates, which count there
-            items += f'<p class="caption">{bp.plural(copies, "plate")} shown as copies, counted on their own pages.</p>'
+            items += '<p class="caption">Charts repeated here count toward their original pages.</p>'
         stamp = re.search(r"<!-- explorer:checked -->.*?(\d{2}/\d{2}/\d{4})", own.string, re.S) if own else None  # the Explorer's own Sources page says when
         when = plates[0]["checked"] if plates and plates[0]["checked"] else stamp[1] if stamp else None
         checked = f'<p class="caption">Sources checked {escape(when)}.</p>' if when else ""
-        rows.append(f'<tr><th scope="row"><a class="hub-page" href="{here}">{escape(name)}</a>{status_bar(verified, len(distinct) - verified, "census-bar is-row")}{checked}{items}</th>'
-                    f'<td>{len(plates) or len(named):,}</td><td>{figures:,}</td><td>{len(distinct):,}</td><td>{docs:,}</td><td>{verified:,}</td><td>{len(distinct) - verified:,}</td></tr>')
+        partly = len(distinct) - verified
+        rows.append(f'<li class="hub-entry"><div><a class="hub-page" href="{here}">{escape(name)}</a>{checked}</div>'
+                    f'<div class="hub-counts"><b>{bp.plural(len(distinct), "claim")}</b> from {bp.plural(docs, "document")}'
+                    f'{status_bar(verified, partly, "census-bar is-row")}<p class="census-key"><span>{verified:,} verified</span>'
+                    f'<span>{partly:,} partly verified</span></p></div>{items}</li>')
     verified = sum(claims[c]["status"] == "verified" for c in every)
     docs = {bp.doc_key(receipt(c)) for c in every}
     publishers = {claims[c]["source"]["publisher"] for c in every}
     census = (f'<div class="census" id="census"><p class="census-line">{bp.plural(len(every), "distinct claim")} behind the figures on these pages, from '
               f'{bp.plural(len(docs), "document")} and {bp.plural(len(publishers), "publisher")}.</p>{status_bar(verified, len(every) - verified)}'
               f'<p class="census-key"><span><span class="st st-v"></span> <b>{verified:,}</b> verified</span><span><span class="st st-p"></span> <b>{len(every) - verified:,}</b> partly verified</span></p></div>')
-    head = "".join(f'<th scope="col">{label}</th>' for label in ("Page", "Plates", "Figures", "Distinct claims", "Documents", "Verified", "Partly verified"))
     pages = (f'<section id="pages" aria-labelledby="pages-title"><h2 id="pages-title">Sources by Page</h2>{census}'
-             '<p class="caption">A figure is counted once on each plate and once in the text that prints it; distinct claims and documents are counted once a page.</p>'
-             f'<div class="table-scroll" tabindex="0" role="group" aria-label="Sources by page"><table class="data-table hub-pages"><thead><tr>{head}</tr></thead>'
-             f'<tbody>{"".join(rows)}</tbody></table></div></section>\n')
+             '<p class="caption">Choose a page to see its evidence or expand a topic list to go straight to a chart. '
+             'Each page counts a claim once, even when it appears in several charts. Some pages share sources.</p>'
+             f'<ul class="hub-pages">{"".join(rows)}</ul></section>\n')
     marks = (f'<section id="marks" aria-labelledby="marks-title"><h2 id="marks-title">What the Marks Mean</h2><p>{escape(MARKS[0])}</p><ul class="hub-marks">'
              + "".join(f'<li><span class="st st-{k}"></span> {escape(words)}</li>' for k, words in MARKS[1]) + f'</ul><p>{escape(MARKS[2])}</p></section>\n')
     terms = "".join(f'<dt id="term-{key}">{escape(name)}</dt><dd>{escape(words)}</dd>' for key, (name, words) in sorted(cr.GLOSSARY.items(), key=lambda kv: kv[1][0].casefold()))

@@ -28,13 +28,13 @@ PLATE_IDS = {"use": "your-use", "catalog": "catalog", "scale": "at-scale", "buil
              "project": "project-scale"}
 TABLED = ("use", "catalog", "scale", "where", "arch", "cross", "lever")  # the plates with a Table, so a CSV
 MODEL = vp.SITE / "data" / "resource-model.json"
-LIMITS = bp.EVIDENCE / "claim-limits.json"
 MARKER = re.compile(r"(<!-- explorer:(?P<name>[\w:.-]+) -->)(.*?)(<!-- /explorer:(?P=name) -->)", re.S)
 POUR = re.compile(r'<span data-m="(?P<spec>[^"]+)">[^<]*</span>')
 CLAIM = vp.CLAIM_ID
 MS = ("wh", "usd", "g", "ml")
 
 SAY = {
+    "coding_profile": {"median": "median-sized turns", "mean": "mean-sized turns"},
     "device": {"phone": "Phone", "laptop": "Laptop", "tv": "Television"},
     "connection": {"wifi": "Wi-Fi", "cellular": "cellular"},
     "network_mode": {"average": "average network accounting", "marginal": "marginal network accounting"},
@@ -62,6 +62,7 @@ GRID_NAMES = {"us": "US grid", "us_nonbaseload": "US non-baseload", "nwpp": "Nor
 GRID_WHERE = {"grid_dc": "for the data center", "grid_home": "at home", "grid_local": "for a local node", "grid_colo": "for colocation"}
 RATES = {"prompts_per_hour": "prompts an hour", "turns_per_hour": "agent turns an hour", "images_per_hour": "images an hour", "clips_per_hour": "clips an hour", "searches_per_hour": "searches an hour"}
 SETTING_NAMES = {
+    "coding_profile": "Coding in your week",
     "device": "Device", "connection": "Connection", "network_mode": "Network accounting", "router_allocation": "Home router", "prompts_per_hour": "Prompts an hour",
     "chat_kind": "Kind of chat", "turns_per_hour": "Agent turns an hour", "images_per_hour": "Images an hour", "clips_per_hour": "Clips an hour", "searches_per_hour": "Searches an hour",
     "video_dc_intensity": "Streaming intensity", "grid_dc": "Data center grid", "grid_colo": "Colocation grid", "grid_local": "Node grid", "grid_home": "Home grid",
@@ -70,11 +71,11 @@ SETTING_NAMES = {
     "storage_redundancy": "How stored data is kept safe", "storage_plan": "Storage plan list",
 }
 DRAWER = (("Your Side", ("device", "connection", "network_mode", "router_allocation")),
-          ("Rates", ("prompts_per_hour", "chat_kind", "turns_per_hour", "images_per_hour", "image_model", "image_attempts", "clips_per_hour", "searches_per_hour", "video_dc_intensity", "short_dc")),
+          ("Rates", ("prompts_per_hour", "chat_kind", "coding_profile", "turns_per_hour", "images_per_hour", "image_model", "image_attempts", "clips_per_hour", "searches_per_hour", "video_dc_intensity", "short_dc")),
           ("Stored Data", ("storage_building", "storage_redundancy", "storage_plan")),
           ("Grids", ("grid_dc", "grid_colo", "grid_local", "grid_home", "dc_generation_water", "hydro_convention", "hydro_share")),
           ("Money", ("wage", "tariff")), ("Node Already On", ("node_already_on",)))
-LINE = ["device", "connection", "router_allocation", "grid_dc", "grid_home", "hydro_convention", "wage", "node_already_on"]  # print, the CSV and Copy
+LINE = ["device", "connection", "coding_profile", "turns_per_hour", "router_allocation", "grid_dc", "grid_home", "hydro_convention", "wage", "node_already_on"]  # print, the CSV and Copy
 BAR_LINE = ["device", "connection", "grid_dc", "grid_home"]  # the scenario bar names only these, and any setting a reader moved (explorer-35); Fine-tune holds the rest
 INPUT_NAMES = {
     "e_prompt": "energy per median text prompt", "kb_prompt": "data per prompt", "i_dc": "data center energy per GB of video", "short_gb": "data per short-video hour", "short_ceiling": "the short-video data center ceiling",
@@ -118,7 +119,7 @@ WORDS = {
 USE_ROWS = {
     "screen": ("Your screen and router, {screen} hours", "in the week", "none", False, "your screen and router"),
     "chat": ("Chat, {chat} prompts", "in the week", "api_list", True, "the chat prompts"),
-    "coding": ("Agentic coding, {coding} hours", "in the week", "api_list", True, "the coding hour"),
+    "coding": ("Agentic coding, {coding} hours", "in the week", "api_list", True, "agentic coding"),
     "images": ("Generated images, {images}", "in the week", "api_list", False, "the images"),
     "clips": ("Generated clips, {clips}", "in the week", "api_list", False, "the clips"),
     "searches": ("Searches with AI answers, {searches}", "in the week", "api_list", True, "the searches"),
@@ -133,7 +134,7 @@ USE_ROWS = {
 USE_NOTES = {
     "screen": ("The device and the home router, charged by time, once. With the router charged by data its share moves to the activity rows; with it excluded, or on cellular, it draws none.", ["fp-049", "fp-126", "fp-132"], "The phone's line is battery energy; the wall figure prints in the detail (lf-022). A television's hours and a laptop's hours have rows of their own."),
     "chat": ("The data center and network terms of each prompt. No device or router term, so time is counted once.", ["fp-001", "fp-017", "fp-134", "fp-127", "px-003", "px-004"], "A median prompt: any count times it is an illustration, not a bound, and the mean-class prompt prints in the catalog. The kind of chat moves this row most."),
-    "coding": ("The data center and network terms of an hour of agentic coding at the setting's mean turns.", ["au-043", "au-038", "au-008", "au-009", "px-003", "px-004"], "Modeled from token counts and one framework's defaults; the cache-read energy is an assumption with no measurement. Treat it as low-side for long, agentic work."),
+    "coding": ("A turn starts when you ask the agent to work. It can include several model calls. Hours times turns per hour sets the number of requests. Screen time is counted separately.", ["au-043", "au-038", "au-008", "au-009", "px-003", "px-004"], "The smaller example uses separate median counts for input, cached input and output. Subtracting two medians only approximates fresh input. The mean includes unusually long requests. Both estimates depend on assumptions about energy per token and the cost of reusing cached text."),
     "tv": ("A television's own hours: the set, the home router, and an hour of streaming at a television's data rate. They are not part of the screen hours above, so time is counted once.",
            ["fp-132", "fp-130", "fp-122", "fp-127", "px-042", "px-043", "fp-197"], "A television draws far more power than a phone, so it has its own row. In UK homes most subscription video is watched on a television set (fp-197). The price is what Netflix earns per hour viewed: revenue, not a cost."),
     "laptop": ("A laptop's own hours: the device and the home router, by time. They are not part of the screen hours above, so time is counted once.", ["fp-132", "fp-133", "fp-126"],
@@ -346,7 +347,6 @@ def boards(pub):
     return out
 
 
-PARAMS = bp.EVIDENCE / "resource-model-params.json"  # the model's own parameters, where each setting's option names the input it reads
 FACTOR_SELECTORS = ("grid_dc", "grid_home", "grid_local", "grid_colo", "dc_generation_water", "hydro_convention", "hydro_share")
 FACTOR_INPUTS = ("grid_hydro", "wue_site", "wue_local", "gas_water")
 
@@ -354,14 +354,19 @@ FACTOR_INPUTS = ("grid_hydro", "wue_site", "wue_local", "gas_water")
 def factor_claims(pub):
     """The claims behind each grid and water factor a CO2e or water figure is multiplied by, per setting option, so resource-model.js V.factorClaims can name them for
     any row at any setting (explorer-03 hard line). An option that reads no claimed input fails the build."""
-    params = json.loads(PARAMS.read_text(encoding="utf-8"))["selectors"]
+    # Resolve the public input by name, not by value (distinct factors can coincide).
+    prefixes = {"dc_generation_water": "w_gen", "hydro_convention": "hydro", "hydro_share": "hydro_share"}
+    alias = {"nw_short_run_margin": "nw_srm", "nw_long_run_margin": "nw_lrm", "excluded": "none", "primary_purpose": "primary"}
     sel = {}
     for name in FACTOR_SELECTORS:
-        if set(params[name]["options"]) != set(pub["assumptions"][name]["options"]):
-            raise BuildError(f"{name}: the parameters and the published model list different options")
         sel[name] = {}
-        for option, setting in params[name]["options"].items():
-            ids = [c for v in setting.values() if isinstance(v, str) and v.startswith("@") for c in pub["inputs"][v[1:]]["claims"]]
+        for option, setting in pub["assumptions"][name]["options"].items():
+            key = f"{prefixes.get(name, 'grid')}_{alias.get(option, option)}"
+            source = pub["inputs"][key]
+            param = {"dc_generation_water": "w_gen_dc", "hydro_convention": "hydro_conv"}.get(name, name)
+            if source["value"] != setting[param]:
+                raise BuildError(f"{name}={option} no longer matches {key}")
+            ids = source["claims"]
             if not ids:
                 raise BuildError(f"{name}={option} reads no input with a claim")
             sel[name][option] = list(dict.fromkeys(ids))
@@ -582,7 +587,7 @@ def wall_html(data, board, st):
     plain = " is-plain" if spec.get("plain") else ""
     # The needle's name (explorer-17) stands over the plot at the selected row's end; explorer.js writes it, so the page without scripts selects nothing.
     needle = '<span class="wall-needle-label" data-js hidden></span>'
-    side = (f'<p class="wall-head" aria-hidden="true"><span></span><span class="wall-sides">{needle}<span>Your side, by time</span><span>Beyond the wall, by count</span></span><span></span></p>'
+    side = (f'<p class="wall-head" aria-hidden="true"><span></span><span class="wall-sides">{needle}<span>Device and router</span><span>Network and computing</span></span><span></span></p>'
             if not spec.get("plain") else f'<p class="wall-head" aria-hidden="true"><span>{escape(spec.get("head", "One year of holding the data; stored data has no hour"))}</span><span class="wall-sides">{needle}</span><span></span></p>')
     note = '<p class="caption wall-gridnote" hidden></p>' if board.startswith("arch.") else ""
     off = any((layout["items"].get(key) or {}).get("range", [0, 0, ""])[2] for key in visible)
@@ -598,8 +603,8 @@ def wall_html(data, board, st):
             f'<div class="wall-axis" aria-hidden="true">{axis_html(layout["ticks"], spec.get("plain"), layout["wall"])}</div>{caption}{fit}{note}{key_html(spec.get("plain"), braces, drawn)}</div>')
 
 
-WALL_WORDS = "The wall is zero; one scale runs out both ways."
-SPREAD_WORDS = "Spread, not a confidence interval. To test a limit, such as a budget or a line's capacity, read the high end."  # beside the key, so the bar is one line
+WALL_WORDS = "Bars start at zero on the vertical line. The thin band shows the range of estimates."
+SPREAD_WORDS = "The range shows how results change at the lowest and highest input values. It does not measure probability."
 FITTED = {"use": "use-fit", "catalog.hour": "catalog-fit"}  # the two Walls with a ruler switch (12/02/2026), and the address name each rides in
 FIT_STOPS = (("all", "Every row"), ("rest", "All but the largest"))
 FIT_WORDS = "The largest row runs off this ruler and prints its figure; the rest are drawn larger, on one scale."
@@ -824,7 +829,7 @@ def project_example(pub, claims, limits):
         raise BuildError(f"the example's load is in aMW and dem-058 now reads {region['unit']}: rewrite it")
     mw, lf, wue, load = controls["p_mw"]["default"], controls["p_lf"]["default"], pub["inputs"]["wue_site"]["value"], region["value"] * 8760
     button = f'<button type="button" class="button" data-example data-mw="{mw:g}" data-lf="{lf:g}" data-wue="{wue:g}" data-load="{load:.0f}">Try the Data Centers example: {mw:g} MW at {lf:g}</button>'
-    note = (f'<p class="caption x-start" data-js hidden>The example is the project plate on the Data Centers page at its defaults, an illustration and not a proposal: {mw:g} MW at a load factor of {lf:g}. Site water is the operator average (tr-009). '
+    note = (f'<p class="caption x-start" data-js hidden>The Data Centers example uses {mw:g} MW at a load factor of {lf:g}. It illustrates a hypothetical project. Site water is the operator average (tr-009). '
             f'The load is the region\'s {region["value"]:,g} aMW, which is {load:,.0f} MWh a year at 8,760 hours. {claim_words(["dem-058"], claims, limits, str)} It picks no feed, so CO2e waits for you to choose one.</p>')
     return button, note
 
@@ -905,7 +910,7 @@ FIELD_WORDS = {
     "tv": ("Television hours", "Hours of streaming on a television. They are their own hours, beside the screen hours, with the set, the router and the stream counted here."),
     "laptop": ("Laptop hours", "Hours on a laptop. They are their own hours, beside the screen hours; the laptop and the router are charged here by time."),
     "chat": ("Chat prompts", "No source measures a chat hour. The model's starting rate is one prompt every six minutes; count your own."),
-    "coding": ("Agentic coding hours", "Hours with an agent working at the setting's mean turns an hour. A session can be anywhere from a few minutes to hours."),
+    "coding": ("Agentic coding hours", "Count only hours when you use a coding agent. Choose the size and frequency of requests above the chart."),
     "images": ("Generated images", "Images kept. The reader's own count; how many images are made for each one kept is a setting."),
     "clips": ("Generated clips", "Eight-second clips. The reader's own count; no source measures it."),
     "searches": ("Searches with AI answers", "The reader's own count. A 2009 search plus one median prompt standing in for the AI answer."),
@@ -935,14 +940,19 @@ def count_html(data, key):
             f'data-field="{name}" data-why-text="{attr(why)}"></span>')
 
 
-def fields_html(data, st):
+def fields_html(data, st, pub):
     """Over the rows: what the counts start from, the seats in Office mode, and the line a focused or refused count speaks in. Then the week, under the plot."""
     seats = data["scenario"]["office_users"]
     # A typed count out of bounds is set to its nearer end, and a line says so and describes the field until it is typed in again (explorer-10).
-    return ('<div class="x-counts"><p class="caption x-start">A starting point: one hour of each activity in a week at the model\'s rates. Change any count in its row.</p>'
+    return ('<div class="x-counts"><p class="caption x-start">Enter weekly hours or counts in each row. Set an activity to zero to leave it out.</p>'
             '<p class="caption x-why" data-why role="status"></p><p class="caption x-clamp" id="clamp-use" aria-live="polite" hidden></p>'
             f'<div class="x-field x-seats" data-office hidden><label for="f-seats">Staff seats</label><input id="f-seats" type="number" min="1" step="1" inputmode="numeric" value="{seats}" data-field="seats" '
-            f'data-why-text="{attr(SEATS_WHY)}"><span class="caption">Each row\'s count is for one seat, and the seats multiply it.</span></div>{fit_html("use", inline=True)}</div>'
+            f'data-why-text="{attr(SEATS_WHY)}"><span class="caption">Each count is per person.</span></div>{fit_html("use", inline=True)}'
+            '<div class="x-code-settings" data-js>'
+            f'{setting_html(pub, data, "coding_profile", "week-", why=False)}'
+            f'{setting_html(pub, data, "turns_per_hour", "week-", why=False)}'
+            '<p class="caption">One turn is one request to the agent. Long requests raise the mean. '
+            'Choose mean-sized turns to match the hourly comparison below.</p></div></div>'
             f'{week_html(st)}')
 
 
@@ -1127,7 +1137,7 @@ def note_html(note_id, label, lines, ids, claims, limits):
 def limit_of(claim_id, claims, limits):
     sentence = claims[claim_id].get("limit") or limits.get(claim_id)
     if not sentence:
-        raise BuildError(f"partly verified claim {claim_id} has no public limit sentence; add it to {LIMITS.name}")
+        raise BuildError(f"partly verified claim {claim_id} needs a public limit in its claim record or model")
     return sentence
 
 
@@ -1602,7 +1612,14 @@ def build():
         data_ = json.loads(path.read_text(encoding="utf-8"))
         if "claims" in data_:
             claims.update({c["id"]: c for c in data_["claims"]})
-    limits = {**json.loads(LIMITS.read_text(encoding="utf-8"))["limits"], **pub["limits"]}
+    limits = pub["limits"]
+    # Your use compares two workloads. The catalog and population estimates
+    # retain the published mean so long sessions contribute to aggregate demand.
+    pub["assumptions"]["coding_profile"] = {
+        "default": "median", "options": {
+            k: {"coding_profile": k, "turn_tokens": [pub["inputs"][f"coding_{part}{suffix}"]["value"] for part in ("fresh", "out", "cached")]}
+            for k, suffix in (("median", ""), ("mean", "_mean"))},
+        "claims": ["au-043"], "why": "Long requests pull the mean above the median."}
     page = PAGE.read_text(encoding="utf-8")
     shell = SOURCES.read_text(encoding="utf-8")  # the Explorer's Sources page: its method, each plate's sources and notes, and its receipts
     data = inline_data(pub)
@@ -1678,7 +1695,7 @@ def build():
         "project:formula": lambda: f'<p class="x-formula">{escape(pub["project_scale"]["formula"])}</p>',
         "data": lambda: f'<script type="application/json" id="explorer-data">{bp.inline_json(data)}</script>',
         "drawer": lambda: drawer_html(pub, data),
-        "controls:use": lambda: fields_html(data, st),
+        "controls:use": lambda: fields_html(data, st, pub),
         "plot:use": lambda: wall_html(data, "use", st),
         "detail:use": lambda: detail_html("use", st, data, lead='<div class="x-sizes" data-d="sizes" hidden></div>'),
         "table:use": lambda: table_view_html(table_for("use")),
@@ -1813,9 +1830,9 @@ NOTE_HEADS = {"use": "How each row of your use is counted", "catalog": "How each
 def collar_html(name, receipts):
     """The plate's foot, as the kit's collar: its sources line, the link to its section of the Sources page (whose address prints on paper), and what leaves the page."""
     plate = PLATE_IDS[name]
-    out = '<button type="button" data-print-plate>Print this plate</button>' + ('<button type="button" data-csv>Download CSV</button>' if name in TABLED else "")
+    out = '<button type="button" data-print-plate>Print chart</button>' + ('<button type="button" data-csv>Download CSV</button>' if name in TABLED else "")
     return (f'<div class="plate-collar-sources"><p class="caption plate-source-line">{escape(bp.tally_words(receipts))}</p>'
-            f'<p class="plate-sources-link"><a href="sources/#{plate}" data-url="{vp.OWN_ORIGIN}explorer/sources/#{plate}">All sources for this plate</a></p></div>'
+            f'<p class="plate-sources-link"><a href="sources/#{plate}" data-url="{vp.OWN_ORIGIN}explorer/sources/#{plate}">Chart sources</a></p></div>'
             f'{bp.TAKE_OPEN}<div class="plate-out" data-js>{out}</div></details>')
 
 
@@ -1832,7 +1849,7 @@ def plates_html(owned, notes, receipts):
                 here = linkify(notes[name], "").replace('href="sources/#src-', 'href="#src-')  # the chips point at their receipts on this page
                 counted = f'<details class="disclosure"><summary>{escape(NOTE_HEADS[name])}</summary><div class="x-notes">{here}</div></details>'
             out.append(f'<section class="sources-plate" id="{plate}" aria-labelledby="{plate}-sources-title"><p class="eyebrow">{escape(group)}</p><h3 id="{plate}-sources-title">{escape(SOURCE_TITLES[name])}</h3>'
-                       f'<p class="caption">{escape(bp.tally_words({c: receipts[c] for c in ids}))} <a href="../#{plate}">Open the plate</a>.</p><ul class="x-claim-list">{items}</ul>{counted}</section>')
+                       f'<p class="caption">{escape(bp.tally_words({c: receipts[c] for c in ids}))} <a href="../#{plate}">Open chart</a>.</p><ul class="x-claim-list">{items}</ul>{counted}</section>')
     return "\n".join(out)
 
 

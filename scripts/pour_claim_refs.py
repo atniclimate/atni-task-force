@@ -6,7 +6,7 @@ with a Sources page beside it (sources/index.html, owner ruling 39) keeps no lis
 page's </main>, under "Claims Cited in the Page's Text". Any other page lists them before its own </main>, unless every mark already lands on a receipt
 on the page. An id that already has a receipt where the list goes (a src- anchor outside the block) keeps it as its one anchor, and its row carries no id.
 A copy of another page's block (an element with data-copy-of, as scripts/build_home.py writes them) keeps its marks and terms as its own page poured
-them, and is never listed or counted here; the prose tip carries its claims too.
+them, and is never listed or counted here.
 
 It refuses, and writes nothing, if a mark names a claim that does not ship, is unverified, or is partly verified with no limit, or if
 a mark holds no digits while its claim holds a number. A word mark stands only on a claim whose value, low, and high hold no number
@@ -307,27 +307,20 @@ def listed(body, ids, claims, words):
 def pour(body, claims, away=""):
     """Returns (the page as it should stand, problems). The same page in gives the same page out. With away (its Sources page, "sources/"), the marks
     link there and the page keeps no list; without it, the list stays off a page whose every mark already lands on a receipt there. A site page (one that
-    links site.css, which says how far it sits from the site's root) also links its terms to the hub's glossary and carries the prose tip's data and cite.js."""
+    links site.css, which says how far it sits from the site's root) also links its terms to the hub's glossary."""
     poured, problems, ids = marks_in(body, claims, away)
     root = SITE_CSS.search(body)
     if root and not problems:
-        poured, problems, terms = terms_in(poured, root[1])
-        if not problems:  # the tip serves every mark on the page, a copy's too, though only the page's own are listed
-            copied = in_copy(poured)
-            theirs = [mark_parts(m) for m in MARK.finditer(poured) if m["attrs"] and copied(m.start())]
-            tip_ids = list(dict.fromkeys(ids + [c for c, text in theirs if not gate_problem(c, text, claims.get(c))]))
-            tip_terms = list(dict.fromkeys(terms + [t["term"] for t in TERM.finditer(poured) if copied(t.start()) and t["term"] in GLOSSARY]))
-            poured = tip_data(poured, tip_ids, tip_terms, claims, root[1])
+        poured, problems = terms_in(poured, root[1])
     if problems:
         return body, problems
-    poured = BLOCK.sub("", poured)
+    poured = BLOCK.sub("", LEGACY_TIP_BLOCK.sub("", poured))
     if away or set(ids) <= set(SRC_ANCHOR.findall(poured)):
         return poured, []
     return listed(poured, ids, claims, (escape(ON_PAGE[0]), escape(ON_PAGE[1])))
 
 
-# Terms and the prose tip (DIRECTION-R2 3.9). A lane marks a term's first use in the brief and in each tab panel as <span class="term" data-term="amw">aMW</span>;
-# this links it to the hub's glossary (site/sources/#term-amw) and gives its definition to the same tip as a claim mark. The definitions are ours, in house style.
+# A term's first use links directly to the definition on the Sources hub.
 GLOSSARY = {
     "amw": ("aMW", "Average megawatts: a year's electricity use stated as the steady power that would use it evenly, hour by hour. It is less than a load's peak MW whenever the load factor is below one."),
     "mw": ("MW", "Megawatts: a rate of electric power, the size of a load or a power plant at full draw. A thousand kilowatts."),
@@ -337,17 +330,17 @@ GLOSSARY = {
     "pue": ("PUE", "Power usage effectiveness: a data center's total energy divided by what its computers use. The rest goes to cooling, power conversion, and lighting; closer to one is leaner."),
     "co2e": ("CO2e", "Carbon dioxide equivalent: greenhouse gases stated as the amount of carbon dioxide that would warm the climate as much."),
     "partly-verified": ("partly verified", "The source supports the figure with a stated limit, and the limit travels with the figure wherever it appears."),
-    "modeled": ("modeled", "Worked out from published inputs and stated assumptions rather than measured; a hollow mark on a plate."),
+    "modeled": ("modeled", "Calculated from published inputs and stated assumptions. A hollow mark identifies a modeled estimate on a chart."),
     "council": ("the Council", "The Northwest Power and Conservation Council, which plans the region's electric power under the Northwest Power Act."),
 }
 TERM = re.compile(r'<(?P<tag>span|a) class="term" data-term="(?P<term>[a-z0-9-]+)"(?: href="[^"]*")?>(?P<inner>[^<]*)</(?P=tag)>')
-TIP_BLOCK = re.compile(r"[ \t]*<!-- cr-data -->.*?<!-- /cr-data -->\n?", re.S)
+LEGACY_TIP_BLOCK = re.compile(r"[ \t]*<!-- cr-data -->.*?<!-- /cr-data -->\n?", re.S)
 SITE_CSS = re.compile(r'href="((?:\.\./)*)assets/css/site\.css"')
 
 
 def terms_in(body, root):
-    """The page with each term linked to the hub's glossary, the problems, and the terms in order. A copy's terms stay as they are."""
-    problems, terms = [], []
+    """The page with each term linked to the hub's glossary and any problems. A copy's terms stay as they are."""
+    problems = []
     copied = in_copy(body)
 
     def term(match):
@@ -356,36 +349,8 @@ def terms_in(body, root):
         if match["term"] not in GLOSSARY:
             problems.append(f'term {match["term"]!r} has no definition: add it to GLOSSARY in scripts/pour_claim_refs.py, or mark a term it holds')
             return match[0]
-        if match["term"] not in terms:
-            terms.append(match["term"])
         return f'<a class="term" data-term="{match["term"]}" href="{root}sources/#term-{match["term"]}">{match["inner"]}</a>'
-    return TERM.sub(term, body), problems, terms
-
-
-def tip_data(body, ids, terms, claims, root):
-    """The prose tip's data, before </body>: each marked claim's source, publisher, date, status, and limit, and each term's definition, with cite.js to
-    read them. A page with neither keeps no block."""
-    bare = TIP_BLOCK.sub("", body)
-    if not ids and not terms:
-        return bare
-    def record(claim):
-        source = claim["source"]
-        return {k: v for k, v in {"title": source.get("title") or source.get("publisher"), "url": source.get("url"), "publisher": source.get("publisher"),
-                                  "date": us_day(source.get("published")), "status": STATUS[claim["status"]], "limit": str(claim.get("limit") or "").strip() or None}.items() if v}
-    data = {"claims": {c: record(claims[c]) for c in ids}, "terms": {t: {"name": GLOSSARY[t][0], "words": GLOSSARY[t][1]} for t in terms}}
-    text = json.dumps(data, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c").replace("--", "-\\u002d")
-    foot = bare.rfind("</body>")
-    if foot < 0:
-        return bare
-    foot = bare.rfind("\n", 0, foot) + 1
-    block = (f'  <!-- cr-data -->\n  <script type="application/json" id="cr-data">{text}</script>\n'
-             f'  <script defer src="{root}assets/js/cite.js"></script>\n  <!-- /cr-data -->\n')
-    return bare[:foot] + block + bare[foot:]
-
-
-def us_day(text):
-    match = re.fullmatch(r"(\d{4})-(\d{2})(?:-(\d{2}))?", str(text or ""))
-    return (f"{match[2]}/{match[3]}/{match[1]}" if match[3] else f"{match[2]}/{match[1]}") if match else (str(text) if text else None)
+    return TERM.sub(term, body), problems
 
 
 def pour_list(sources, main, claims):

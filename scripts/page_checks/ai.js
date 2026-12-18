@@ -6,7 +6,6 @@ const { JSDOM, ROOT, count, ok, eq, wait, settle, settings, read, fixture, open,
 
 const PAGE = 'http://localhost/site/ai/index.html';
 const html = read('site/ai/index.html');
-const oracle = JSON.parse(fixture('work/site-refresh/tmp/ai-oracle.json', 'Rebuild it with python scripts/fixtures/ai_oracle.py.'));
 // The last commit before the held slot could have moved: the economics slot stays byte for byte what it was then.
 const SLOT_COMMIT = '9405f13';
 
@@ -59,7 +58,7 @@ const TABS = ['energy', 'economics', 'companies', 'data-sovereignty', 'working-w
 const STREAM_WORDS = 'Measured,UK government scenario,Averaged over all traffic';
 // The words each first plate moves under itself: the kit keeps one paragraph in the claim zone, and no word leaves the page.
 const PROSE = {
-  'ai-same-hour': ['This is the hour from the first question', 'each segment labeled measured or modeled', 'This comparison does not decide a proposal', 'Treaty-reserved rights', 'What a building would run'],
+  'ai-same-hour': ['Choose which parts to count', 'energy breakdown and sources', 'This comparison does not decide a proposal', 'Treaty-reserved rights', 'What a building would run'],
   'ai-company-money': ['one scale for all seven', 'share a scale', 'Seven large companies sit at the center', 'Fiscal years differ (Microsoft June, Apple September, NVIDIA January)'],
 };
 
@@ -73,7 +72,8 @@ async function tabs() {
   const panels = panelsOf(document);
   eq(links.length, 7, 'seven tabs, and no Overview: the agenda is the overview');
   eq(panels.map((p) => p.id).join(), TABS.join(), 'panels in order, Measure then Decide');
-  eq(list.getAttribute('aria-label'), 'Sections', 'tab list named');
+  eq(list.getAttribute('aria-label'), 'AI Task Force sections', 'tab list names the task force');
+  eq(document.querySelector('.section-picker').getAttribute('aria-label'), list.getAttribute('aria-label'), 'mobile section picker has the same name');
   eq([...document.querySelectorAll('.section-strip .strip-group')].map((n) => n.textContent).join(), 'Measure,Decide', 'two groups, out of the tab order');
   ok(links.every((a) => a.querySelector('.tab-name') && a.querySelector('.tab-q')), 'each tab is its name over its question');
   eq(links.map((a) => a.querySelector('.tab-name').textContent).join(), 'Energy,Work,Companies,Data Sovereignty,Working with AI,Youth and Education,Policy Watch', 'tab names');
@@ -103,10 +103,10 @@ async function agenda() {
   const box = document.querySelector('section.agenda#overview');
   ok(box && box.compareDocumentPosition(document.querySelector('.section-strip')) & 4, 'the agenda opens the page, above the strip');
   const qs = [...box.querySelectorAll('.agenda-q > a[role="tab"]')];
-  eq(qs.map((a) => a.textContent).join('|'), 'Is everyday AI use the problem?|Who is paying for the buildout?|How does a Tribe keep control of its data?', 'three questions');
+  eq(qs.map((a) => a.textContent).join('|'), 'How much electricity does AI chat use?|Who is paying for the buildout?|How does a Tribe keep control of its data?', 'three questions');
   eq(qs.map((a) => a.getAttribute('aria-controls')).join(), 'face-hour,face-buildout,face-tiers', 'each controls its face');
   const answer = (i) => box.querySelectorAll('.agenda-a')[i].textContent;
-  eq(answer(0), 'In an hour, ten chat prompts come to about 15 Wh, beside 14 Wh for streamed video and 13 Wh for a short-video feed; agentic coding is 211 Wh (counted: Whole hour).', 'the hour answer, from the meter at its start, with what is counted last');
+  eq(answer(0), 'Ten chat prompts use about 15 Wh and streamed video uses 14 Wh. Six coding requests use 84 Wh at the median size or 211 Wh at the mean size (counted: Whole hour).', 'the hour answer compares both coding workloads on the same basis');
   ok(leads(answer(1), ['Amazon', '132 billion dollars', '12/31/2025']), `the buildout answer, in whole billions as the title prints them: ${answer(1)}`);
   ok(document.querySelector('section.agenda > h2.sr-only'), 'the agenda has its heading, so face titles sit under an h2');
   ok(/most protective/.test(answer(2)), 'the tiers answer is fixed words');
@@ -116,27 +116,30 @@ async function agenda() {
   eq(h.root.dataset.kind, 'meter', 'a meter');
   const axis = () => [...h.plot.querySelectorAll('.ladder-axis span')].map((n) => n.textContent).join();
   const start = axis();
-  ok(start.startsWith('0,') && start.endsWith('25'), `a linear axis from 0 to 25 Wh: ${start}`);
+  ok(start.startsWith('0,') && start.endsWith('200'), `the initial scale includes all activities: ${start}`);
   eq(`${h.value.textContent} ${h.unit.textContent}`, '15 (9.3 to 24) Wh', 'the starting readout');
-  ok(h.row('coding').classList.contains('is-off') && leads(h.row('coding').querySelector('.ladder-value').textContent, ['211']), 'agentic coding is past the scale, its figure printed');
+  for (const [id, number] of [['typical', '84'], ['coding', '211']]) {
+    ok(!h.row(id).classList.contains('is-off') && leads(h.row(id).querySelector('.ladder-value').textContent, [number]), 'each coding example is drawn and labeled');
+  }
   for (const [stop, chat, video] of [['dc', '3', '0.45'], ['adds', '3', '2.1'], ['whole', '15', '14']]) {
     await pick(window, h.radio('counted', stop));
     eq(axis(), start, `the axis holds at ${stop}`);
     eq(h.value.textContent, chat, `the needle reads ${chat} at ${stop}`);
-    ok(answer(0).includes(`ten chat prompts come to about ${chat} Wh, beside ${video} Wh for streamed video`), `the answer follows at ${stop}: ${answer(0)}`);
+    ok(answer(0).includes(`Ten chat prompts use about ${chat} Wh and streamed video uses ${video} Wh`), `the answer follows at ${stop}: ${answer(0)}`);
     ok(!/^(Data center|Whole hour)/.test(answer(0)), 'the answer opens on its figures, not a control label');
     ok(!/\(\d/.test(answer(0)), 'the answer prints figures, not spreads');
   }
   await pick(window, h.radio('counted', 'dc'));
   ok(h.plot.querySelector('.meter-part.is-ghost'), 'what a stop leaves out stays as a ghost');
-  // The second scale holds every row, so agentic coding draws to its end beside the others; it is a look, not a setting.
+  // The close-up marks both coding rows as off scale. Returning to the overview restores both.
   await pick(window, h.radio('counted', 'whole'));
+  await pick(window, h.radio('hour_scale', 'near'));
+  ok(axis().endsWith('25') && ['typical', 'coding'].every((id) => h.row(id).classList.contains('is-off')), 'the close-up identifies clipped bars');
   await pick(window, h.radio('hour_scale', 'all'));
   ok(axis().startsWith('0,') && axis().endsWith('200') && !h.row('coding').classList.contains('is-off') && !h.root.hasAttribute('data-moved'), `0 to 220 Wh: ${axis()}`);
   const ended = [...h.row('coding').querySelectorAll('.meter-part:not([hidden])')].reduce((n, part) => Math.max(n, +part.style.getPropertyValue('--a') + +part.style.getPropertyValue('--w')), 0);
   ok(ended > 0.9 && ended < 1, `its parts end inside the scale: ${ended}`);
   ok(+h.plot.style.getPropertyValue('--at') < 0.1, 'and the needle keeps to the same scale');
-  await pick(window, h.radio('hour_scale', 'near'));
   eq(axis(), start, 'the first scale comes back');
   await pick(window, h.radio('counted', 'dc'));
   ok(/^An hour of chat is about 3 Wh.*\(counted: Data center only\)$/.test(h.root.querySelector('.plate-title').textContent), `the title follows the stop: ${h.root.querySelector('.plate-title').textContent}`);
@@ -209,6 +212,7 @@ async function deepLinks() {
 }
 
 async function model() {
+  const oracle = JSON.parse(fixture('work/site-refresh/tmp/ai-oracle.json', 'Rebuild it with python scripts/fixtures/ai_oracle.py.'));
   const { window, document, errors } = await load();
   eq(document.documentElement.dataset.modelCheck, 'passed', 'the page reports its self-check');
   eq(window.aiModel.modelCheck().length, 0, 'computed_defaults reproduce');
@@ -266,7 +270,7 @@ async function sameHourPlate() {
   ok(p.receipt.hidden, 'no card is open before the reader asks');
   fire(window, [...p.root.querySelectorAll('.plate-evidence .receipt')].find((c) => c.dataset.claims.split(' ').includes('fp-001')), 'click');
   ok(!p.receipt.hidden && p.receipt.textContent.includes('Measuring the environmental impact'), "a chip opens its source's card in the window");
-  ok(holds(p.facts.textContent, ['3 Wh', '12 Wh']), 'the fixed band is named');
+  ok(holds(p.facts.textContent, ['3 Wh', '12 Wh']), `the fixed band is named: ${p.facts.textContent}`);
   ok(holds(p.root.querySelector('.plate-title').textContent, ['15', '14', '12 Wh']) && /overlap/.test(p.root.querySelector('.plate-title').textContent), 'the title states the overlap and the fixed band');
   eq(p.root.querySelector('.eyebrow').textContent, 'The same hour, modeled 11/2026', 'the model date sits in the eyebrow');
   const line = p.root.querySelector('.plate-evidence-line').textContent;
@@ -284,11 +288,11 @@ async function sameHourPlate() {
   ok(!p.facts.querySelector('.plate-more').open && p.facts.querySelector('.plate-more').textContent.includes('Equation:'), 'how it is modeled waits behind a disclosure');
   // One paragraph beside the plate; the rest in the details grid under it, the foot lines with their links in view.
   const claimWords = (id) => [...document.querySelectorAll(`#${id} .plate-claim > p:not(.eyebrow)`)].map((n) => n.textContent);
-  eq(claimWords('ai-same-hour').join('|'), 'Energy for one hour, in watt-hours, one boundary at a time.', 'the Energy claim zone keeps one paragraph');
+  eq(claimWords('ai-same-hour').join('|'), 'Electricity use in watt-hours (Wh) for one hour of each activity.', 'the Energy claim zone keeps one paragraph');
   const energyNotes = document.querySelector('#energy > .wrap > .disclosure-grid');
   for (const part of PROSE['ai-same-hour']) ok(energyNotes.textContent.includes(part), `under the plate: ${part}`);
   ok(energyNotes.querySelector('.plate-note a[href="../data-centers/#questions"]') && energyNotes.querySelector('.plate-note a[href="../data-centers/#dc-project"]'), 'its two links in view, not behind a disclosure');
-  eq(energyNotes.querySelector('details > summary').textContent, 'This is the hour from the first question at the top of the page, with every assumption open to change.', 'a paragraph folds under its first sentence');
+  eq(energyNotes.querySelector('details > summary').textContent, 'Choose which parts to count.', 'a paragraph folds under its first sentence');
   const order = [...p.root.querySelector('.plate-controls').children].map((c) => c.dataset.param || c.tagName);
   eq(order[0], 'ai-same-hour-plot', 'the view control comes first');
   // Every assumption behind one disclosure, in plain words (ai-28); the stop stays over the plot.
@@ -306,10 +310,10 @@ async function sameHourPlate() {
       eq(ticks(), '0.01,0.1,1,10,100,1,000', 'decades around the numbers: video runs from 0.029 to 165 here, so the ruler spans 0.01 to 1,000');
       eq(p.facts.querySelectorAll('.plate-seg').length, 1, 'one part counted');
       eq(p.plot.querySelector('.ladder-tick[data-mark="fixed"]').hidden, true, 'no fixed band tick at this boundary');
-      // A row this stop does not count stays on the plot, with no mark and the plate's words, and takes no selection.
+      // Keep disabled reference rows available for Whole hour but hide them from this chart.
       for (const k of ['bulb', 'charge', 'tv', 'household']) {
         const row = p.plot.querySelector(`.ladder-row[data-row="${k}"]`);
-        ok(row.classList.contains('is-ghost') && row.getAttribute('aria-disabled') === 'true' && !row.hidden, `${k} stays as a ghost`);
+        ok(row.classList.contains('is-ghost') && row.getAttribute('aria-disabled') === 'true', `${k} disabled`);
         eq(row.querySelector('.ladder-value').textContent, 'Not counted at this boundary', `${k} in the plate's words`);
         ok(row.querySelector('.ladder-mark').hidden && !row.style.getPropertyValue('--x'), `${k} with no mark`);
       }
@@ -320,6 +324,8 @@ async function sameHourPlate() {
       eq(value('video'), '2.1 (0.3 to 185) Wh', 'video row');
       eq(value('short'), '0.8 (0.44 to 27) Wh', 'short row');
       eq(ticks(), '0.1,1,10,100,1,000', 'four decades');
+      const guide = p.root.querySelector('.hour-guide');
+      ok(!guide.hidden && holds(guide.textContent, ['Estimate', 'Modeled range', 'overlap', 'ten times']), 'the chart explains its marks, overlap and log scale');
       ok(/\bten\b/.test(p.root.querySelector('.plate-under > .caption').textContent), 'the caption says so, under the axis');
       ok(p.row('chat').querySelector('.ladder-tag').hidden, 'the value already says what it adds');
       eq(p.facts.querySelectorAll('.plate-seg').length, 2, 'two parts counted');
@@ -476,6 +482,7 @@ async function countView() {
   await pick(window, p.radio('ai-same-hour-plot', 'count'));
   ok(p.plot.querySelector('.ladder-groups').hidden, 'the ruler steps aside');
   ok(!p.plot.querySelector('.count-rows').hidden && !p.plot.querySelector('.count-key').hidden, 'the squares and their key show');
+  ok(p.root.querySelector('.hour-guide').hidden, 'the ruler key stays off the count view');
   ok(p.root.querySelector('.plate-under > .caption').hidden, 'the ruler\'s caption goes with the ruler');
   await settle();
   ok(settings(window).includes('ai-same-hour-plot=count'), 'the view is in the address');
@@ -848,8 +855,8 @@ async function noScripts() {
   eq(brief.querySelector('.brief-name').textContent, 'AI', 'the name line, as the nav names the page');
   eq(brief.querySelector('h1').textContent, 'Who an AI tool serves and who controls it', 'the h1 says what the page settles');
   ok(brief.querySelector('.brief-lead').textContent.split(/(?<=[.?]) /).length <= 2, 'a lead of two sentences at most');
-  eq(brief.querySelector('.brief-meta .figure-num + .figure-label').textContent, 'Sources checked', 'the date and its label');
-  ok(brief.querySelector('.brief-meta a[data-sources][href="sources/"]') && brief.querySelector('.brief-meta a[href*="2026-039"]'), 'the Sources page and the resolution');
+  eq(document.querySelector('#ai-sources .figure-num + .figure-label').textContent, 'Sources checked', 'the date and its label');
+  ok(document.querySelector('#ai-sources a[data-sources][href="sources/"]') && brief.querySelector('.brief-meta a[href*="2026-039"]'), 'the Sources page and the resolution');
   ok(!brief.querySelector('[data-pour], .cr') && !/\d+(\.\d+)? Wh/.test(brief.textContent), 'no figures in the brief');
   ok(brief.querySelector('.photo-credit'), 'the photograph is credited');
   const agenda = document.querySelector('section.agenda#overview');

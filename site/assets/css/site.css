@@ -381,6 +381,36 @@ a:hover { color: var(--atni-text-link-hover); text-decoration-thickness: 2px; te
   .site-nav .nav-group::before { margin-right: 16px; }
 }
 
+.nav-toggle { display: none; }
+@media screen and (max-width: 1099px) {
+  .js .header-inner {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "brand toggle menu" "nav nav nav";
+    gap: 0 10px; padding-block: 8px;
+  }
+  /* Reserve the menu's space until theme.js connects the button. */
+  .js .header-inner:not(:has(.nav-toggle))::after {
+    content: "Menu"; visibility: hidden; grid-area: menu;
+    padding-inline: 13px; font: 500 1rem var(--display);
+  }
+  .nav-toggle {
+    display: block; grid-area: menu; min-height: 44px; padding: 0 12px;
+    background: var(--control-on); color: var(--atni-text-heading);
+    border: 1px solid var(--control-edge); font: 500 1rem var(--display); cursor: pointer;
+  }
+  .js .header-inner .site-nav:not(.nav-toggle[aria-expanded="true"] + .site-nav) { display: none; }
+  .nav-toggle + .site-nav ul { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0; gap: 0 16px; }
+  .nav-toggle + .site-nav .nav-group::before { display: none; }
+  .nav-toggle + .site-nav a { width: 100%; min-height: 46px; border-top: 1px solid var(--rule); }
+  .header-inner .theme-toggle { min-height: 44px; }
+}
+@media screen and (max-width: 420px) {
+  .js .header-inner { column-gap: 6px; }
+  .js .header-inner:not(:has(.nav-toggle))::after { padding-inline: 8px; font-size: 0.875rem; }
+  .header-inner .lockup { height: auto; max-width: 100%; width: 104px; }
+  .header-inner .theme-toggle, .nav-toggle { padding-inline: 7px; font-size: 0.875rem; }
+}
+
 /* Buttons */
 .actions { display: flex; flex-wrap: wrap; gap: 12px; max-width: none; margin: 24px 0 0; }
 .button {
@@ -945,6 +975,32 @@ p.whats-new-since { margin: 0 0 8px; font-family: var(--display); font-weight: 5
 .tab-q { font-family: var(--display); font-weight: 500; font-size: 0.875rem; line-height: 1.2; color: var(--atni-text-secondary); white-space: nowrap; }
 .strip-group { align-self: center; padding: 0 12px 0 20px; font-size: 0.875rem; color: var(--atni-text-muted); }
 .section-strip .strip-out { align-self: center; }
+.section-picker { display: none; }
+@media screen and (max-width: 52rem) {
+  .section-strip > .wrap:has(.section-picker) { align-items: center; gap: 8px; }
+  .section-strip .section-picker + ul { display: none; }
+  .section-strip .section-picker {
+    display: block; flex: 1 1 auto; width: 0; min-width: 0; min-height: 44px;
+    font: 500 1rem var(--display); padding: 6px 8px; color: var(--atni-text-heading);
+    background: var(--control-on); border: 1px solid var(--control-edge); border-bottom: 3px solid var(--here);
+  }
+  .section-strip .section-picker ~ .strip-out { margin: 0; min-height: 44px; padding: 6px; text-decoration: underline; }
+  .section-strip .section-picker ~ [data-sheet-open] { margin: 0; min-height: 44px; padding-inline: 8px; }
+  html:not(.js) .section-strip ul { flex-wrap: wrap; }
+}
+@media screen and (max-width: 29rem) {
+  .section-strip:has([data-sheet-open]) .section-picker ~ .strip-out { display: none; }
+  .section-strip .section-picker ~ [data-sheet-open] { font-size: 0.875rem; padding-inline: 5px; }
+}
+@media screen and (max-width: 22rem) {
+  .section-strip .section-picker { padding-inline: 2px; }
+  .section-strip > .wrap:has(.section-picker) { gap: 4px; }
+}
+.topics-shortcut { display: none; }
+@media screen and (max-width: 52rem) {
+  .topics-shortcut { display: block; margin-top: -8px; }
+  .topics-shortcut a { display: inline-flex; min-height: 44px; align-items: center; font: 500 1rem var(--display); }
+}
 :is(.toc, .section-strip) :is(a, [role="tab"]):hover { color: var(--atni-text-heading); }
 .toc :is(a, [role="tab"]):hover, .section-strip :is(a, [role="tab"]):hover::after { border-bottom-color: var(--control-edge); }
 .toc :is(a[aria-current], [aria-selected="true"]) { color: var(--atni-text-heading); border-bottom-color: var(--here); }
@@ -1250,7 +1306,11 @@ html[data-address="none"] .plate-link-note { display: none; } /* the Briefing ke
 .plate-collar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 24px; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 0.875rem; }
 .plate-collar-sources { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; }
 .plate-collar .plate-source-line { max-width: none; font-size: 0.875rem; color: var(--atni-text-secondary); }
-.plate-collar .plate-source-line::before { content: "This plate: "; }
+.chart-evidence { border-top: 1px solid var(--rule); }
+.chart-evidence:has(.plate-evidence:empty) { display: none; }
+.chart-evidence > summary { cursor: pointer; padding: 10px 0; font: 500 1rem/1.3 var(--display); }
+.chart-evidence > summary:hover { text-decoration: underline; }
+.chart-evidence .plate-evidence { border: 0; padding-top: 0; }
 .plate-sources-link a { font-family: var(--display); font-weight: 500; }
 .plate-take { margin-left: auto; }
 .plate-take > summary { display: flex; justify-content: flex-end; align-items: center; min-height: 32px; font-family: var(--display); font-weight: 500; font-size: var(--t-small); color: var(--atni-text-heading); list-style: none; cursor: pointer; }
@@ -1337,18 +1397,9 @@ table.plate-table :is(th, td) { padding: 6px 8px; font-size: 0.8125rem; }
 .plate-also { margin: 12px 0 0; padding: 0; list-style: none; }
 .plate-also li { margin: 0 0 4px; }
 /* A claim reference in prose (scripts/pour_claim_refs.py): a page may hold over a hundred, so a 1px dotted underline in muted ink, the sentence's own ink, and no
-   glyph. A plain click opens the one tip (cite.js) with its source, status, and limit; without scripts, or with a modifier, the link goes to the Sources page. */
+   glyph. Links open the full source record or term definition. */
 a.cr, a.term { color: inherit; text-decoration: underline dotted 1px var(--atni-text-muted); text-underline-offset: 0.2em; }
 a.cr:hover, a.term:hover { text-decoration-style: solid; text-decoration-color: var(--atni-text-heading); }
-a.cr[aria-expanded="true"], a.term[aria-expanded="true"] { text-decoration: underline solid 2px var(--atni-text-heading); }
-/* The tip: one popover on the window color, placed under its mark by cite.js (turned or held in at an edge). Focus moves into it; Escape, a click outside, or
-   focus leaving closes it and gives focus back. */
-#cr-tip { position: fixed; inset: auto; margin: 0; width: min(24rem, calc(100vw - 32px)); max-height: min(24rem, calc(100vh - 32px)); overflow-y: auto; padding: 14px 16px; font-size: 0.875rem; line-height: 1.45; color: var(--atni-text-body); background: var(--window); border: 0; box-shadow: var(--window-ring), 0 0 0 1px var(--window-edge); overscroll-behavior: contain; }
-#cr-tip:popover-open { animation: plate-enter 180ms var(--ease); }
-#cr-tip p { margin: 0 0 6px; max-width: none; }
-#cr-tip .cr-tip-title { font-family: var(--body); font-weight: 500; font-size: var(--t-body); color: var(--atni-text-heading); }
-#cr-tip .cr-tip-title a, #cr-tip a { color: var(--atni-text-heading); }
-#cr-tip:focus-visible { outline: 2px solid var(--atni-text-heading); outline-offset: 2px; }
 /* Focus in the kit: 2px heading ink, 2px off (DIRECTION-R2 2.2); orange is the reading's. */
 .plate :focus-visible { outline: 2px solid var(--atni-text-heading); outline-offset: 2px; }
 .plate .plate-plot:focus-visible { outline-offset: 4px; }
@@ -2154,7 +2205,29 @@ td.is-on .matrix-figure.is-hollow .matrix-bar { background: none; border-color: 
 .footer-nav a:hover { color: var(--atni-text-heading); text-decoration: underline 1px; }
 .footer-nav a[aria-current] { color: var(--atni-text-heading); }
 .footer-top { font-family: var(--display); font-weight: 500; }
-@media (min-width: 840px) { .footer-inner { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; } }
+/* Give the directory room for whole groups, even at tablet widths. */
+.footer-inner { align-items: start; gap: 24px 40px; }
+.footer-inner p:last-child { margin-bottom: 0; }
+.footer-nav > ul { columns: 3 10rem; column-gap: 20px; }
+.footer-nav ul ul { padding-left: 10px; border-left: 1px solid var(--rule); }
+.footer-nav > ul > li > a { font-weight: 600; color: var(--atni-text-heading); }
+.footer-nav a { padding-block: 7px; }
+.footer-nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 720px) {
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+  .footer-nav { grid-row: 2; grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: 16px; }
+}
+@media (min-width: 1160px) {
+  .footer-inner { grid-template-columns: 1fr 2.35fr 1fr; }
+  .footer-nav { grid-area: auto; border: 0; padding: 0; }
+}
+@media screen {
+  a:is(.button, .paper), a:is(.button, .paper):hover {
+    padding: 8px 0; border: 0; background: none; color: var(--atni-text-heading);
+    text-decoration: underline; text-underline-offset: 0.22em;
+  }
+  a:is(.button, .paper):hover { text-decoration-thickness: 2px; }
+}
 
 /* Motion answers the reader, but for the needle's one stroke on home; reduced motion takes it all to zero. */
 @media (prefers-reduced-motion: reduce) {

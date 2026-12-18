@@ -6,7 +6,7 @@
  "fit": true,
  "model": "comparison-model",
  "eyebrow": "One proposal, an illustration",
- "title": "A {p_mw} MW project at a {p_lf} load factor would average {amw[text]} aMW, {share[text]} percent of the region's load today",
+ "title": "How much power would a {p_mw} MW facility use?",
  "inputs": {
   "region": {
    "claim": "dem-058"
@@ -48,11 +48,11 @@
    "options": [
     {
      "value": "count",
-     "label": "Count"
+     "label": "Regional comparison"
     },
     {
      "value": "rulers",
-     "label": "Rulers"
+     "label": "Power and water"
     }
    ]
   },
@@ -267,7 +267,7 @@
   ]
  },
  "subtitle": "One square is a hundred aMW; the squares compare sizes only.",
- "title_template": "A {p_mw} MW project at a {p_lf} load factor would average {amw} aMW, {share} percent of the region's load today",
- "answer": "A {p_mw} MW project at a {p_lf} load factor averages {amw} aMW, about {share} percent of the region's load today.",
- "more": "Rulers view and water assumptions"
+ "title_template": "How much power would a {p_mw} MW facility use?",
+ "answer": "A {p_mw} MW project would average {amw} megawatts at the selected load factor.",
+ "more": "Compare water use and adjust assumptions"
 }

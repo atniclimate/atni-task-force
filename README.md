@@ -14,8 +14,8 @@ The site is meant to be published at <https://atniclimate.github.io/atni-task-fo
 | Path | Contents |
 |---|---|
 | `site/` | The published website: plain HTML, CSS, and JavaScript with no outside services and nothing built at deploy time. One folder per page, each with its own `index.html`. Figures on the Data Centers, AI, and Explorer pages are poured into the page by the scripts below, so chart, table, and receipt cannot disagree. |
-| `site/data-centers/`, `site/ai/` | Full-width workbench pages: tabs, interactive plates, and a detail panel with each figure's sources. |
-| `site/explorer/` | The Resource Use Explorer: energy, CO2e, water, and price across AI, search, social media, cloud software, and streaming, and across cloud, local, and federated setups. Modeled estimates; method and checks are on the page. |
+| `site/data-centers/`, `site/ai/` | Interactive charts and tables, sources for each selection, and questions to take to a meeting. |
+| `site/explorer/` | Compare electricity, emissions, water and cost across activities and computing setups. The [coding estimate](docs/CODING-ESTIMATE.md) explains how request size and pace affect the weekly view. |
 | `site/energy/potential/` | What Tribal plans say about energy: method and caveats, a chart across the Tribes, and a searchable list of each Tribe's ranked energy types with quoted source text. Reads `site/data/energy-potential.json`. |
 | `site/energy/funding/` | Tribal energy funding: upcoming deadlines, the program catalog, the Grants.gov live layer, and programs matched to each Tribe. Reads `site/data/energy-funding.json`. |
 | `site/data/` | The open data files the pages read (table below). |
@@ -42,6 +42,7 @@ Run every script from the repository root. Each one documents its own options at
 | `scripts/build_plates.py` | Pours figures from the claims files into each plate's table, static plot, and inline data, and exports public claims. Usage in `docs/PLATE-KIT.md`. | Plate blocks in pages; `site/data/claims/*.json` | T0 |
 | `scripts/resource_model.py` | The open-book model behind the Explorer, with its self-test, back-tests, and public export. Method in `docs/RESOURCE-MODEL.md`. | `site/data/resource-model.json` and `resource-model-inputs.csv` | T0 |
 | `scripts/build_explorer.py` | Fills the Explorer page's blocks from the model's output. | Blocks in `site/explorer/index.html` | T0 |
+| `python scripts/rebuild_all.py --public-pages` | Refreshes page content from shipped inputs. Check the PDF and share cards separately when their inputs change. | Site pages and `site/data/index.json` | T0 |
 | `scripts/eia_outlook.py`, `scripts/sec_financials.py` | Pull EIA outlook series and SEC company figures from public APIs. | Local working files | T0 content |
 | `scripts/check_t1_leak.py` | Compares the visible text of `site/` with T1 working files and reports any verbatim overlap. Runs only on the owner's machine. | Nothing | Check |
 | `scripts/validate_public.py` | The release-boundary check for `site/` (below). | Nothing | Check |

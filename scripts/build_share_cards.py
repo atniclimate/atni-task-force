@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Builds the link-preview cards in site/assets/img/cards/, one for each lead plate, offline with VectorCraft. Each is 1200 by 630: the ground, the header lockup, the plate's own claim
+"""Builds the link-preview cards in site/assets/img/cards/, one for each lead plate, offline with VectorCraft or local Chrome. Each is 1200 by 630: the ground, the header lockup, the plate's own claim
 sentence at its default, poured here and never typed, one orange needle, and a foot giving the date, the source, and the claims with their status. The number on a card is never its only
 carrier: the page holds it.
 
 Run after scripts/build_index.py; scripts/add_page_meta.py then points each page's og:image at its card. Both modes print which claim ids each card uses:
-   python scripts/build_share_cards.py           # needs vectorcraft-cli on PATH, or its path in VECTORCRAFT_CLI, and League Spartan and Noto Sans in VectorCraft's font list
+   python scripts/build_share_cards.py           # updates stale images with vectorcraft-cli (or VECTORCRAFT_CLI), falling back to Chrome and the site's fonts
    python scripts/build_share_cards.py --check   # needs nothing; exit 1 if a card's sentence or foot no longer matches its plate and claims
 """
+from base64 import b64encode
 from html import escape
 import json
 import os
@@ -80,6 +81,9 @@ def plate_cards(site, claims):
         template = json.loads((site / "data" / "plates" / f"{plate_id}.json").read_text(encoding="utf-8"))["title"]
         lead = list(dict.fromkeys(re.findall(r"\bc\[([a-z]+-\d+)\]", template)))  # the claims the sentence itself pours
         modeled = re.search(r"modeled[, ]+(\d{2}/\d{4})", plate.get("eyebrow") or "")
+        if not modeled and not lead:
+            # A descriptive heading can omit figures while the chart still cites a published forecast.
+            lead = plate["claim_ids"][:FIRST_CLAIMS]
         date = f"Modeled, {modeled[1]}; sources checked {plate['checked']}" if modeled else f"Sources checked {plate['checked']}"
         foot = named_foot(date, lead, claims) if lead else modeled_foot(date, plate["claim_ids"], claims)
         out.append({"id": plate_id, "title": plate["title"], "foot": foot, "lead": lead or plate["claim_ids"][:FIRST_CLAIMS], "claims": plate["claim_ids"]})
@@ -95,6 +99,12 @@ def card_svg(card, lockup):
     """The card as one SVG. Past four lines at 56px the sentence steps down to 48px, since a card must not run past four."""
     size, width = 56, 40
     lines = textwrap.wrap(card["title"], width)
+    if len(lines) == 2 and len(lines[1]) < len(lines[0]) / 2:
+        for limit in range((len(card["title"]) + 1) // 2, width):
+            balanced = textwrap.wrap(card["title"], limit, break_long_words=False)
+            if len(balanced) == 2:
+                lines = balanced
+                break
     if len(lines) > 4:
         size, width = 48, 46
         lines = textwrap.wrap(card["title"], width)
@@ -120,30 +130,68 @@ def lockup_inner(site):
 
 def check_png(path):
     data = path.read_bytes()
+    if len(data) < 24 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise bp.BuildError(f"{path.name}: invalid PNG")
     if struct.unpack(">II", data[16:24]) != (1200, 630) or len(data) > MAX_BYTES:
         raise bp.BuildError(f"{path.name}: {struct.unpack('>II', data[16:24])} at {len(data)} bytes; a card is 1200 by 630 and under {MAX_BYTES}")
 
 
+def render_chrome(site, svg, output):
+    """Render the same SVG with embedded local fonts and an isolated browser profile."""
+    chrome = shutil.which("chrome") or shutil.which("google-chrome") or shutil.which("chromium")
+    if not chrome:
+        chrome = next((p for key in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")
+                       if key in os.environ and (p := Path(os.environ[key]) / "Google/Chrome/Application/chrome.exe").is_file()), None)
+    if not chrome:
+        raise bp.BuildError("No vectorcraft-cli or local Chrome found")
+    css = "body{margin:0}svg{display:block}"
+    for family, weight, name in (("League Spartan", 600, "LeagueSpartan-SemiBold"), ("Noto Sans", 400, "NotoSans-Regular")):
+        font = b64encode((site / "assets/fonts" / f"{name}.woff2").read_bytes()).decode("ascii")
+        css += f"@font-face{{font-family:'{family}';font-weight:{weight};src:url(data:font/woff2;base64,{font})}}"
+    page = output.with_suffix(".html")
+    page.write_text('<!doctype html><meta charset="utf-8">'
+                    """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:">"""
+                    f"<style>{css}</style>{svg}", encoding="utf-8")
+    done = subprocess.run([chrome, "--headless", "--disable-background-networking", "--no-first-run",
+                           f"--user-data-dir={output.parent / 'profile'}", "--force-device-scale-factor=1",
+                           "--window-size=1200,630", f"--screenshot={output}", page.as_uri()],
+                          capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if done.returncode or not output.exists():
+        raise bp.BuildError(f"{output.name}: Chrome failed: {done.stderr.decode(errors='replace')}")
+
+
 def build(site=SITE):
     cli = os.environ.get("VECTORCRAFT_CLI") or shutil.which("vectorcraft-cli")
-    if not cli:
-        raise bp.BuildError("vectorcraft-cli is not on PATH: set VECTORCRAFT_CLI to its path")
+    cards, lockup = cards_of(site), lockup_inner(site)
+    pending = stale(site, cards)
+    if cli and pending:
+        check_fonts(cli)
+    folder = site / "assets" / "img" / "cards"
+    folder.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        for card in cards:
+            if card["id"] not in pending:
+                continue
+            svg = card_svg(card, lockup)
+            output = Path(tmp) / f"{card['id']}.png"
+            if cli:
+                source = output.with_suffix(".svg")
+                source.write_text(svg, encoding="utf-8")
+                done = subprocess.run([cli, "convert", str(source), str(output)], capture_output=True, text=True, check=False)
+                if done.returncode:
+                    raise bp.BuildError(f"{card['id']}: vectorcraft-cli failed: {done.stderr or done.stdout}")
+            else:
+                render_chrome(site, svg, output)
+            check_png(output)
+            shutil.copyfile(output, folder / output.name)
+    write_list(site, cards)
+    return cards
+
+
+def check_fonts(cli):
     for family in FONTS:
         if subprocess.run([cli, "run", "--cmd", "text.fontList", "--params", json.dumps({"family": family})], capture_output=True, check=False).returncode:
             raise bp.BuildError(f"VectorCraft lacks {family}: add its .ttf with text.findFontFiles and text.addFontFiles")
-    folder = site / "assets" / "img" / "cards"
-    folder.mkdir(parents=True, exist_ok=True)
-    cards, lockup = cards_of(site), lockup_inner(site)
-    with tempfile.TemporaryDirectory() as tmp:
-        for card in cards:
-            source = Path(tmp) / f"{card['id']}.svg"
-            source.write_text(card_svg(card, lockup), encoding="utf-8")
-            done = subprocess.run([cli, "convert", str(source), str(folder / f"{card['id']}.png")], capture_output=True, text=True, check=False)
-            if done.returncode:
-                raise bp.BuildError(f"{card['id']}: vectorcraft-cli failed: {done.stderr or done.stdout}")
-            check_png(folder / f"{card['id']}.png")
-    write_list(site, cards)
-    return cards
 
 
 def write_list(site, cards):
@@ -151,10 +199,22 @@ def write_list(site, cards):
     (site / "assets" / "img" / "cards" / "cards.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
 
-def stale(site=SITE):
+def stale(site=SITE, cards=None):
     """The cards whose sentence or foot no longer matches what they were poured from."""
-    written = json.loads((site / "assets" / "img" / "cards" / "cards.json").read_text(encoding="utf-8"))["cards"]
-    return [c["id"] for c in cards_of(site) if (written.get(c["id"], {}).get("alt"), written.get(c["id"], {}).get("foot")) != (c["title"], c["foot"])]
+    folder = site / "assets/img/cards"
+    manifest = folder / "cards.json"
+    written = json.loads(manifest.read_text(encoding="utf-8"))["cards"] if manifest.exists() else {}
+    pending = []
+    for card in cards if cards is not None else cards_of(site):
+        old = written.get(card["id"], {})
+        if (old.get("alt"), old.get("foot")) != (card["title"], card["foot"]):
+            pending.append(card["id"])
+            continue
+        try:
+            check_png(folder / f"{card['id']}.png")
+        except (FileNotFoundError, bp.BuildError):
+            pending.append(card["id"])
+    return pending
 
 
 def used(cards):

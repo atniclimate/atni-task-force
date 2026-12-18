@@ -1699,7 +1699,7 @@ def tally_words(receipts):
 
 
 BRIEFING_PAGES = {"ai/index.html", "data-centers/index.html", "data-centers/resource-use/index.html", "energy/index.html"}  # the pages scripts/build_briefing.py copies plates from (its PAGES)
-TAKE_OPEN = '<details class="plate-take" data-js><summary>Take this plate</summary>'  # build_explorer.py writes the same disclosure
+TAKE_OPEN = '<details class="plate-take" data-js><summary>Print or download</summary>'
 
 
 def collar_html(plate, page, receipts, svg):
@@ -1707,12 +1707,12 @@ def collar_html(plate, page, receipts, svg):
     behind one disclosure, "Take this plate", so the collar keeps one line (R3 5)."""
     folder = posixpath.dirname(page)
     url = f"{vp.OWN_ORIGIN}{f'{folder}/' if folder else ''}sources/#{plate}"
-    out = ['<button type="button" data-print-plate>Print this plate</button>', '<button type="button" data-csv>Download CSV</button>',
+    out = ['<button type="button" data-print-plate>Print chart</button>', '<button type="button" data-csv>Download CSV</button>',
            f'<button type="button" data-svg{"" if svg else " hidden"}>Download SVG</button>']
     if page in BRIEFING_PAGES:  # plate.js drops it on the Briefing itself
         out.append(f'<a href="{posixpath.relpath("briefing", folder or ".")}/#add={plate}" data-add-briefing>Add to a briefing</a>')  # ../../ from Resource Use
     return (f'<div class="plate-collar"><div class="plate-collar-sources"><p class="caption plate-source-line">{escape(tally_words(receipts))}</p>'
-            f'<p class="plate-sources-link"><a href="sources/#{plate}" data-url="{escape(url)}">All sources for this plate</a></p></div>'
+            f'<p class="plate-sources-link"><a href="sources/#{plate}" data-url="{escape(url)}">Chart sources</a></p></div>'
             f'{TAKE_OPEN}<div class="plate-out" data-js>{"".join(out)}</div></details></div>')
 
 
@@ -1807,7 +1807,7 @@ def census_html(receipts, on_plates=None):
     docs, publishers = len({doc_key(r) for r in receipts.values()}), len({r["publisher"] for r in receipts.values()})
     bar = "".join('<span class="census-%s" style="flex-grow:%d"></span>' % (k, n) for k, n, _ in parts)
     key = "".join('<span><span class="st st-%s"></span> <b>%s</b> %s</span>' % (k, f"{n:,}", word) for k, n, word in parts)
-    split = f": {on_plates:,} on its plates, {len(receipts) - on_plates:,} in its text" if on_plates is not None and 0 < on_plates < len(receipts) else ""
+    split = f" ({on_plates:,} in charts and tables, {len(receipts) - on_plates:,} in the text)" if on_plates is not None and 0 < on_plates < len(receipts) else ""
     # One document holding over a quarter of the figures says so, so a long run of one dataset's rows is not read as the page's whole record (system critic 8).
     counts = {}
     for r in receipts.values():
@@ -1872,7 +1872,7 @@ def documents_az(summaries):
         rows.append(f'<li><p class="plate-source-title"><a href="{escape(r["url"])}">{verbatim(r["title"])}</a></p>'
                     f'<p class="caption">{verbatim(r["publisher"])}, published {escape(r["published"])}. On {used}.</p></li>')
     return (f'<section class="sources-az" id="documents-az" aria-labelledby="documents-az-title"><h2 id="documents-az-title">Documents A to Z</h2>'
-            f'<p class="caption">{plural(len(rows), "document")} behind the plates, each with a link to where it is used.</p><ol class="az-list">{"".join(rows)}</ol></section>')
+            f'<p class="caption">{plural(len(rows), "document")}. Follow the links to see where each source is used.</p><ol class="az-list">{"".join(rows)}</ol></section>')
 
 
 def sources_region(page, summaries, claims, files, text=""):
@@ -1890,7 +1890,7 @@ def sources_region(page, summaries, claims, files, text=""):
         eyebrow = f'<p class="eyebrow">{escape(s["eyebrow"])}</p>' if s.get("eyebrow") else ""
         sections.append(
             f'<section class="sources-plate" id="{plate}" aria-labelledby="{plate}-sources-title">{eyebrow}<h3 id="{plate}-sources-title">{escape(s["title"])}</h3>'
-            f'<p class="caption">{escape(tally_words(receipts))} <a href="{back}#{plate}">Open the plate</a>. Data: <a href="{to(f"data/plates/{plate}.json")}">{plate}.json</a>'
+            f'<p class="caption">{escape(tally_words(receipts))} <a href="{back}#{plate}">Open chart</a>. Data: <a href="{to(f"data/plates/{plate}.json")}">{plate}.json</a>'
             f'{f", with its claims in {claim_files}" if claim_files else ""}.</p>{documents_html(plate, receipts, claims, anchored)}</section>')
     every = {c: r for s in summaries for c, r in s["receipts"].items()}
     by_id = {s["id"]: s for s in summaries}
@@ -1900,8 +1900,8 @@ def sources_region(page, summaries, claims, files, text=""):
         items = "".join(f'<li><a href="#{p}">{escape(rail_label(by_id[p], questions))}</a></li>' for p in plates)
         head = f'<p class="rail-group">{escape(label)}</p>' if label else ""
         rail.append(f'{head}<ul class="rail-list">{items}</ul>')
-    body = (f'<section class="sources-plates" id="plates" aria-labelledby="plates-title"><h2 id="plates-title">Sources by Plate</h2>'
-            f'<p class="caption">On its {plural(len(summaries), "plate")}: {escape(tally_words(every))}</p>\n' + "\n".join(sections) + "\n</section>")
+    body = (f'<section class="sources-plates" id="plates" aria-labelledby="plates-title"><h2 id="plates-title">Sources by chart</h2>'
+            f'<p class="caption">{escape(tally_words(every))}</p>\n' + "\n".join(sections) + "\n</section>")
     marked = {c: {"status": claims[c]["status"], "url": claims[c]["source"]["url"], "title": claims[c]["source"]["title"], "publisher": claims[c]["source"]["publisher"],
                   "published": us_date(claims[c]["source"].get("published"))} for c in cited(text or "", claims) if c in claims and c not in every}
     return census_html({**every, **marked}, len(every)), "\n".join(rail), body, documents_az(summaries)
@@ -2016,7 +2016,7 @@ def plate_block(defn, claims, models=None):
         raise BuildError(f"plate {plate}: needs a title, written as the finding at the default setting")
     if (defn["plot"].get("count")):
         defn = {**defn, "controls": [*(defn.get("controls") or []), {"type": "segmented", "name": f"{plate}-plot", "label": "View", "default": "ruler", "auto": True,
-                                                                     "options": [{"value": "ruler", "label": "Ruler"}, {"value": "count", "label": "Count"}]}]}
+                                                                     "options": [{"value": "ruler", "label": "Energy ranges"}, {"value": "count", "label": "Prompt equivalents"}]}]}
     for control in defn.get("controls") or []:
         check_control(plate, control)
     if kind == "bars" and defn.get("by"):
@@ -2234,7 +2234,8 @@ def plate_block(defn, claims, models=None):
         '<div class="plate-detail">',
         f'{readout_html({**head, "text": checked["diff"], "unit": checked["diff_unit"]} if "diff" in checked else countdown_head(head, plot) if kind == "countdown" else head)}<p class="reading">{escape(reading)}</p>'
         f'<div class="plate-facts">{facts_html(focus, data, default)}</div>'
-        f'<div class="plate-evidence" data-js>{evidence_html(plate, focus, also, default, receipts)}</div><div class="plate-receipt" id="{plate}-receipt" hidden></div>'
+        f'<details class="chart-evidence" data-js><summary>Sources for this selection</summary>'
+        f'<div class="plate-evidence" data-js>{evidence_html(plate, focus, also, default, receipts)}</div><div class="plate-receipt" id="{plate}-receipt" hidden></div></details>'
         '<div class="plate-actions" data-js><button type="button" class="button button-secondary" data-copy>Copy reading</button>'
         f'<button type="button" class="button button-secondary" data-reset hidden>Back to the starting point</button><p class="caption plate-status" id="{plate}-status" role="status"></p></div>'
         f'{setting_line(defn)}{link_note}',
@@ -2275,7 +2276,7 @@ def bench_html(summary, page, target):
     refs = claim_refs(summary.get("claims") or [], {"id": summary["id"], "receipts": summary["receipts"]}).replace('href="sources/#', f'href="{sources}/#')
     claims = f'<p class="bench-claims caption">{refs}</p>' if refs else ""
     return (f'<div class="bench-row"><div class="bench-figure">{figure}{ruler}</div><div class="bench-body"><p class="bench-reading">{escape(summary["reading"])}</p>'
-            f'{claims}<p class="bench-link"><a href="{escape(href)}">Open the plate</a></p></div></div>')
+            f'{claims}<p class="bench-link"><a href="{escape(href)}">Open chart</a></p></div></div>')
 
 
 def poured_text(claim, field):

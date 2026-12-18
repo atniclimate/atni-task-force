@@ -2,6 +2,7 @@
 // Load only the requested states. Retain separate inputs through normalization.
 ;(async () => {
   try {
+    document.getElementById('load-status').textContent = 'Loading the map…'
     const region = new URLSearchParams(location.search).get('region') === 'nw'
     const codes = region ? ['wa','or','id'] : [document.getElementById('atlas-view').dataset.state]
     window.atlasSets = Object.fromEntries(await Promise.all(codes.map(async state => {
@@ -13,26 +14,26 @@
       return [state,data]
     })))
     if (region) document.title = 'Northwest energy map | ATNI Energy Task Forces'
-    if (codes.includes('wa')) {
-      const response = await fetch('network-wa.json', { mode: 'same-origin' })
-      if (!response.ok) throw Error('Cannot load communications records')
-      const network = await response.json()
-      if (network.tier !== 'T0' || network.state !== 'wa') throw Error('Incorrect communications set')
-      window.networkWA = network
-    }
-    async function citations(name) {
+    async function optionalData(name) {
       try {
-        const response = await fetch(name + '-sources.json', { mode: 'same-origin' })
+        const response = await fetch(name + '.json', { mode: 'same-origin' })
         const data = response.ok && await response.json()
         if (data?.tier === 'T0') return data
       } catch {
-        // Optional citations have a local field guide fallback.
+        // Missing supplements must not block the state records.
       }
       return null
     }
-    const [evidence, siting] = await Promise.all([
-      citations('evidence'), codes.includes('wa') && citations('siting')
+    const [evidence, siting, communications] = await Promise.all([
+      optionalData('evidence-sources'),
+      codes.includes('wa') && optionalData('siting-sources'),
+      codes.includes('wa') && optionalData('network-wa')
     ])
+    if (communications?.state === 'wa' && Array.isArray(communications.markets)
+        && Array.isArray(communications.links) && Array.isArray(communications.municipal?.segments)
+        && typeof communications.municipal.edition === 'string') {
+      window.networkWA = communications
+    }
     window.evidenceSources = evidence
     window.sitingSources = siting
     const scripts = ['region.js','atlas.js','detail.js']

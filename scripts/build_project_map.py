@@ -444,16 +444,16 @@ def atlas_html(proj, counties, climate_keys):
     mark = lambda key, n: f'<a class="cr" data-claim="{ld[(key, "all")]}" href="{away()}#src-{ld[(key, "all")]}">{n}</a>'  # noqa: E731
     # The headline counts what the map can place, from the data: a record that names no county has no point (r2-scripts-1).
     return f'''<figure class="plate dc-atlas" id="dc-atlas" data-variant="atlas" aria-labelledby="dc-atlas-title">
-<div class="plate-claim"><p class="eyebrow">Named proposals in public filings, read 11/05/2026</p><h3 class="plate-title" id="dc-atlas-title">The filings read name {mark("total", len(proj["projects"]))} data center, generation, and transmission proposals: {mark("placed", placed)} at a point inside each county they name, and {mark("unplaced", len(proj["projects"]) - placed)} that name no county</h3><p class="caption">A count of a curated public list on its date: what the filings read say, not every proposal in the region.</p></div>
+<div class="plate-claim"><p class="eyebrow">Public filings reviewed November 5, 2026</p><h3 class="plate-title" id="dc-atlas-title">Of {mark("total", len(proj["projects"]))} proposals reviewed, {mark("placed", placed)} name a county and {mark("unplaced", len(proj["projects"]) - placed)} do not</h3><p class="caption">Squares mark counties, not project sites. A proposal may span several counties. The map covers selected data center, generation and transmission filings.</p></div>
 <div class="plate-plot dc-atlas-map"><div class="dc-field"><div class="dc-sheet" style="{view}"><svg class="dc-sheet-svg" width="100%" height="100%" aria-hidden="true" focusable="false"><g class="dc-names">{"".join(labels)}</g><g class="dc-marks">{"".join(marks)}</g></svg></div></div></div>
 <div class="plate-detail dc-atlas-side">
 <fieldset class="segmented" data-atlas-kind data-js><legend>Kind</legend><label><input type="radio" name="atlas-kind" value="all" checked><span>All</span></label><label><input type="radio" name="atlas-kind" value="dc"><span>Data centers</span></label><label><input type="radio" name="atlas-kind" value="gs"><span>Generation and storage</span></label><label><input type="radio" name="atlas-kind" value="tx"><span>Transmission</span></label></fieldset>
-<p class="caption dc-atlas-key"><span class="dc-key-sq" aria-hidden="true"></span>One square for each county a proposal names, at a point inside that county. It is never the site.</p>
+<p class="caption dc-atlas-key"><span class="dc-key-sq" aria-hidden="true"></span>Choose a county to see the proposals that name it.</p>
 <p class="dc-atlas-pick" data-js><label for="dc-atlas-county">County</label><select id="dc-atlas-county" data-atlas-county data-first="{first["fips"]}">{"".join(options)}</select></p>
 <div class="dc-atlas-card" data-atlas-card aria-live="polite"></div>
 <p class="caption dc-off">{" ".join(off)} <a href="#land-records">Every record, by state</a></p>
 </div>
-<div class="plate-collar"><div class="plate-collar-sources"><p class="caption plate-source-line">Relief: NOAA National Centers for Environmental Information, ETOPO 2022. Rivers and lakes: Natural Earth. County points: U.S. Census Bureau, 2024 county file.</p><p class="plate-sources-link"><a href="{away()}#dc-atlas">All sources for this plate</a></p></div></div>
+<div class="plate-collar"><div class="plate-collar-sources"><p class="caption plate-source-line">Relief: NOAA National Centers for Environmental Information, ETOPO 2022. Rivers and lakes: Natural Earth. County points: U.S. Census Bureau, 2024 county file.</p><p class="plate-sources-link"><a href="{away()}#dc-atlas">Map sources</a></p></div></div>
 </figure>'''
 
 

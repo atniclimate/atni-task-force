@@ -4,9 +4,9 @@
  "id": "dc-pnw-load",
  "page": "data-centers/index.html",
  "fit": true,
- "eyebrow": "The Council region",
- "title": "The Council puts data centers and chip fabs at {c[dem-073][value]:,.0f} aMW in 2030, in a region using {c[dem-058][value]:,.0f} today",
- "subtitle": "Average megawatts (aMW), hollow for inputs. The strip compares sizes only.",
+ "eyebrow": "Northwest Power and Conservation Council",
+ "title": "Power demand from data centers and chip factories",
+ "subtitle": "Average megawatts (aMW). The shaded area spans the low and high scenarios. Select a year to compare demand with today’s grid.",
  "inputs": {
   "region": {
    "claim": "dem-058"
@@ -31,8 +31,8 @@
  },
  "default": "2030",
  "boundary": "A power region, not a watershed: Oregon, Idaho, Washington, and Western Montana.",
- "reading": "{year}: the Council's {series} input for data centers and chip fabs is {display}, about {share} percent of today's {region} aMW. The low and high inputs are {band_low} and {band_high}.",
- "tail": "Data centers alone, without chip fabs, are {c[dem-075][value]:,.1f} aMW in 2030. Northwest Power and Conservation Council, Ninth Plan tech load workbook, 03/2025.",
+ "reading": "In {year}, the {series} scenario reaches {display}. That equals about {share} percent of today’s regional demand ({region} aMW).",
+ "tail": "The comparison uses today’s grid size, not the future share of electricity use.",
  "rows": [
   {
    "series": "high",
@@ -164,26 +164,26 @@
    }
   ]
  },
- "answer": "The Council's {series} input for data centers and chip fabs is {value} aMW in {year:.0f}, about {share} percent of the region's {region} aMW today.",
- "title_template": "The Council's {series} input puts data centers and chip fabs at {text} aMW in {year:.0f}, in a region using {region} today",
+ "answer": "{year:.0f} demand in the {series} scenario equals {share} percent of today’s regional demand.",
+ "title_template": "Power demand from data centers and chip factories",
  "controls": [
   {
    "type": "segmented",
    "name": "pnw_case",
-   "label": "Council input",
+   "label": "Demand scenario",
    "default": "mid",
    "options": [
     {
      "value": "low",
-     "label": "Low input"
+     "label": "Low"
     },
     {
      "value": "mid",
-     "label": "Mid input"
+     "label": "Mid"
     },
     {
      "value": "high",
-     "label": "High input"
+     "label": "High"
     }
    ]
   }

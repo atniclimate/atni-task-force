@@ -1,6 +1,4 @@
-// Runs first, blocking, on every page. It marks the page as scripted before it paints (site.css hides [data-js] parts without scripts, so nothing jumps when
-// they appear), applies a saved light or dark choice, holds the one reading of the address every other script uses, and wires the theme button.
-// Dark is the default. The choice stays in this browser on this device only.
+// Set the saved theme and JS state before first paint. Dark is the default.
 (function () {
   var KEY = 'atni-energy-theme';
   var root = document.documentElement;
@@ -16,9 +14,8 @@
   var saved = read();
   if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
 
-  // The address: #anchor&name=value. The anchor, when there is one, comes first and names an element; settings follow it. A fragment never reaches a server
-  // (owner ruling 29); an old link's ?query is read as part of the address, and the next write moves it into the fragment. plate.js and util.js read and write
-  // only through these. keep(name): whether a link within the page keeps that name (plate.js narrows it to the plate the reader last touched).
+  // #anchor&name=value keeps settings local. Migrate legacy query parameters on write.
+  // plate.js sets keep(name) to retain only the active chart's settings.
   function parse(raw) {
     var first = raw.split('&')[0];
     var anchor = first.indexOf('=') < 0 ? first : '';
@@ -29,7 +26,7 @@
     new URLSearchParams(location.search).forEach(function (value, name) { if (!at.params.has(name)) at.params.append(name, value); });
     return at;
   }
-  // push: a new history entry, for a change of place (a tab); everything else replaces the entry, so Back leaves a page's settings, not a trail of clicks.
+  // Push history for tab changes and replace the entry for settings.
   function write(anchor, params, push) {
     var text = params.toString();
     var hash = [anchor, text].filter(Boolean).join('&');
@@ -41,8 +38,8 @@
   }
   var site = window.siteAddress = { parse: parse, read: address, write: write, keep: function () { return true; }, followed: true };
 
-  // A link within the page (#id) takes the whole fragment, so the settings the reader may keep come back after it: a reload or a copied link keeps them.
-  // Back, Forward, or a typed address is not a link: the scripts then put the page where the address says (site.followed is false for that event).
+  // Restore retained settings after an in-page link replaces the fragment.
+  // Typed addresses and history navigation use the destination's own settings.
   var link = '';
   var kind = '';
   document.addEventListener('click', function (event) {
@@ -77,7 +74,33 @@
   window.addEventListener('hashchange', reveal);
   document.addEventListener('DOMContentLoaded', reveal);
 
-  // One label, "Light theme", and its state in aria-pressed (home-shell-11; R3 8): its square fills when the light theme is on. The button is a data-js part, so it is laid out from the first paint.
+  // Keep the complete navigation in the document when scripts are unavailable.
+  document.addEventListener('DOMContentLoaded', function () {
+    var nav = document.querySelector('.header-inner .site-nav');
+    if (!nav) return;
+    var menu = document.createElement('button');
+    menu.type = 'button';
+    menu.className = 'nav-toggle';
+    nav.id = nav.id || 'main-navigation';
+    menu.setAttribute('aria-controls', nav.id);
+    function expand(open) {
+      menu.setAttribute('aria-expanded', String(open));
+      menu.textContent = open ? 'Close menu' : 'Menu';
+    }
+    expand(false);
+    nav.before(menu);
+    menu.addEventListener('click', function () {
+      expand(menu.getAttribute('aria-expanded') !== 'true');
+    });
+    nav.parentElement.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.offsetWidth && menu.getAttribute('aria-expanded') === 'true') {
+        expand(false);
+        menu.focus();
+      }
+    });
+  });
+
+  // Keep the toggle label stable and expose its state with aria-pressed.
   document.addEventListener('DOMContentLoaded', function () {
     var button = document.querySelector('[data-theme-toggle]');
     if (!button) return;

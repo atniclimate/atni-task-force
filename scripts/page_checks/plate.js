@@ -1981,54 +1981,24 @@ async function variants() {
   eq(errors.join(), '', 'no script errors');
 }
 
-// The prose tip (cite.js, DIRECTION-R2 3.9): a plain click on a claim mark or a term opens one popover in place from #cr-data; closing gives focus back.
-// jsdom has no popover, so this gives it the four parts the script uses.
-async function tip() {
-  const data = JSON.parse(new JSDOM(html).window.document.getElementById('cr-data').textContent);
-  ok(data.claims['jb-070'].limit && data.terms.amw.name === 'aMW' && /<script defer src="\.\.\/\.\.\/\.\.\/site\/assets\/js\/cite\.js"><\/script>\s*<!-- \/cr-data -->/.test(html), 'the page carries the tip\'s data, as pour_claim_refs.py writes it, and cite.js');
-  const { window, document, errors } = await load('#sessions', { before: (w) => {
-    Object.defineProperty(w.HTMLElement.prototype, 'popover', { get() { return this.getAttribute('popover'); }, configurable: true });
-    w.HTMLElement.prototype.showPopover = function () { this.dataset.open = ''; this.setAttribute('open', ''); }; // jsdom focuses only a dialog that is open
-    w.HTMLElement.prototype.hidePopover = function () { this.dispatchEvent(Object.assign(new w.Event('beforetoggle'), { newState: 'closed' })); delete this.dataset.open; this.removeAttribute('open'); };
-    const matches = w.Element.prototype.matches;
-    w.Element.prototype.matches = function (s) { return s === ':popover-open' ? 'open' in this.dataset : matches.call(this, s); };
-  } });
-  let stayed = null; // what cite.js decided for a click; then nothing navigates, which jsdom cannot
-  window.addEventListener('click', (e) => { stayed = e.defaultPrevented; e.preventDefault(); });
-  const tipOf = () => document.getElementById('cr-tip');
-  const links = () => [...tipOf().querySelectorAll('a')];
-  const mark = document.querySelector('.brief a.cr[data-claim="jb-070"]');
-  ok(tipOf() && tipOf().getAttribute('popover') === 'auto' && tipOf().tagName === 'DIALOG', 'one popover for the page');
-  mark.focus();
-  fire(window, mark, 'click');
-  ok(stayed, 'a plain click on a mark stays on the page');
-  ok('open' in tipOf().dataset && mark.getAttribute('aria-expanded') === 'true', 'and opens the tip, which the mark says');
-  ok(tipOf().textContent.includes(data.claims['jb-070'].title) && tipOf().textContent.includes(`Partly verified. Limit: ${data.claims['jb-070'].limit}`) && tipOf().textContent.includes('Claim jb-070.'), 'with the source, its status and limit, and the claim');
-  ok(links()[0].href === data.claims['jb-070'].url && links().at(-1).href === mark.href && links().at(-1).textContent === 'Full record on the Sources page', 'the source is a link, and so is the way on to the full record');
-  eq(document.activeElement, tipOf(), 'focus moves in');
-  // An inner scroller's scroll does not bubble, and the open tip follows its mark there too; a closed tip reads no layout on a scroll (CR-08).
-  let markTop = 200;
-  mark.getBoundingClientRect = () => ({ top: markTop, bottom: markTop + 16, left: 40 });
-  fire(window, document.querySelector('.brief-lead'), 'scroll', { bubbles: false });
-  eq(tipOf().style.top, '224px', 'the open tip follows its mark through an inner scroll');
-  tipOf().hidePopover();
-  ok(!('open' in tipOf().dataset) && mark.getAttribute('aria-expanded') === 'false' && document.activeElement === mark, 'closing gives focus back to the mark');
-  markTop = 400;
-  fire(window, window, 'scroll', { bubbles: false });
-  eq(tipOf().style.top, '224px', 'and once closed, a scroll leaves it be');
-  const term = document.querySelector('.brief a.term[data-term="amw"]');
-  fire(window, term, 'click');
-  ok(stayed && tipOf().textContent.startsWith('aMW') && tipOf().textContent.includes(data.terms.amw.words) && tipOf().getAttribute('aria-label') === 'Definition: aMW', 'a term opens its definition');
-  ok(links().at(-1).href === term.href && term.getAttribute('href') === '../../../site/sources/#term-amw', 'with the glossary one link on');
-  tipOf().hidePopover();
-  fire(window, mark, 'click', { ctrlKey: true });
-  ok(!stayed && !('open' in tipOf().dataset), 'a modified click is a plain link');
-  const stray = Object.assign(document.createElement('a'), { className: 'cr', href: 'sources/#src-zz-999' });
-  stray.dataset.claim = 'zz-999';
-  document.querySelector('.brief-lead').append(stray);
-  fire(window, stray, 'click');
-  ok(!stayed, 'and so is a mark the data does not hold');
+// Source and glossary links should navigate normally, even inside a checkbox label.
+async function citationLinks() {
+  const { window, document, errors } = await load('#sessions');
+  const links = [...document.querySelectorAll('.brief-lead a.cr, .brief-lead a.term, form.asks a.cr')];
+  eq(links.length, 4, 'three claims and one glossary link');
+  let intercepted;
+  window.addEventListener('click', (event) => {
+    intercepted = event.defaultPrevented;
+    event.preventDefault(); // jsdom does not navigate
+  });
+  for (const link of links) {
+    const target = link.dataset.claim ? 'sources/#src-' + link.dataset.claim : '../../../site/sources/#term-' + link.dataset.term;
+    eq(link.getAttribute('href'), target, 'direct link to the source or definition');
+    intercepted = null;
+    fire(window, link, 'click');
+    eq(intercepted, false, 'ordinary click reaches the browser');
+  }
   eq(errors.join(), '', 'no script errors');
 }
 
-module.exports = { groups: { countdown, steps, agenda, sheet, meter, variants, tip, charts, fragment, history, findable, aids, tabs, ladder, preview, live, copy, query, svgPlots, untrusted, api, noScripts, instrument, matrix, count: countView, band, panels, rulers, pair, jobs, points, fit, zones, detailViews, ghosts, fitData, sharedGround, needleLabel, arranged, figures, checklists, strip, contrast, printAndMotion, tokens, trailingZero, downloads, printOne, address, moved } };
+module.exports = { groups: { countdown, steps, agenda, sheet, meter, variants, citationLinks, charts, fragment, history, findable, aids, tabs, ladder, preview, live, copy, query, svgPlots, untrusted, api, noScripts, instrument, matrix, count: countView, band, panels, rulers, pair, jobs, points, fit, zones, detailViews, ghosts, fitData, sharedGround, needleLabel, arranged, figures, checklists, strip, contrast, printAndMotion, tokens, trailingZero, downloads, printOne, address, moved } };

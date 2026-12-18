@@ -197,7 +197,7 @@ def citations(entries, site):
 # Explore the collection: the field and its bars -----------------------------------------------------------------------------------------------------
 
 def bar(row, total, ink=None):
-    """A row is a filter: its name and its bar are one link. Its count is its own link, to its claim (the prose tip, or the Sources page), since a mark may
+    """A row is a filter: its name and its bar are one link. Its count links directly to its claim on the Sources page, since a mark may
     not sit inside the filter's link. With filters on, library.js fills the hit and the darker bar: the share of this row the filters keep."""
     name, value, label, count = row["name"], row["value"], row["label"], row["n"]
     key = '<i class="comp-key"></i>' if ink else ""

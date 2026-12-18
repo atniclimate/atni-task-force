@@ -47,6 +47,12 @@ def test_the_manifest_lists_each_plate_cluster_and_file(tmp_path):
     assert next(i for i in data["data"] if i["path"] == "data/library.json")["built_by"] == "scripts/merge_library.py"
 
 
+def test_sources_checked_in_the_footer_takes_precedence_over_publication_dates():
+    footer = '<p><span>Sources checked <span class="figure-num">11/04/2026</span></span></p>'
+    claims = {"a": {"source": {"published": "2025-05-31"}}}
+    assert bi.checked_of(footer, ["a"], claims) == "11/04/2026"
+
+
 def test_a_page_with_no_band_date_takes_the_latest_published_of_its_claims(tmp_path):
     [plate] = bi.manifest(small_site(tmp_path, band=None))["plates"]
     assert plate["checked"] == "08/21/2025"
@@ -84,8 +90,12 @@ def test_the_hub_lists_each_sources_page_with_its_plates_and_every_file(tmp_path
     hub = parse((site / "sources" / "index.html").read_text(encoding="utf-8"))
     pages = hub.one("section", id="pages")
     assert pages.one("a", href="../ai/sources/") and pages.one("a", href="../ai/sources/#sample"), "the page's Sources page, and its plate there"
-    [row] = [tr for tr in pages.all("tr") if tr.all("a", href="../ai/sources/")]
-    assert [td.text() for td in row.all("td")] == ["1", "3", "3", "1", "2", "1"], "plates, figures, distinct claims, documents, verified, partly verified"
+    [row] = [entry for entry in pages.all("li", "hub-entry") if entry.all("a", href="../ai/sources/")]
+    assert row.one("summary").text() == "Browse by topic (1)"
+    assert row.one("details").one("a", href="../ai/sources/#sample")
+    counts = row.one("div", "hub-counts")
+    assert counts.one("b").text() == "3 claims" and "from 1 document" in counts.text()
+    assert [s.text() for s in counts.one("p", "census-key").all("span")] == ["2 verified", "1 partly verified"]
     assert "Sources checked 11/04/2026." in pages.text() and "3 distinct claims behind the figures on these pages, from 1 document and 1 publisher." in pages.text()
     assert {dt.attrs["id"] for dt in hub.one("section", id="terms").all("dt")} == {f"term-{key}" for key in bi.cr.GLOSSARY}, "an anchor for every term a page can mark"
     files = hub.one("section", id="claim-files")

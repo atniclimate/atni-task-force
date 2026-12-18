@@ -8,14 +8,22 @@
  "compact": true,
  "default": "chat",
  "eyebrow": "One hour on one phone, modeled 11/2026",
- "title": "Counted to the screen, an hour of chat is about {now[chat][whole][value]:.0f} Wh, streamed video {now[video][whole][value]:.0f}, and agentic coding {now[coding][whole][value]:.0f}",
- "title_template": "An hour of chat is about {chat} Wh, streamed video {video}, and agentic coding {coding} (counted: {counted})",
- "answer": "In an hour, ten chat prompts come to about {chat} Wh, beside {video} Wh for streamed video and {short} Wh for a short-video feed; agentic coding is {coding} Wh (counted: {counted}).",
- "subtitle": "Watt-hours for one hour on a phone over Wi-Fi, every row on the same scale.",
+ "title": "Chat and video use about {now[chat][whole][value]:.0f} and {now[video][whole][value]:.0f} Wh per hour. Coding depends on request size.",
+ "title_template": "An hour of chat is about {chat} Wh. Coding ranges from {typical} Wh to {coding} Wh in these examples (counted: {counted})",
+ "answer": "Ten chat prompts use about {chat} Wh and streamed video uses {video} Wh. Six coding requests use {typical} Wh at the median size or {coding} Wh at the mean size (counted: {counted}).",
+ "subtitle": "Both coding examples use six requests. A few long requests pull up the mean. Choose the smaller scale for a closer look at chat and video.",
  "inputs": {
   "now": {
    "model": "computed_defaults.same_hour_stops"
-  }
+  },
+  "requests": {"model": "assumptions.turns_per_hour.options.6.turns_per_hour"},
+  "fresh": {"model": "inputs.coding_fresh.value"},
+  "cached": {"model": "inputs.coding_cached.value"},
+  "output": {"model": "inputs.coding_out.value"},
+  "cache": {"model": "inputs.cache_share"},
+  "pue": {"model": "inputs.pue_hyper"},
+  "input_rate": {"model": "inputs.ei_in"},
+  "output_rate": {"model": "inputs.ei_out"}
  },
  "controls": [
   {
@@ -42,7 +50,7 @@
    "type": "segmented",
    "name": "hour_scale",
    "label": "Scale",
-   "default": "near",
+   "default": "all",
    "options": [
     {
      "value": "near",
@@ -59,7 +67,7 @@
   "type": "meter",
   "domain": [
    0,
-   25
+   220
   ],
   "scales": {
    "control": "hour_scale",
@@ -252,8 +260,72 @@
    ]
   },
   {
+   "id": "typical",
+   "label": "Coding, median-sized requests",
+   "unit": "Wh",
+   "off_scale": true,
+   "cites": [
+    "au-043",
+    "au-038",
+    "au-045",
+    "au-008",
+    "au-009",
+    "ec-018",
+    "gf-053",
+    "au-011",
+    "fp-132",
+    "fp-127",
+    "fp-126",
+    "fp-049"
+   ],
+   "formula": {
+    "dc": {
+     "value": "requests * pue.value * ((fresh + cached * cache.value) * input_rate.value + output * output_rate.value) / 1000",
+     "low": "requests * pue.low * ((fresh + cached * cache.low) * input_rate.low + output * output_rate.low) / 1000",
+     "high": "requests * pue.high * ((fresh + cached * cache.high) * input_rate.high + output * output_rate.high) / 1000"
+    },
+    "adds": {
+     "value": "requests * pue.value * ((fresh + cached * cache.value) * input_rate.value + output * output_rate.value) / 1000 + now.coding.adds.value - now.coding.dc.value",
+     "low": "requests * pue.low * ((fresh + cached * cache.low) * input_rate.low + output * output_rate.low) / 1000 + now.coding.adds.low - now.coding.dc.low",
+     "high": "requests * pue.high * ((fresh + cached * cache.high) * input_rate.high + output * output_rate.high) / 1000 + now.coding.adds.high - now.coding.dc.high"
+    },
+    "whole": {
+     "value": "requests * pue.value * ((fresh + cached * cache.value) * input_rate.value + output * output_rate.value) / 1000 + now.coding.whole.value - now.coding.dc.value",
+     "low": "requests * pue.low * ((fresh + cached * cache.low) * input_rate.low + output * output_rate.low) / 1000 + now.coding.whole.low - now.coding.dc.low",
+     "high": "requests * pue.high * ((fresh + cached * cache.high) * input_rate.high + output * output_rate.high) / 1000 + now.coding.whole.high - now.coding.dc.high"
+    }
+   },
+   "segments": [
+    {
+     "label": "Data center",
+     "value": "requests * pue.value * ((fresh + cached * cache.value) * input_rate.value + output * output_rate.value) / 1000",
+     "modeled": true,
+     "word": "modeled"
+    },
+    {
+     "label": "Network",
+     "value": "now.coding.layers.network",
+     "modeled": true,
+     "at": [
+      "adds",
+      "whole"
+     ],
+     "word": "modeled"
+    },
+    {
+     "label": "Your router and phone",
+     "value": "now.coding.layers.router + now.coding.layers.device",
+     "modeled": true,
+     "at": [
+      "whole"
+     ],
+     "word": "modeled"
+    }
+   ]
+  },
+  {
    "id": "coding",
-   "label": "Agentic coding",
+   "label": "Coding, mean-sized requests",
    "unit": "Wh",
    "off_scale": true,
    "cites": [

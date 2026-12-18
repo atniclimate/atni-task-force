@@ -143,7 +143,13 @@ async function main() {
             if (tabCount) {
               const link = page.locator('[role=tab]').nth(i);
               tab = ((await link.getAttribute('href')) || `#${i}`).replace('#', '');
-              await link.click();
+              const picker = page.locator('.section-picker');
+              if (await link.isVisible()) await link.click();
+              else if (await picker.isVisible() && await link.evaluate((n) => !!n.closest('.section-strip'))) {
+                await picker.selectOption(tab);
+              } else {
+                throw new Error(`Cannot reach tab ${tab} at ${width}px`);
+              }
               await page.waitForTimeout(500);
             }
             const shot = `${label}-${tab}-${width}-${theme}`;

@@ -172,6 +172,19 @@ a.comp-n { position: absolute; top: 4px; right: 0; font-family: var(--display); 
 :is(.summit-track .track-detail, .about-track .track-detail, .about-stair .stair-detail) > dl { max-width: 72rem; }
 @supports selector(:has(*)) {
   @media screen and (min-width: 720px) {
+    fieldset.about-stair.stair > .stair-detail:nth-of-type(n) {
+      grid-column: 1 / -1; padding: 20px; border-top-width: 3px;
+    }
+    fieldset.about-stair.stair > .stair-step:not(:has(:checked)) + .stair-detail { display: none; }
+    fieldset.about-stair.stair > .stair-detail dl {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+      gap: 16px 28px;
+    }
+    fieldset.about-stair.stair > .stair-step:has(:checked) { box-shadow: inset 0 -4px var(--atni-text-heading); }
+  }
+}
+@supports selector(:has(*)) {
+  @media screen and (min-width: 720px) {
     .summit-track .track-step:nth-of-type(3)::before { right: auto; width: 2rem; } /* the rail breaks between the days, so two days do not read as one run */
   }
 }

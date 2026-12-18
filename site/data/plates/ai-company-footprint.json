@@ -75,7 +75,7 @@
  "reading_group": "{series}, {year}. Electricity, TWh: {elec}. Water consumed, megaliters: {use}. Water withdrawn, megaliters: {draw}. Scope 2 location-based, million tCO2e: {scope2}.",
  "tail": "Company reports; each figure keeps its own boundary.",
  "details": [
-  "Amazon publishes no electricity quantity. Market-based Scope 2 never goes on this chart; those figures are in the block under the plates.",
+  "Amazon publishes no electricity quantity. See the market-based Scope 2 figures below the charts.",
   "NVIDIA says its fiscal 2026 water figures are not comparable with earlier years because its data collection changed, so the last step on its water lines is a break, not a trend."
  ],
  "rows": [

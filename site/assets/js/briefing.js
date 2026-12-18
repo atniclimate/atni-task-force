@@ -55,7 +55,15 @@
     form.classList.add('is-live'); // the ticks and the bar held their place, unseen, since the first paint (briefing.css)
     for (const a of all('a[data-home]', packet)) a.dataset.here = a.getAttribute('href');
     const bar = one('.packet-bar');
-    new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${bar.offsetHeight + 16}px`; }).observe(bar); // focus never lands under the bar
+    // Leave reading room at high zoom.
+    function fitBar() {
+      const height = bar.offsetHeight;
+      const sticky = height <= window.innerHeight * 0.4;
+      bar.style.position = sticky ? '' : 'static';
+      document.documentElement.style.scrollPaddingTop = sticky ? `${height + 16}px` : '16px';
+    }
+    new ResizeObserver(fitBar).observe(bar);
+    window.addEventListener('resize', fitBar);
 
     // The latest date among the chosen, or the span where they differ by more than a day.
     function checkedWords(plates) {
@@ -72,7 +80,7 @@
         return li;
       });
       const box = one('[data-chosen]');
-      if (!lines.length) { box.textContent = 'Every plate at its default settings.'; return; }
+      if (!lines.length) { box.textContent = 'Default settings.'; return; }
       box.replaceChildren(Object.assign(document.createElement('ul'), { className: 'packet-chosen' }));
       box.firstChild.append(...lines, Object.assign(document.createElement('li'), { textContent: 'All other settings at their defaults.' }));
     }
@@ -120,7 +128,7 @@
         const models = [...new Set(plates.map((id) => pageOf(id).dataset.model).filter(Boolean))];
         if (plates.some((id) => 'formula' in pageOf(id).dataset)) models.push('formula rows');
         const modeled = list(models);
-        one('[data-modeled]').textContent = models.length ? `${modeled[0].toUpperCase()}${modeled.slice(1)}.` : 'None on the chosen plates.';
+        one('[data-modeled]').textContent = models.length ? `${modeled[0].toUpperCase()}${modeled.slice(1)}.` : 'None in the selected charts.';
         chosenLine(reads);
         const noted = new Set(); // where a page's question sets come from stands once, at its first chosen set (briefing-plates-07)
         for (const id of lists) {
@@ -146,7 +154,7 @@
         const { coverBase, coverItem, docsASheet } = cover.dataset;
         const sum = (ids, key) => ids.reduce((n, id) => n + Number(pageOf(id).dataset[key]), 0);
         const sheets = Math.ceil(Number(coverBase) + Number(coverItem) * on.size) + sum(plates, 'sheets') + Math.ceil(sum(lists, 'share')) + Math.ceil(docs / Number(docsASheet));
-        const parts = [plates.length ? count(plates.length, 'plate', 'plates') : '', lists.length ? count(lists.length, 'checklist', 'checklists') : ''].filter(Boolean);
+        const parts = [plates.length ? count(plates.length, 'chart', 'charts') : '', lists.length ? count(lists.length, 'checklist', 'checklists') : ''].filter(Boolean);
         one('[data-packet-count]').textContent = on.size ? `${list(parts)}, about ${sheets} pages` : 'Nothing is in the packet yet.';
         return { plates, lists, reads };
       } finally {
@@ -156,7 +164,7 @@
     const held = () => say(`The packet now holds ${one('[data-packet-count]').textContent}. Tick or untick to change it.`);
     const empty = () => {
       if (chosen().length) return false;
-      say('The packet is empty. Tick a plate or a checklist, or start from one of the packets above.');
+      say('The packet is empty. Select a chart, a checklist or a ready-made packet.');
       return true;
     };
     // Paper: the packet takes the sheet's width (briefing.css) and its plates redraw at the size they print, then the browser prints; after, the page comes back.
@@ -215,11 +223,11 @@
       } else if (button.matches('[data-untick]')) {
         tick([]);
         sync();
-        say('Every tick is cleared. Settings you changed stay with their plates.');
+        say('Selection cleared. Your chart settings are unchanged.');
       } else if (button.matches('[data-reset]')) {
         for (const id of watched) if (plate.read(id).changed) plate.reset(id);
         sync();
-        say('Every plate is back at its default settings.');
+        say('All charts now use their default settings.');
       }
     });
   });

@@ -4,9 +4,9 @@
  "id": "dc-ballots",
  "page": "data-centers/index.html",
  "default": "oh",
- "eyebrow": "Local ballot measures",
- "title": "Voters decided {c[pp-003][text]} local data center measures by 11/14/2026, and {c[pp-004][text]} went toward limits",
- "subtitle": "No state put a data center measure on a 2026 ballot. Each bar is one state's local measures, counted by Ballotpedia. All results are unofficial until each county certifies them.",
+ "eyebrow": "Local ballot measures as of November 14, 2026",
+ "title": "Voters favored limits on data centers in {c[pp-004][text]} of {c[pp-003][text]} local decisions",
+ "subtitle": "Bars count all local measures Ballotpedia listed in each state, including those still pending on that date. Results are unofficial until county certification.",
  "plot": {
   "type": "bars",
   "domain": [0, 25],
@@ -21,14 +21,14 @@
     {"claim": "pp-026", "label": "Grove City OH Issue 28; a yes approved the restriction", "say": "{display} yes"},
     {"claim": "pp-027", "label": "Pataskala OH charter ban on large-scale data centers", "say": "{display} yes"}
    ]},
-  {"id": "me", "label": "Maine", "claim": "pp-011", "tag": "Decided toward limits; Hollis votes 12/08/2026", "boundary": "Eight Maine measures were decided toward limits; Hollis votes 12/08/2026."},
+  {"id": "me", "label": "Maine", "claim": "pp-011", "tag": "Limits favored, Hollis pending", "boundary": "Eight Maine decisions favored limits. The Hollis vote was scheduled for December 8, 2026."},
   {"id": "il", "label": "Illinois", "claim": "pp-012", "tag": "All decided toward limits", "boundary": "All seven Illinois measures were decided toward limits."},
   {"id": "ks", "label": "Kansas", "claim": "pp-013", "tag": "All decided toward limits", "boundary": "All four Kansas measures were decided toward limits."},
   {"id": "wi", "label": "Wisconsin", "claim": "pp-014", "tag": "All decided toward limits", "boundary": "All three Wisconsin measures were decided toward limits.",
    "also": [
     {"claim": "pp-028", "label": "Janesville WI voter-approval initiative", "say": "{display} yes"}
    ]},
-  {"id": "ar", "label": "Arkansas", "claim": "pp-015", "tag": "Both pending; Clarksville votes 12/01/2026", "boundary": "Both Arkansas measures are pending; Clarksville votes 12/01/2026."},
+  {"id": "ar", "label": "Arkansas", "claim": "pp-015", "tag": "Both pending on November 14", "boundary": "Both Arkansas measures were pending on November 14. The Clarksville vote was scheduled for December 1, 2026."},
   {"id": "ca", "label": "California", "claim": "pp-016", "tag": "All decided toward limits", "boundary": "Both California measures were decided toward limits.",
    "also": [
     {"claim": "pp-023", "label": "Alhambra CA Measure DB (ban)", "say": "{display} yes"},
@@ -36,7 +36,7 @@
    ]},
   {"id": "nh", "label": "New Hampshire", "claim": "pp-017", "tag": "All decided toward limits", "boundary": "Both New Hampshire measures were decided toward limits."},
   {"id": "nj", "label": "New Jersey", "claim": "pp-018", "tag": "All decided toward limits", "boundary": "Both New Jersey measures were decided toward limits."},
-  {"id": "nd", "label": "North Dakota", "claim": "pp-019", "tag": "Harwood toward development; Mandan votes 12/15/2026", "boundary": "Harwood voted toward development; Mandan votes 12/15/2026.",
+  {"id": "nd", "label": "North Dakota", "claim": "pp-019", "tag": "Harwood favored development, Mandan pending", "boundary": "Harwood’s vote favored development. The Mandan vote was scheduled for December 15, 2026.",
    "also": [
     {"claim": "pp-029", "label": "Harwood ND industrial review initiative", "say": "{display} yes"}
    ]},

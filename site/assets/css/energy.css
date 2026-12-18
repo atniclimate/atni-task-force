@@ -56,13 +56,23 @@
   [data-plate^="energy-deadlines"] .countdown-row > .countdown-track { grid-column: 2; grid-row: 2; }
 }
 
-/* The overview's third face: what the task force is, in five ruled rows. */
+/* Keep the overview links within reach when the family row wraps. */
+@media screen and (max-width: 40rem) {
+  .energy-overview .brief-name:has(> a + a) { gap: 0 16px; }
+  .energy-overview .brief-name a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* The overview's third face: participation and task force status. */
 .energy-status { display: grid; align-content: start; gap: 12px; }
 .status-title, .face-title { margin: 0; font-size: 1.375rem; line-height: 1.2; }
 .status-rows { display: grid; margin: 0; max-width: 60rem; border-top: 1px solid var(--rule); }
 .status-rows > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 24px; padding-block: 12px; border-bottom: 1px solid var(--rule); }
 .status-rows dt { font-family: var(--display); font-weight: 500; font-size: 0.875rem; color: var(--atni-text-secondary); }
 .status-rows dd { margin: 0; max-width: var(--measure-wide); line-height: 1.5; }
+@media (max-width: 44rem) {
+  .energy-status .status-rows > div { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .energy-status .status-rows dt { font-size: 1rem; font-weight: 600; color: var(--atni-text-heading); }
+}
 
 /* Why the task force exists: one band, the resolution's words at the left as its anchor, the purpose and its folds at the right (energy-17). */
 .energy-why { display: grid; gap: 24px 48px; border-top: 1px solid var(--rule); }
@@ -70,6 +80,10 @@
 .energy-quote blockquote { margin: 0; }
 .energy-quote blockquote p { max-width: 30ch; margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(1.375rem, 1.1rem + 0.5vw, 1.75rem); line-height: 1.3; text-wrap: pretty; color: var(--atni-text-heading); }
 .energy-quote figcaption { margin-top: 12px; font-size: 0.875rem; color: var(--atni-text-secondary); }
+@media screen and (max-width: 44rem) {
+  .energy-quote { padding-inline-start: 16px; border-inline-start: 2px solid var(--control-edge); }
+  .energy-quote blockquote p { max-width: 40ch; font-size: 1.1875rem; line-height: 1.4; }
+}
 .energy-why-text > h2 { margin-top: 0; }
 .energy-why-text > p { max-width: var(--measure); }
 .energy-folds { margin-top: 16px; }

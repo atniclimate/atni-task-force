@@ -1935,8 +1935,10 @@ def your_use(p, f):
         return {"dc": part(dc_wh, "dc"), "net": part(gb * i_net, "net"), "rou": part(by_data, "home"), "usd": seats * usd}
 
     prompt_usd = tokens_usd(p["tok_in_short"], p["tok_out_short"], 0, p["p_in"], p["p_out"])
-    mean_wh = tokens_wh(p["coding_fresh_mean"], p["coding_out_mean"], p["coding_cached_mean"], p)
-    mean_usd = tokens_usd(p["coding_fresh_mean"], p["coding_out_mean"], p["coding_cached_mean"], p["p_in"], p["p_out"], p["p_cache"])
+    suffix = "_mean" if p.get("coding_profile", "median") == "mean" else ""
+    turn = p.get("turn_tokens") or [p["coding_" + key + suffix] for key in ("fresh", "out", "cached")]
+    coding_wh = tokens_wh(*turn, p)
+    coding_usd = tokens_usd(*turn, p["p_in"], p["p_out"], p["p_cache"])
     kb, week = p["kb_prompt"] / 1e6, WEEK_HOURS * 12 / HOURS
     gb_video = p["gb_" + p["device"]]
     made = f["images"] * p["image_attempts"]  # the field counts images kept
@@ -1952,7 +1954,7 @@ def your_use(p, f):
                "dc": part(f["tv"] * p["gb_tv"] * p["i_dc"], "dc"), "usd": seats * f["tv"] * p["rev_netflix"]},
         "laptop": {"dev": part(f["laptop"] * p["dev_laptop"], "home"), "rou": part(f["laptop"] * router_wh(p, 0.0), "home")},
         "chat": row(f["chat"] * chat_wh(p), f["chat"] * kb, f["chat"] * prompt_usd),
-        "coding": row(f["coding"] * p["turns_per_hour"] * mean_wh, f["coding"] * p["coding_gb_per_hour"], f["coding"] * p["turns_per_hour"] * mean_usd),
+        "coding": row(f["coding"] * p["turns_per_hour"] * coding_wh, f["coding"] * p["coding_gb_per_hour"], f["coding"] * p["turns_per_hour"] * coding_usd),
         "images": row(made * image_wh(p), 0.0, made * p["p_image"]),
         "clips": row(f["clips"] * p["clip_wh"], 0.0, f["clips"] * p["clip_seconds"] * p["p_clip_s"]),
         "searches": row(f["searches"] * (p["search_base_wh"] + p["e_prompt"]), f["searches"] * kb, f["searches"] * (p["p_search"] + prompt_usd)),

@@ -77,6 +77,10 @@ function initTabs(strip) {
   const tabs = all(strip, 'a[href^="#"]:not([data-not-tab])');
   const panels = tabs.map((a) => document.getElementById(a.hash.slice(1)));
   if (panels.includes(null)) return;
+  // Narrow screens need access to the last section without horizontal scrolling.
+  const picker = h('select', { class: 'section-picker', 'aria-label': strip.getAttribute('aria-label') || 'Sections' },
+    ...tabs.map((a, i) => h('option', { value: panels[i].id, text: (a.querySelector('.tab-name') || a).textContent.trim() })));
+  strip.querySelector('ul').before(picker);
   set(strip.querySelector('ul'), { role: 'tablist', 'aria-label': strip.getAttribute('aria-label') || 'Sections' });
   tabs.forEach((a, i) => {
     a.parentElement.setAttribute('role', 'none');
@@ -86,6 +90,7 @@ function initTabs(strip) {
   // The next Tab after the strip reaches the panel's first control; a panel with nothing to focus is itself one stop, so its words can be reached (ai-15).
   const stops = panels.map((panel) => !panel.querySelector(`${FOCUSABLE}, [data-plate]`));
   const show = (n) => {
+    picker.selectedIndex = n;
     tabs.forEach((a, i) => {
       set(a, { 'aria-selected': i === n, tabindex: i === n ? 0 : -1 });
       conceal(panels[i], i !== n);
@@ -116,6 +121,10 @@ function initTabs(strip) {
     arrowing = arrowing || !!e.key;
   };
   let arrowing = false;
+  on(picker, 'change', (e) => {
+    arrowing = false;
+    go(picker.selectedIndex, e);
+  });
   on(strip, 'focusout', (e) => { if (!strip.contains(e.relatedTarget)) arrowing = false; });
   const fromHash = () => {
     const { anchor } = readAddress();
@@ -1528,7 +1537,11 @@ function initPlate(root) {
   wirePlot(p);
   update(p, 'init');
   if (data.plot.type === 'lines' && document.fonts?.status === 'loading') document.fonts.ready.then(() => update(p, 'size')); // its margins are measured from its words, so it draws again once their face is in
-  if (p.focusEvidence) (p.evidence.querySelector('button') || p.evidence).focus?.({ preventScroll: true });
+  if (p.focusEvidence) {
+    const disclosure = p.evidence.closest('details');
+    if (disclosure) disclosure.open = true;
+    (p.evidence.querySelector('button') || p.evidence).focus?.({ preventScroll: true });
+  }
 }
 // Lazy start: a plate starts when it shows, and a page script's register waits for it.
 const pending = new Map();

@@ -9,11 +9,17 @@
 .js .packet-cover:not(.is-filled) [data-filled], .js .packet-cover.is-filled [data-empty] { display: none; }
 html:not(.js) [data-empty] { display: none; }
 
-/* Ready-made packets: four ruled columns from 1100px, one under another below. The button rows meet at the foot. */
+/* Keep each packet's actions near the title, even when a neighbor expands. */
 .presets { padding-block: 4px var(--section-pad); }
 .preset-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border-block: 1px solid var(--rule); }
 .preset { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 18px 0 20px; }
 .preset + .preset { border-top: 1px solid var(--rule); }
+@media (min-width: 680px) and (max-width: 1099px) {
+  .preset-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preset:nth-child(2) { border-top: 0; }
+  .preset:nth-child(odd) { padding-right: 20px; }
+  .preset:nth-child(even) { padding-left: 20px; border-left: 1px solid var(--rule); }
+}
 @media (min-width: 1100px) {
   .preset-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .preset { padding: 18px 24px 20px; }
@@ -23,13 +29,19 @@ html:not(.js) [data-empty] { display: none; }
 }
 .preset-name { margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.1875rem; line-height: 1.25; letter-spacing: 0; text-wrap: balance; color: var(--atni-text-heading); }
 .preset-count, .preset-file { margin: 0; max-width: none; font-size: 0.875rem; line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--atni-text-secondary); }
-.preset-holds { flex: 1; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-body); }
+.preset-preview > summary { cursor: pointer; padding-block: 11px; line-height: 1.4; color: var(--atni-text-heading); }
+.preset-preview > summary:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.preset-holds { margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.9375rem; line-height: 1.4; color: var(--atni-text-body); }
 /* A short muted rule marks an item: the site's square marker reads as the verified status square. */
 .preset-holds li { position: relative; margin: 0 0 4px; padding-left: 1.1em; }
 .preset-holds li::before { content: ""; position: absolute; left: 0; top: 0.7em; width: 0.5em; height: 1px; background: var(--atni-text-muted); }
 .preset-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .preset-acts > :is(.button, .paper) { padding-inline: 16px; } /* a pair fits one row of a quarter column at 1280 */
-.preset-acts > .preset-file { order: -1; flex-basis: 100%; } /* the PDF's pages and size, over its buttons, so every packet's buttons share one row */
+.preset-acts > .preset-file { flex-basis: 100%; order: 1; }
+@media (min-width: 680px) {
+  .preset-name { min-height: 2.5em; }
+  .preset-count { min-height: 2.8em; }
+}
 
 /* The packet bar: what the packet holds and its actions, in view while the builder is (briefing-plates-02, -03). briefing.js sets the page's scroll padding to
    its height, so focus never lands under it. */
@@ -38,6 +50,10 @@ html:not(.js) [data-empty] { display: none; }
 @media (min-width: 1100px) { .packet-bar { grid-template-columns: minmax(0, 1fr) auto; } }
 .packet-bar-count { margin: 0; max-width: none; font-family: var(--display); font-weight: 600; font-size: 1.1875rem; line-height: 1.25; font-variant-numeric: tabular-nums; color: var(--atni-text-heading); }
 .packet-bar-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 679px) {
+  .packet-bar-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .packet-bar-acts .button { padding-inline: 4px; white-space: normal; }
+}
 .packet-bar-note { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; max-width: none; font-size: 0.875rem; line-height: 1.4; color: var(--atni-text-secondary); }
 .packet-bar-note [data-packet-status] { color: var(--atni-text-heading); }
 .packet-bar-note [data-packet-status]:empty { display: none; }
@@ -76,9 +92,13 @@ html:not(.js) .rail-item > a { grid-column: 1 / -1; } /* with scripts the link s
 }
 /* Above the packet (under 1600px): a group's count beside its name, and its items in columns across the page. */
 @media (max-width: 1599px) {
-  .rail-group > summary { grid-template-columns: 12px max-content max-content; }
+  .rail-group > summary { grid-template-columns: 12px minmax(0, max-content) max-content; }
   .rail-items { columns: 3 18rem; column-gap: 32px; }
   .rail-item { break-inside: avoid; }
+}
+@media (max-width: 480px) {
+  .rail-group > summary { grid-template-columns: 12px minmax(0, 1fr); }
+  .rail-count { grid-column: 2; white-space: normal; }
 }
 
 /* Packet: sections in reading order, a hairline apart. On screen the guard and foot lines stand once, on the cover; paper repeats them on every sheet. */

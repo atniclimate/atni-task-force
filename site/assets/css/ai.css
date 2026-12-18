@@ -39,19 +39,51 @@
 
 /* The hour face's link to its assumptions reads at the window's foot (ai.js moves it there); hidden in the claim zone from the first paint, so nothing jumps. */
 .js #ai-hour > .plate-claim > .plate-foot { display: none; }
+#ai-sources { margin: 16px auto 32px; max-width: 112rem; }
 #ai-hour > .plate-detail > .plate-foot { margin: 8px 0 0; }
 
 /* Each ruler's columns, from what its rows print at 1440. */
 #ai-same-hour { --l: clamp(9.5rem, 24%, 14rem); --v: clamp(7rem, 17%, 11rem); } /* 9.5rem holds "Television, one hour" on one line at 1280 */
-/* The band's name runs beside it on two lines, clear of the needle, which stands inside the band, and of the plot's end. */
-#ai-same-hour .ladder-shared-label { left: calc(100% + 4px); width: max-content; max-width: 7.5rem; padding-inline: 4px; white-space: normal; background: var(--plot-ground); }
-#ai-same-hour .ladder-shared.is-flip > .ladder-shared-label { left: auto; right: calc(100% + 4px); }
+/* Keep the key outside the tracks so labels never cover the ranges. */
+#ai-same-hour :is(.ladder-shared-label, .ladder-row.is-ghost, .count-row.is-ghost),
+#ai-same-hour[data-view="table"] .hour-guide { display: none; }
+#ai-same-hour:has(.hour-guide) > .plate-under > .caption { display: none; }
+#ai-same-hour .hour-guide:not([hidden]) {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--atni-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+#ai-same-hour .hour-guide [class^="hour-"]::before {
+  content: "";
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+#ai-same-hour .hour-estimate::before { width: 10px; height: 10px; border: 2px solid var(--series-context); }
+#ai-same-hour .hour-range::before { width: 24px; height: 8px; background: var(--series-context); opacity: .4; }
+#ai-same-hour .hour-overlap::before { width: 12px; height: 16px; background: var(--grid); }
+#ai-same-hour:not(:has(.ladder-shared:not([hidden]))) .hour-overlap { display: none; }
+#ai-same-hour .plate-plot:has(.ladder-row.is-ghost) { min-height: 0; align-self: start; }
+#ai-same-hour .plate-plot:has(.ladder-row.is-ghost) .ladder-row { flex-basis: 5rem; }
 /* On a phone the ruler runs under the row's words across the full width, so the words stand over the band, and the Reading says what its name says. */
 @media (max-width: 719px) {
-  #ai-same-hour :is(.ladder-label, .ladder-value) { position: relative; z-index: 2; }
-  #ai-same-hour .ladder-shared-label { display: none; }
-  #ai-same-hour :is(.ladder-tick span, .needle-label) { width: max-content; }
-  #ai-same-hour .ladder-tick.is-right span { left: 6px; right: auto; } /* to its left it would run off the page */
+  #ai-hour.is-compact:has(> .plate-scale) > .plate-plot { margin-bottom: 108px; }
+  #ai-same-hour :is(.ladder-label, .ladder-value) { position: relative; z-index: 2; background: var(--plot-ground); }
+  :is(#ai-hour, #ai-same-hour) .plate-switch .segmented { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 0; width: 100%; }
+  :is(#ai-hour, #ai-same-hour) .plate-switch .segmented span { display: grid; align-items: center; width: 100%; padding: 6px 3px; white-space: normal; text-align: center; min-height: 44px; }
+  :is(#ai-hour, #ai-same-hour) .plate-bar :is(label, button), #ai-hour [data-param="hour_scale"] label { min-height: 44px; }
+  #ai-same-hour .ladder-row .ladder-label { white-space: normal; font-size: 1rem; }
+  #ai-same-hour :is(.ladder-label .ladder-tag, .needle-label, .ladder-tick) { display: none; }
+  #ai-same-hour .ladder.has-ticks { padding-top: 0; }
+  #ai-same-hour .ladder-row.is-on .ladder-label { color: var(--energy-text); }
+  #ai-same-hour .ladder-track { margin-inline: 12px; }
+  #ai-same-hour :is(.ladder-grid, .ladder-axis) { left: 12px; right: 12px; }
+  #ai-same-hour .ladder-axis span:first-child { transform: translateX(-12px); }
+  #ai-same-hour .ladder-axis span:last-child { transform: translateX(calc(12px - 100%)); }
   .plate-switch .segmented { column-gap: 8px; }
 }
 #ai-scale { --l: clamp(9rem, 28%, 16rem); }
@@ -254,6 +286,19 @@
 .ai-asks .ask-q { font-family: var(--display); font-weight: 500; font-size: 1.0625rem; line-height: 1.3; color: var(--atni-text-heading); }
 .ai-asks .ask-why { margin: 0 0 12px 2.25rem; }
 .panel .ai-asks .ask-why > summary { font-size: 0.9375rem; color: var(--atni-text-secondary); }
+
+@media screen {
+  .ai-asks .ask-set label { padding-inline: 6px; min-height: 44px; }
+  .ai-asks .ask-set label:has(input:checked) { background: var(--tag-bg); }
+  .ai-asks .ask-set label:has(input:checked) .ask-q { font-weight: 600; }
+  .panel :is(.ask-why, .evidence-finds > .disclosure) > summary { min-height: 44px; padding-block: 10px; }
+  .ai-asks .ask-why { margin-bottom: 4px; }
+}
+@media screen and (max-width: 719px) {
+  .evidence-row { grid-template-columns: 2rem minmax(0, 1fr); column-gap: 8px; }
+  .evidence-finds { grid-column: 1 / -1; }
+  .evidence-finds > .disclosure { padding-block: 0; }
+}
 
 .ai-side { display: grid; gap: 12px; min-width: 0; }
 .ai-side .ai-subhead { margin: 16px 0 0; }

@@ -30,7 +30,7 @@ MODELS = {"comparison-model": "the comparison model", "resource-model": "the ope
 CHECKLISTS_PAGE = "data-centers/index.html"
 FOOT = "This comparison does not decide a proposal."
 GUARD = "Default settings, sources checked {checked}."  # briefing.js says "Settings chosen by the reader" once a setting moves
-EMPTY = "Start from a ready-made packet above, or tick plates and checklists in the list, and the packet builds here as you tick."
+EMPTY = "Choose a ready-made packet above or select charts and checklists to preview your packet here."
 FROM = "from the {page} web page"  # after "Section N, ", which briefing.css numbers as the cover does; "web page", since on paper a page is a sheet
 MODELED = "Figures marked modeled are computed from the receipts and the reader's settings, not measured."
 # What each plate answers, as the rail and the packet's headings ask it (briefing-plates-21). A plate not named here falls back to its eyebrow, with a warning.
@@ -83,7 +83,7 @@ PACKETS = [
     ("ai-policy", "Setting an AI use policy", ["ai-hour", "ai-per-day", "ai-scale", "ai-occupations", "ai-displacement", "ai-adoption-returns"], ["q-adopt", "q-data"]),
     ("energy", "Energy planning and funding", ["energy-types-by-stage", "energy-deadlines", "dc-pnw-load"], []),
 ]
-READY_NAME = "One plate from each page, and every checklist"
+READY_NAME = "One chart from each page and every checklist"
 # Printed sheets, for the page estimates (briefing-plates-07): measured in Chrome by `python scripts/build_briefing_pdf.py --measure`, which prints each plate alone
 # and measures the checklists, the cover's lines, and the appendix on paper. A plate it has not measured falls back to a guess from its rows: its title, plot, and
 # Reading fill one sheet with its first rows, and more rows run on.
@@ -205,7 +205,7 @@ def rail_group(name, kind, runs):
     total = sum(len(items) for _, items in runs)
     body = "".join((f'<p class="rail-sub">{escape(sub)}</p>' if sub else "") + '<ul class="rail-items">\n' + "\n".join(items) + "\n</ul>" for sub, items in runs)
     return (f'<details class="rail-group" data-group="{kind}"><summary><span class="rail-name">{escape(name)}</span> <span class="rail-count" data-count>'
-            f'{total} {"plates" if kind == "plate" else "checklists"}</span></summary>{body}</details>')
+            f'{total} {"chart" if kind == "plate" else "checklist"}{"s" if total != 1 else ""}</span></summary>{body}</details>')
 
 
 def receipt_rows(cites, claims):
@@ -251,7 +251,7 @@ def ready_ids(entries, list_ids):
 
 def preset(key, name, plate_ids, list_ids, asks, list_names, pages, actions):
     plural = lambda n, one, many: f"{n} {one if n == 1 else many}"  # noqa: E731
-    count = " and ".join(filter(None, [plural(len(plate_ids), "plate", "plates") if plate_ids else "", plural(len(list_ids), "checklist", "checklists") if list_ids else ""]))
+    count = " and ".join(filter(None, [plural(len(plate_ids), "chart", "charts") if plate_ids else "", plural(len(list_ids), "checklist", "checklists") if list_ids else ""]))
     holds = "".join(f"<li>{escape(asks[i])}</li>" for i in plate_ids)
     if len(list_ids) <= 3:  # a few, each by its full name, as the cover names them
         holds += "".join(f"<li>Checklist: {escape(list_names[i])}</li>" for i in list_ids)
@@ -261,7 +261,8 @@ def preset(key, name, plate_ids, list_ids, asks, list_names, pages, actions):
         holds += f"<li>Every checklist, {len(list_ids)} in all</li>"
     estimate = f", about {pages} pages" if pages else ""
     return (f'<li class="preset" id="preset-{key}"><h3 class="preset-name" id="preset-{key}-name">{escape(name)}</h3><p class="preset-count">{count}{estimate}</p>'
-            f'<ul class="preset-holds">{holds}</ul><div class="preset-acts" data-ids="{" ".join([*plate_ids, *list_ids])}">{actions.replace("{key}", key)}</div></li>')
+            f'<details class="preset-preview"><summary aria-describedby="preset-{key}-name">Packet contents</summary>'
+            f'<ul class="preset-holds">{holds}</ul></details><div class="preset-acts" data-ids="{" ".join([*plate_ids, *list_ids])}">{actions.replace("{key}", key)}</div></li>')
 
 
 def compose(site, pdf_slot="<!-- briefing:pdf -->\n<!-- /briefing:pdf -->"):
@@ -338,10 +339,10 @@ def compose(site, pdf_slot="<!-- briefing:pdf -->\n<!-- /briefing:pdf -->"):
         '<dl class="packet-rows">\n'
         f'<div class="packet-row" data-plates-only><dt>Measured</dt><dd data-measured>{len(receipts):,} figures read from a source and cited by claim id; {partly:,} of them partly verified, each with its limit printed.</dd></div>\n'
         f'<div class="packet-row" data-plates-only><dt>Modeled</dt><dd><span data-modeled>{escape(", ".join(models + ["formula rows"]).capitalize())}.</span> {MODELED}</dd></div>\n'
-        '<div class="packet-row"><dt>Settings</dt><dd data-chosen>Every plate at its default settings.</dd></div>\n</dl>\n</div>'), latest)
+        '<div class="packet-row"><dt>Settings</dt><dd data-chosen>Default settings.</dd></div>\n</dl>\n</div>'), latest)
     appendix = page_section("packet-appendix", 'id="packet-sources"', (
-        '<h2 class="packet-h">Sources, by document</h2>\n<p class="caption packet-appendix-note">Every figure in this packet, under the document it comes from, with its claim id and status. '
-        "Each plate's Sources page holds the quote and boundary behind each id.</p>\n<!-- claims-cited:appendix -->\n<ol class=\"packet-docs\">\n"
+        '<h2 class="packet-h">Sources, by document</h2>\n<p class="caption packet-appendix-note">Each figure appears under its source document with a claim ID and verification status. '
+        "Look up the ID on the chart’s Sources page for the original wording and limits.</p>\n<!-- claims-cited:appendix -->\n<ol class=\"packet-docs\">\n"
         + "\n".join(receipt_rows(cites, claims)) + "\n</ol>\n<!-- /claims-cited:appendix -->"), latest)
 
     in_packet = {e["id"] for e in entries} | set(list_names)
@@ -351,7 +352,7 @@ def compose(site, pdf_slot="<!-- briefing:pdf -->\n<!-- /briefing:pdf -->"):
     docs_of = lambda ids: len({claims[c]["source"]["url"] for c, (_, by, _) in cites.items() if set(by) & set(ids)})  # noqa: E731
     order = [*labels, *list_names]  # a packet lists what it holds in the order it prints (critic 11)
     customize = '<a class="button button-secondary" href="#customize-title" data-customize aria-describedby="preset-{key}-name">Customize</a>'
-    act = f'<button type="button" class="button button-secondary" data-print-preset data-js aria-describedby="preset-{{key}}-name">Print this packet</button>{customize}'
+    act = f'<button type="button" class="button button-secondary" data-print-preset data-js aria-describedby="preset-{{key}}-name">Print</button>{customize}'
     presets = []
     for key, name, plates, ids in PACKETS:
         plates, ids = sorted(plates, key=order.index), sorted(ids, key=order.index)

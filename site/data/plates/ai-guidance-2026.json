@@ -17,7 +17,7 @@
   "units": {
    "USD billion": "billion dollars"
   },
-  "axis_label": "Company-defined capital spending, including finance leases where the company counts them; not the SEC cash basis of the plates above"
+  "axis_label": "Companies define capital spending differently. Some include finance leases. The charts above use cash spending from SEC filings."
  },
  "reading": "{label}, 2026 guidance: {display}. {boundary} Company statement, {published}.",
  "also": [

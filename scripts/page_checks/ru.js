@@ -87,7 +87,7 @@ async function content() {
   eq([...outside.querySelectorAll('main a[href^="http"]')].map((a) => a.getAttribute('href')).join(' '), '', 'no source link in the page\'s own text');
   ok(listed.querySelector('#text-documents li a[href^="https://"]') && listed.querySelector('.sources-rail a[href="#text-documents"]'), 'the documents the text names are listed on the Sources page, and its rail links them');
   // Subjects that must survive (a quoted source stays verbatim), and filler the plan cuts.
-  for (const s of ['monitoring data', 'queue', '"a stressed water system,"', 'turnover', 'network measurements', 'Workload', '500-milliliter', 'Tribal government', 'the wrong binary']) {
+  for (const s of ['monitoring data', 'queue', '"a stressed water system,"', 'turnover', 'network measurements', 'Workload', '500-milliliter', 'Tribal government']) {
     ok(words(document).includes(s), `kept: ${s}`);
   }
   for (const s of ['The spread is itself a finding', 'the honest measure of how much is unknown', 'Who benefits?', 'The Short Version']) {
@@ -147,7 +147,8 @@ async function content() {
   // Every disclosure starts closed: one rule, and the page fits fewer screens (resource-use-09).
   eq(document.querySelectorAll('details[open]').length, 0, 'every disclosure starts closed');
   // The derived figures of the evidence refresh: each is said to be derived, with its arithmetic beside it, and what it rests on is poured or names a claim.
-  const test = [...document.querySelectorAll('.ru-detail > p')].find((p) => /quick test/.test(p.textContent)).textContent.replace(/\s+/g, ' ');
+  const share = document.querySelector('.ru-detail [data-claim="ru-074"]').closest('details');
+  const test = share.textContent.replace(/\s+/g, ' ');
   for (const s of ['485 over 3, derived', '162 TWh over each, derived', '55 times 2.88, derived', '162 TWh over 158 Wh, derived', '1 trillion hours over 8 billion people over 365 days, derived', '52 to 124 trillion hours']) ok(test.includes(s), `the arithmetic prints: ${s}`);
   ok(!/3\.9 Wh|41 to 124/.test(test), 'the figure with no claim behind it is gone');
   ok(near(485 / 3, 162) && near(162e12 / 1.3, 124e12) && near(162e12 / 3.1, 52e12) && near(8e9 * 8760, 70e12) && near(55 * 2.88, 158) && near(162e12 / 158 / 1e12, 1.025) && near(1.025e12 / 8e9 / 365 * 60, 21) && near(57.8 / 485, 0.119), 'and it holds');
@@ -161,7 +162,8 @@ async function content() {
   ok(near(model.computed_defaults.scale.youtube_dc_twh_top, 57.8), 'the model still holds 57.8 TWh');
   eq(model.assumptions.video_dc_intensity.options.top_down, 55, 'and 55 Wh per GB');
   ok(test.includes(CLAIMS['fp-150'].limit), 'and the top-down figure prints its limit');
-  ok(/57\.8 TWh over 485, derived/.test(words(document)), 'the 12 percent shows its arithmetic');
+  ok(/57\.8 TWh divided by 485 TWh/.test(words(document)), 'the 12 percent shows its arithmetic with both units');
+  ok(/streaming services use AI to recommend videos/i.test(words(outside)), 'the comparison explains the overlap between AI and video');
   // The AI share arithmetic that only The Short Version held moved into AI Training and Inference, with its marks.
   ok(document.getElementById('ai-training-and-inference').closest('details').querySelector('a.cr[data-claim="ru-011"]'), 'ru-011 keeps its sentence');
   // The streamed hour's sentence: the retired 70 Wh made the UK share "about a quarter"; its replacement makes it a sliver. It moved from the face's head into

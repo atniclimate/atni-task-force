@@ -46,10 +46,10 @@ async function content() {
   ok(brief.querySelector('.brief-lead').textContent.split(/(?<=[.?]) /).length <= 2, 'a lead of two sentences at most');
   ok(/11\/17\/2026/.test(brief.querySelector('.brief-meta .figure-num').textContent) && brief.querySelector('.brief-meta a[data-sources][href="sources/"]'), 'one date, then the Sources page');
   ok(document.querySelector('meta[name="description"]').content.length <= 160 && !/\d/.test(document.querySelector('meta[name="description"]').content), 'a description of 160 characters at most, with no figures');
-  // Head: the kit only. No page stylesheet, no page script; cite.js comes with the marks.
+  // Head: the kit only. No page stylesheet or page script.
   eq([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.getAttribute('href').split('/').pop()).join(','), 'tokens.css,site.css', 'tokens then site, and no page stylesheet');
-  eq([...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src').split('/').pop()).join(','), 'theme.js,plate-svg.js,plate.js,cite.js', 'the kit scripts in order, then cite.js');
-  ok(['plate-svg.js', 'plate.js', 'cite.js'].every((n) => document.querySelector(`script[src$="${n}"]`).defer), 'deferred after theme.js');
+  eq([...document.querySelectorAll('script[src]')].map((s) => s.getAttribute('src').split('/').pop()).join(','), 'theme.js,plate-svg.js,plate.js', 'the kit scripts in order');
+  ok(['plate-svg.js', 'plate.js'].every((n) => document.querySelector(`script[src$="${n}"]`).defer), 'deferred after theme.js');
   eq([...document.querySelectorAll('script:not([src])')].filter((s) => !/^application\/json$|^speculationrules$/.test(s.type)).length, 0, 'no inline page script');
   ok(!/\bfetch\s*\(/.test(html), 'the page names no fetch');
   eq(document.querySelectorAll('[data-add-briefing]').length, 0, 'no plate is offered to the Briefing');
@@ -88,7 +88,7 @@ async function content() {
   const marks = [...document.querySelectorAll('a.cr')];
   ok(marks.length >= 50, `the text carries its marks (${marks.length})`);
   for (const a of marks) ok(CLAIMS[a.dataset.claim] && a.getAttribute('href') === `sources/#src-${a.dataset.claim}` && a.dataset.status, `${a.dataset.claim}: shipped, poured, and linked`);
-  ok(document.querySelector('script#cr-data'), 'the prose tip has its data');
+  ok(!document.querySelector('script#cr-data'), 'no duplicated citation records');
 }
 
 async function plates() {

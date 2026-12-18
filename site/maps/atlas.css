@@ -94,8 +94,6 @@ article p{color:#d8e7ee;font-size:14px}.eyebrow{margin-top:3px}#close{float:righ
  #tabs button{padding:5px 2px}
  #areas .filters p{display:none}
  #areas .filters{padding-top:3px}
- #sites,#areas{overflow:auto}
- #sites .scroll,#areas .scroll{overflow:visible}
  nav a{white-space:nowrap}
 }
 @media(max-width:440px){
@@ -141,10 +139,6 @@ article p{color:#d8e7ee;font-size:14px}.eyebrow{margin-top:3px}#close{float:righ
  #sites .pair,#sites .bar,#sites #search{grid-column:1/-1}
  #as-of{padding:2px}
 }
-@media(max-height:730px){
- #sites{overflow:auto}
- #sites .scroll{overflow:visible}
-}
 @media(max-width:800px){
  #map article{top:auto;bottom:4px;right:8px;width:calc(100% - 16px);max-height:43%;padding:9px 12px}
  #map article h2{font-size:17px;margin:3px 0}
@@ -153,10 +147,6 @@ article p{color:#d8e7ee;font-size:14px}.eyebrow{margin-top:3px}#close{float:righ
  #map:has(article:not([hidden])) :is(#msg,#scale,#legend){display:none}
 }
 @media(max-width:440px){header .brand{display:none}}
-@media(max-height:700px) and (min-width:801px){
- #areas{overflow:auto}
- #areaList{overflow:visible}
-}
 
 :host{position:relative;isolation:isolate;letter-spacing:normal;text-align:left}
 .scroll{overscroll-behavior:contain}
@@ -168,3 +158,27 @@ article p{color:#d8e7ee;font-size:14px}.eyebrow{margin-top:3px}#close{float:righ
  .brand b{font-size:13px}
 }
 @media(max-width:400px){.brand svg{display:none}}
+
+.coverageWarning{color:#ffc45d;padding:8px 14px 0;font-size:13px}
+.localViews{border-block:1px solid var(--border);background:#0c1c2680}
+.localViews summary{cursor:pointer;padding:10px 18px;color:var(--mint);font-weight:600}
+.localViews summary:hover{background:#254857}
+.localViews summary:focus-visible,#map:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+#tabs button[aria-pressed=true]{background:#72e6c810}
+#list .result:focus-visible,#areaList .result:focus-visible{outline-offset:-2px}
+/* Keep results reachable even with imagery tools and the fiber date expanded. */
+aside{overflow:auto;scrollbar-width:thin}
+aside>:is(.summary,.localViews,#tabs,.note){flex:none}
+.pane{min-height:240px}
+#sites{min-height:312px}
+#sites:has(#fiber-date:not([hidden])){min-height:385px}
+@media(max-width:800px),(max-height:849px){
+ .localViews summary{padding:9px 14px}
+}
+@media(max-width:800px){
+ .summary{padding:7px 14px}
+ #sites .filters{padding-top:10px}
+ input[type=search],select,#as-of{font-size:16px;min-height:38px}
+ #keyToggle,#tabs button{min-height:36px}
+ footer{font-size:12px}
+}

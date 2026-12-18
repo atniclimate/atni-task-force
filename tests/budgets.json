@@ -5,7 +5,6 @@
   "scripts": {
     "site/assets/js/ai.js": 25600,
     "site/assets/js/briefing.js": 15000,
-    "site/assets/js/cite.js": 4500,
     "site/assets/js/data-centers.js": 26000,
     "site/assets/js/energy-funding.js": 10400,
     "site/assets/js/energy-potential.js": 13500,

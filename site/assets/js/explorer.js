@@ -519,7 +519,7 @@ function paintMeasured(live) {
     const plate = plateOf(name);
     const foot = $('[data-measured-line]', plate);
     foot.hidden = !line;
-    foot.textContent = !line ? '' : $$('.plate-plot [data-row]', plate).some((n) => V.isMoved(n.dataset.row)) ? line : `${V.measuredLine(false)} No row on this plate uses it.`;
+    foot.textContent = !line ? '' : $$('.plate-plot [data-row]', plate).some((n) => V.isMoved(n.dataset.row)) ? line : `${V.measuredLine(false)} No row in this chart uses it.`;
   }
   $('[data-clear-measured]').hidden = !line;
 }
@@ -996,6 +996,8 @@ async function loadScenario(input) {
   }
   const { scenario: f } = read;
   const fresh = V.fresh();
+  // Saved scenarios before the turn-size control used the mean for every hour.
+  if (f.settings.coding_profile === undefined) f.settings.coding_profile = 'mean';
   Object.assign(S, { settings: { ...fresh.settings, ...f.settings }, fields: { ...fresh.fields, ...f.fields }, inputs: f.inputs, measured: f.measured, mode: f.mode ?? fresh.mode, seats: f.seats ?? fresh.seats, custody: f.custody ?? fresh.custody, damage: f.damage ?? fresh.damage });
   refresh('settings');
   project();
@@ -1231,6 +1233,14 @@ function onClick(e) {
   else if (hit('[data-week-x]')) typicalWeek();
   else if (hit('[data-sizes-open]')) { choose(plateOf('use'), 'use.gb'); $('[data-d="sizes"] button', plateOf('use'))?.focus(); } // the row's way to its sizes, in its window
   else if (hit('[data-size]')) chooseSize(+hit('[data-size]').dataset.size);
+  else if (hit('.x-reading-link')) {
+    e.preventDefault();
+    const plot = $('.x-plot', plateOf('use'));
+    const back = hit('.plate-detail');
+    const target = back ? rowNodes.get(S.sel.use) : $('#week-reading');
+    (back ? plot : target).focus({ preventScroll: true });
+    target.scrollIntoView({ block: back ? 'center' : 'start' });
+  }
   else if (hit('.plate-views button[data-view]')) { setView(hit('.x-plate'), hit('[data-view]').dataset.view); writeQuery(); }
   else if (hit('.x-plate button.receipt, .x-plate .x-c, .x-plate a.receipt') && $('[data-d="receipt"]', hit('.x-plate'))) { e.preventDefault(); openReceipt(hit('.x-plate button.receipt, .x-plate .x-c, .x-plate a.receipt')); }
   else if (hit('.plate-plot [data-row]:not(.is-ghost)')) choose(hit('.x-plate'), hit('[data-row]').dataset.row);
@@ -1265,6 +1275,17 @@ function wirePlot(plot) {
   $(':scope > .plate-view[data-view="table"] .table-scroll', plate)?.setAttribute('aria-label', `Table of values: ${titleOf(plate)}`); // named after its plate, as the kit names its regions (a11y A10)
   $$('ol, .wall-rows, .wall-group', plot).forEach((n) => n.setAttribute('role', grid && n.matches('.wall-rows') ? 'rowgroup' : 'none'));
   if (grid) for (const [part, role] of [['.ladder-label', 'rowheader'], ['.x-count', 'gridcell'], ['.ladder-value', 'gridcell'], ['.wall-track', 'none']]) $$(part, plot).forEach((n) => n.setAttribute('role', role));
+  // On phones the reading sits below the entire week. Keep navigation local
+  // so moving to it and back preserves the scenario in the address.
+  if (grid) {
+    const detail = $('.plate-detail', plate);
+    detail.id = 'week-reading';
+    detail.tabIndex = -1;
+    detail.prepend(Object.assign(el('a', 'x-reading-link', 'Back to selected row'), { href: '#your-use' }));
+    for (const count of $$('.x-count', plot)) {
+      count.append(Object.assign(el('a', 'x-reading-link', 'See details for this row'), { href: '#week-reading' }));
+    }
+  }
   $$('.wall-key, .x-lever-note, .wall-words', plot).forEach((n) => { n.setAttribute('aria-hidden', 'true'); n.removeAttribute('aria-label'); }); // a list box holds options; the key's words are in the window's layer list
   on(plot, 'keydown', (e) => {
     if (e.target !== plot) return; // a count in its row keeps its own arrows, Home and End
